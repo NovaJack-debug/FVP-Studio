@@ -1,0 +1,118 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,2,0" PanningMode="VerticalOnly" CanContentScroll="False">
+  <StackPanel>
+   <Border Style="{StaticResource Card}" Padding="20,16">
+     <StackPanel>
+       <DockPanel>
+         <Button Name="BrowseGame" Content="添加游戏目录" DockPanel.Dock="Right" Margin="10,0,0,0"/>
+         <Button Name="ForgetGame" Content="移出列表" Style="{StaticResource Link}" DockPanel.Dock="Right" Margin="10,0,0,0" ToolTip="只移除本机列表记录，游戏文件和独立存档都会保留。"/>
+         <TextBlock Text="本机游戏" FontWeight="DemiBold" Margin="0,0,20,0"/>
+         <ComboBox Name="GameList" FontSize="15" DisplayMemberPath="Name" MinWidth="200" Height="38" ToolTip="选择已添加的原版引擎"/>
+       </DockPanel>
+       <TextBlock Name="GameFolder" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Dim}" FontSize="12.5" Margin="0,11,0,0" Text="添加包含原版 EXE 的游戏目录。"/>
+     </StackPanel>
+   </Border>
+   <Grid Margin="0,16,0,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="1.16*"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Border Style="{StaticResource Card}">
+       <StackPanel>
+         <TextBlock Style="{StaticResource Heading}" Text="画面与文字"/>
+         <TextBlock Style="{StaticResource Label}" Margin="0,19,0,8" Text="场景合成分辨率"/>
+         <UniformGrid Columns="3" Margin="0,0,-8,0">
+           <RadioButton Name="Size14" Content="1080p" Tag="1920 × 1080" Style="{StaticResource Choice}"/>
+           <RadioButton Name="Size16" Content="1440p" Tag="2560 × 1440" Style="{StaticResource Choice}"/>
+           <RadioButton Name="Size17" Content="4K" Tag="3840 × 2160" Style="{StaticResource Choice}" IsChecked="True"/>
+         </UniformGrid>
+         <TextBlock Name="SizeHint" Style="{StaticResource Caption}" Margin="0,10,0,0" LineHeight="19" Text="原作沿用 1080p 坐标。画面会适配实际屏幕。"/>
+         <UniformGrid Columns="2" Margin="0,17,0,0">
+           <CheckBox Name="Full" IsChecked="True" Content="启动时全屏"/>
+           <CheckBox Name="Trace" Content="详细绘制日志" ToolTip="记录场景表面、帧、采样区域与实际显示尺寸。"/>
+         </UniformGrid>
+         <Border Background="#E8EEF4" Height="1" Margin="0,19"/>
+         <TextBlock Style="{StaticResource Label}" Text="游戏字体"/>
+         <ComboBox Name="GameFont" IsEditable="True" IsTextSearchEnabled="True" ToolTip="可输入系统安装的字体名称。"/>
+         <DockPanel Margin="0,10,0,0">
+           <Button Name="SampleText" Content="试读 7 秒" DockPanel.Dock="Right" Style="{StaticResource Link}" ToolTip="按当前字体、高清文字和插件设置，在独立窗口中运行两页原创台词及注音。试读结束后自动关闭。"/>
+           <CheckBox Name="Sharp" Content="高清文字 2×（实验）" ToolTip="从原引擎的字形掩模保留两倍线性精度，沿用原换行和注音。对图片中的文字无效。"/>
+         </DockPanel>
+       </StackPanel>
+     </Border>
+     <Border Grid.Column="2" Style="{StaticResource Card}">
+       <StackPanel>
+         <TextBlock Style="{StaticResource Heading}" Text="剧本与存档"/>
+         <Grid Margin="0,19,0,0">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+           <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="脚本来源"/>
+            <ComboBox Name="ScriptMode" SelectedIndex="0">
+             <ComboBoxItem Content="原版日文"/><ComboBoxItem Content="本地汉化"/><ComboBoxItem Content="自选剧本"/>
+            </ComboBox>
+           </StackPanel>
+           <StackPanel Grid.Column="2">
+            <TextBlock Style="{StaticResource Label}" Text="脚本编码"/>
+            <ComboBox Name="GameCp" SelectedIndex="0">
+             <ComboBoxItem Content="自动判定"/><ComboBoxItem Content="日文 932"/><ComboBoxItem Content="简中 936"/><ComboBoxItem Content="UTF-8"/>
+            </ComboBox>
+           </StackPanel>
+         </Grid>
+         <DockPanel Margin="0,11,0,0">
+          <Button DockPanel.Dock="Right" Name="PickHcb" Content="选择" Margin="8,0,0,0"/>
+          <TextBox Name="GameScript" FontSize="12.5" IsReadOnly="True" ToolTip="可选 HCB、CHB 文件。"/>
+         </DockPanel>
+         <TextBlock Name="ScriptInfo" Style="{StaticResource Caption}" Margin="0,10,0,0" Text="会先校验原引擎版本和脚本。"/>
+         <Border Background="#E8EEF4" Height="1" Margin="0,17"/>
+         <DockPanel>
+          <Button Name="BrowseSlot" Style="{StaticResource Link}" Content="打开存档" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+          <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0" Text="存档分组"/>
+          <TextBox Name="Slot" Text="main" MaxLength="36"/>
+         </DockPanel>
+         <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" LineHeight="19" Text="每个游戏、脚本版本和分组独立保存。首次启动会建立空存档。"/>
+       </StackPanel>
+     </Border>
+   </Grid>
+   <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,14">
+     <Expander Name="Advanced" IsExpanded="False" Foreground="{StaticResource Ink}">
+       <Expander.Header><TextBlock FontWeight="Medium" Margin="7,0,0,0" Text="高级设置    ·    工作区、素材目录与扩展"/></Expander.Header>
+       <StackPanel Margin="4,16,4,3">
+        <DockPanel>
+         <TextBlock Width="92" Text="工作区"/>
+         <Button Name="PickHome" DockPanel.Dock="Right" Content="选择目录" Margin="9,0,0,0"/>
+         <TextBox Name="DataHome" ToolTip="建议使用游戏同盘的独立文件夹。留空将使用程序旁的 StudioData。"/>
+        </DockPanel>
+        <DockPanel Margin="0,10,0,0">
+         <TextBlock Width="92" Text="素材目录"/>
+         <Button Name="PickAssets" DockPanel.Dock="Right" Content="选择目录" Margin="9,0,0,0"/>
+         <TextBox Name="GameAssets" ToolTip="留空使用游戏目录。外部剧本可指定包含 art、graph 或 BIN 的素材目录。"/>
+        </DockPanel>
+        <WrapPanel Margin="0,16,0,0">
+         <CheckBox Name="LooseNames" Margin="0,0,23,7" IsChecked="True" Content="兼容日文素材名"/>
+         <CheckBox Name="AllowCopy" Margin="0,0,23,7" Content="跨盘时允许复制素材"/>
+         <CheckBox Name="CustomOnly" Margin="0,0,0,7" Content="独立原创项目"/>
+        </WrapPanel>
+        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Text="素材目录留空时使用游戏目录，原创项目使用剧本所在目录。跨盘复制可能需要数 GiB 空间。"/>
+        <Border Height="1" Background="#E2E9F0" Margin="0,15"/>
+        <DockPanel>
+          <Button Name="PluginCheck" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="校验插件"/>
+          <TextBlock Text="扩展插件" FontWeight="DemiBold" Margin="0,0,18,0"/>
+          <CheckBox Name="EarlyDpi" Content="提前启用 DPI 感知" Margin="0,0,18,0" ToolTip="HighDPI 插件在引擎主窗口创建前调用。渲染器仍保留默认 DPI 适配。"/>
+          <CheckBox Name="WindowFix" Content="找回屏幕外窗口" ToolTip="WindowFix 只处理完全移出屏幕的普通窗口。"/>
+        </DockPanel>
+        <DockPanel Margin="0,12,0,0">
+         <CheckBox Name="External" Width="108" Content="外部插件"/>
+         <Button Name="PickPlugin" DockPanel.Dock="Right" Content="选择清单" Margin="9,0,0,0"/>
+         <TextBox Name="PluginPath" ToolTip="选择 plugin.json 或 .fvpmod。取消外部插件勾选即可停用。"/>
+        </DockPanel>
+        <TextBlock Name="PluginStatus" Style="{StaticResource Caption}" Margin="0,10,0,0" Text="兼容 FvpPlugin ABI 1 的 x86 常规插件。仅从 Studio 启动时加载。"/>
+       </StackPanel>
+     </Expander>
+   </Border>
+  </StackPanel>
+ </ScrollViewer>
+ <DockPanel Grid.Row="1" Margin="0,16,0,0">
+   <Button Name="Launch" DockPanel.Dock="Right" Content="启动游戏" Width="146" Height="44" Style="{StaticResource Primary}" FontSize="15"/>
+   <Button Name="Prepare" DockPanel.Dock="Right" Content="仅生成副本" Height="44" Padding="18,6" Margin="10,0,12,0"/>
+   <Button Name="SaveOptions" DockPanel.Dock="Right" Content="保存配置" Height="44" Padding="18,6" Margin="10,0,0,0"/>
+   <TextBlock Style="{StaticResource Caption}" Text="原版 EXE 与原存档保持不变。"/>
+ </DockPanel>
+</Grid>

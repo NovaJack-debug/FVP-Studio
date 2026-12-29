@@ -1,0 +1,98 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+ <DockPanel Margin="0,0,0,14">
+   <Button Name="PlayStory" Content="编译试玩" Style="{StaticResource Primary}" DockPanel.Dock="Right" Padding="18,7"/>
+   <Button Name="ExportStory" Content="导出 HCB" Margin="0,0,9,0" DockPanel.Dock="Right"/>
+   <Button Name="NewStory" Content="新建" Margin="0,0,8,0"/>
+   <Button Name="DemoStory" Content="示例" Margin="0,0,8,0"/>
+   <Button Name="OpenStory" Content="打开" Margin="0,0,8,0"/>
+   <Button Name="SaveStory" Content="保存" Margin="0,0,8,0"/>
+   <Button Name="AsStory" Content="另存" Margin="0,0,8,0"/>
+   <TextBlock Name="StoryPath" FontSize="12.5" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis" Margin="6,0,8,0" Text="未保存工程"/>
+ </DockPanel>
+ <Grid Grid.Row="1">
+  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition Width="294"/></Grid.ColumnDefinitions>
+  <Grid>
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <DockPanel Margin="0,0,0,10">
+     <Button DockPanel.Dock="Right" Name="DropPage" Style="{StaticResource Mini}" Content="删除" Margin="6,0,0,0"/>
+     <Button DockPanel.Dock="Right" Name="ClonePage" Style="{StaticResource Mini}" Content="复制" Margin="6,0,0,0"/>
+     <Button DockPanel.Dock="Right" Name="AddPage" Style="{StaticResource Mini}" Content="＋ 场景" Margin="8,0,0,0"/>
+     <Button DockPanel.Dock="Right" Name="DownPage" Style="{StaticResource Mini}" Content="↓" ToolTip="下移当前场景" Margin="4,0,0,0"/>
+     <Button DockPanel.Dock="Right" Name="UpPage" Style="{StaticResource Mini}" Content="↑" ToolTip="上移当前场景" Margin="8,0,0,0"/>
+     <ComboBox Name="SceneList" MinHeight="32"/>
+   </DockPanel>
+   <Border Grid.Row="1" Background="#132538" CornerRadius="9" Padding="4" ClipToBounds="True">
+     <Viewbox Stretch="Uniform" ClipToBounds="True">
+       <Canvas Name="Stage" Width="1920" Height="1080" Background="#182B3E" ClipToBounds="True" RenderOptions.BitmapScalingMode="HighQuality">
+         <Image Name="Layer0" Width="1920" Height="1080" Stretch="Fill" IsHitTestVisible="False"/>
+         <Image Name="Layer1" Stretch="Fill" Cursor="SizeAll" ToolTip="拖动改变前景的最终位置"/>
+         <Image Name="Layer2" Width="1920" Height="360" Canvas.Top="720" Stretch="Fill" IsHitTestVisible="False"/>
+         <Rectangle Name="SelectionBox" Stroke="#F4F9FF" StrokeThickness="3" StrokeDashArray="6 5" IsHitTestVisible="False" Visibility="Collapsed"/>
+       </Canvas>
+     </Viewbox>
+   </Border>
+   <DockPanel Grid.Row="2" Margin="0,9,0,11">
+    <Button Name="PreviewMotion" Style="{StaticResource Link}" Content="播放入场" DockPanel.Dock="Right" Margin="7,0,0,0"/>
+    <Button Name="StoryPng" Style="{StaticResource Mini}" Content="导出画面" DockPanel.Dock="Right" Margin="7,0,0,0"/>
+    <TextBlock Name="StageStatus" Foreground="{StaticResource Dim}" FontSize="12.5" TextTrimming="CharacterEllipsis" Text="在画面上拖动前景可调整位置。"/>
+   </DockPanel>
+   <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14">
+     <StackPanel>
+      <DockPanel Margin="0,0,0,8">
+       <TextBlock Margin="0,0,12,0" Text="说话人" FontSize="13"/>
+       <TextBlock Name="TextCount" DockPanel.Dock="Right" Text="0 字" Style="{StaticResource Caption}" Margin="12,0,0,0"/>
+       <TextBox Name="Speaker" MaxLength="36"/>
+      </DockPanel>
+      <TextBox Name="Dialogue" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" Padding="9,7" Height="74" MaxLength="1000" FontSize="15" VerticalScrollBarVisibility="Auto"/>
+     </StackPanel>
+   </Border>
+  </Grid>
+  <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0,13">
+   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="16,2">
+    <StackPanel>
+     <TextBlock Style="{StaticResource Heading}" Text="场景属性" Margin="0,0,0,13"/>
+     <DockPanel>
+       <TextBlock Text="光线" Margin="0,0,12,0"/>
+       <ComboBox Name="Light" SelectedIndex="0"><ComboBoxItem Content="白天"/><ComboBoxItem Content="黄昏"/><ComboBoxItem Content="夜晚"/></ComboBox>
+     </DockPanel>
+     <DockPanel Margin="0,12,0,0">
+       <Button Name="PickBackground" Style="{StaticResource Mini}" DockPanel.Dock="Right" Content="替换" Margin="5,0,0,0"/>
+       <Button Name="ClearBackground" Style="{StaticResource Mini}" DockPanel.Dock="Right" Content="重置" Margin="5,0,0,0"/>
+       <TextBlock Name="BackName" Text="海岸背景" FontSize="13" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+     <DockPanel Margin="0,9,0,0">
+       <Button Name="PickActor" Style="{StaticResource Mini}" DockPanel.Dock="Right" Content="替换" Margin="5,0,0,0"/>
+       <Button Name="ClearActor" Style="{StaticResource Mini}" DockPanel.Dock="Right" Content="隐藏" Margin="5,0,0,0"/>
+       <TextBlock Name="ActorName" Text="纸飞机" FontSize="13" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+     <UniformGrid Columns="3" Margin="0,13,-7,0">
+       <StackPanel Margin="0,0,7,0"><TextBlock Text="中心 X" Style="{StaticResource Label}"/><TextBox Name="PosX" Padding="6,3"/></StackPanel>
+       <StackPanel Margin="0,0,7,0"><TextBlock Text="中心 Y" Style="{StaticResource Label}"/><TextBox Name="PosY" Padding="6,3"/></StackPanel>
+       <StackPanel Margin="0,0,7,0"><TextBlock Text="高度" Style="{StaticResource Label}"/><TextBox Name="ActorH" Padding="6,3"/></StackPanel>
+     </UniformGrid>
+     <UniformGrid Columns="3" Margin="0,11,-7,0">
+       <StackPanel Margin="0,0,7,0"><TextBlock Text="起点 ΔX" Style="{StaticResource Label}"/><TextBox Name="FromX" Padding="6,3"/></StackPanel>
+       <StackPanel Margin="0,0,7,0"><TextBlock Text="起点 ΔY" Style="{StaticResource Label}"/><TextBox Name="FromY" Padding="6,3"/></StackPanel>
+       <StackPanel Margin="0,0,7,0"><TextBlock Text="毫秒" Style="{StaticResource Label}"/><TextBox Name="Time" Padding="6,3"/></StackPanel>
+     </UniformGrid>
+     <TextBlock Style="{StaticResource Caption}" Margin="0,11,0,0" Text="以 1920 × 1080 为编辑坐标。起点相对中心偏移，时长为 0 时直接显示。" LineHeight="19"/>
+     <Border Height="1" Background="#E2E9F0" Margin="0,16"/>
+     <TextBlock Text="工程设置" Style="{StaticResource Heading}" Margin="0,0,0,12"/>
+     <TextBlock Text="标题" Style="{StaticResource Label}"/>
+     <TextBox Name="StoryTitle" MaxLength="80"/>
+     <TextBlock Text="输出坐标" Style="{StaticResource Label}" Margin="0,12,0,6"/>
+     <ComboBox Name="StoryMode" SelectedIndex="2">
+      <ComboBoxItem Content="0x0E   ·   1920 × 1080"/><ComboBoxItem Content="0x10   ·   2560 × 1440"/><ComboBoxItem Content="0x11   ·   3840 × 2160"/>
+     </ComboBox>
+     <TextBlock Text="对白字体与字号" Style="{StaticResource Label}" Margin="0,12,0,6"/>
+     <DockPanel>
+       <TextBox Name="StorySize" Width="50" Margin="8,0,0,0" DockPanel.Dock="Right" Padding="6,2"/>
+       <ComboBox Name="StoryFont" IsEditable="True" FontSize="13"/>
+     </DockPanel>
+     <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="对白将按目标分辨率绘制成独立透明图层。" LineHeight="19"/>
+    </StackPanel>
+   </ScrollViewer>
+  </Border>
+ </Grid>
+</Grid>

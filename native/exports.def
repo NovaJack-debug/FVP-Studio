@@ -1,0 +1,19 @@
+LIBRARY FvHD
+EXPORTS
+ Direct3DCreate9=Direct3DCreate9@4
+ FvpCompose=FvpCompose@16
+ FvpStartup=FvpStartup@4
+ CreateFontA=StudioFont@56
+ GetGlyphOutlineA=StudioGlyph@28
+ GdiFlush=GDI32.GdiFlush
+ DeleteObject=GDI32.DeleteObject
+ GetTextMetricsA=GDI32.GetTextMetricsA
+ SelectObject=GDI32.SelectObject
+ SetBkMode=GDI32.SetBkMode
+ SetTextColor=GDI32.SetTextColor
+ CreateDIBSection=GDI32.CreateDIBSection
+ CreateCompatibleDC=GDI32.CreateCompatibleDC
+ CreateSolidBrush=GDI32.CreateSolidBrush
+ DeleteDC=GDI32.DeleteDC
+ EnumFontFamiliesExA=GDI32.EnumFontFamiliesExA
+ GetOutlineTextMetricsA=GDI32.GetOutlineTextMetricsA
