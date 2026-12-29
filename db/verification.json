@@ -1,0 +1,160 @@
+{
+  "tests": {
+    "demo": {
+      "steps": 53,
+      "trace_sha256": "19199cd1d0080aacafcea269e402afd00d99fa3fc78dfa6401573aafc78912c7"
+    },
+    "control": {
+      "steps": 38,
+      "trace_sha256": "e5c9cba24b75768a8183f4a7722201e59a0e20e4885aca13dc53b2cddb44a845"
+    },
+    "numeric": {
+      "steps": 5501,
+      "trace_sha256": "a40048b2e607b8c7995ee368d5ce4aad3cf614358339bb36473aeaa2c452d62e"
+    },
+    "tables": {
+      "steps": 111,
+      "trace_sha256": "da06b7eee4f880481f111e1ef541e08b22e61c73c4d05297ee19bccf40ca65d2"
+    },
+    "strings": {
+      "steps": 339,
+      "trace_sha256": "4ee3e4a6c048444bc7f0fbf1467697e2db42f1421ae190f73f3141125e6c9e7c"
+    },
+    "scene": {
+      "steps": 626,
+      "trace_sha256": "931636d6ed63e7946d690037000f3d7184305b5eb46bf090bc4453b0655a920d"
+    },
+    "typography": {
+      "steps": 710,
+      "trace_sha256": "3593f6003e98c7d320d6d168406ea55868ba8a624e58b0b208c59cc2e933250b"
+    },
+    "utility": {
+      "steps": 191,
+      "trace_sha256": "df6d493d32c74c3cdabdc74b46917c64e9fda07b2e40a1bfefd599c8b192d7f2"
+    },
+    "window": {
+      "steps": 80,
+      "trace_sha256": "8da954b643985cd82e645043c7e82d2b68759fd879f7cf1c020ed8837711b1c9"
+    },
+    "textflow": {
+      "steps": 40,
+      "trace_sha256": "31dca509e7e3daf1bba75a8a2ec357e113675045cf1f944fd8e5a7af7e93d56a"
+    },
+    "entry_args": {
+      "steps": 5,
+      "trace_sha256": "cd4520f0f112cb2e230663790fb72a1ef1dacf2b241dd52988cb26d3ee5b13e3"
+    },
+    "window_matched": {
+      "steps": 80,
+      "trace_sha256": "8f40e86aacda46944b6d0ef991c60d017d95eeec2644938ada1cedcbb27b1526"
+    }
+  },
+  "steps_per_image": 7774,
+  "opcode_steps": {
+    "nop": 1,
+    "init": 16,
+    "call": 4,
+    "sys": 455,
+    "ret": 7,
+    "retv": 9,
+    "jmp": 1,
+    "jz": 8,
+    "nil": 448,
+    "true": 319,
+    "i32": 2103,
+    "i16": 8,
+    "i8": 20,
+    "f32": 1096,
+    "str": 67,
+    "global": 79,
+    "local": 9,
+    "gtable": 13,
+    "ltable": 12,
+    "dup": 2,
+    "result": 67,
+    "setglobal": 1550,
+    "setlocal": 2,
+    "setgtable": 6,
+    "setltable": 5,
+    "neg": 11,
+    "add": 115,
+    "sub": 102,
+    "mul": 101,
+    "div": 81,
+    "mod": 81,
+    "bittest": 102,
+    "and": 109,
+    "or": 109,
+    "eq": 111,
+    "ne": 109,
+    "gt": 109,
+    "ge": 109,
+    "lt": 109,
+    "le": 109
+  },
+  "syscall_steps": {
+    "BREAKPOINT": 1,
+    "ColorSet": 9,
+    "ControlMask": 3,
+    "ControlPulse": 3,
+    "FlagGet": 22,
+    "FlagSet": 22,
+    "FloatToInt": 6,
+    "MenuMessSkip": 1,
+    "PrimSetAlpha": 18,
+    "PrimSetBlend": 12,
+    "PrimSetDraw": 12,
+    "PrimSetNull": 6,
+    "PrimSetOP": 12,
+    "PrimSetRS": 6,
+    "PrimSetRS2": 6,
+    "PrimSetSnow": 6,
+    "PrimSetSprt": 13,
+    "PrimSetText": 12,
+    "PrimSetTile": 6,
+    "PrimSetUV": 12,
+    "PrimSetWH": 6,
+    "PrimSetXY": 13,
+    "PrimSetZ": 24,
+    "SaveThumbSize": 12,
+    "SysAtSkipName": 1,
+    "TextBuff": 11,
+    "TextClear": 6,
+    "TextColor": 11,
+    "TextFont": 15,
+    "TextFontCount": 1,
+    "TextFontGet": 1,
+    "TextFormat": 10,
+    "TextFunction": 10,
+    "TextOutSize": 10,
+    "TextPause": 15,
+    "TextPos": 10,
+    "TextPrint": 4,
+    "TextShadowDist": 10,
+    "TextSize": 27,
+    "TextSkip": 10,
+    "TextSpace": 10,
+    "TextSpeed": 15,
+    "TextTest": 2,
+    "ThreadNext": 2,
+    "TitleMenu": 1,
+    "WindowMode": 30
+  },
+  "glyph_checks_per_image": 25,
+  "glyph_sha256": "cc54470b8e79f79a3e0bbeb3588f572ba0ba7032ab8de823a141e6f7971e4b70",
+  "modes_per_image": 256,
+  "displays_per_image": 8,
+  "buffer_checks_per_image": 8,
+  "binding_checks_per_image": 6,
+  "registrations_per_image": 149,
+  "dispatch_entries_per_image": 40,
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

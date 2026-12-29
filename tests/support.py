@@ -1,0 +1,82 @@
+"""Small helpers shared by the offline and optional x86 verification suites."""
+from collections import Counter
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from fixtures import ROOT, NAMES, CASES, window, require, read_json
+
+DEFAULT_MODEL = ROOT / "build" / ("fvp-model.exe" if os.name == "nt" else "fvp-model")
+SCREENS = (
+    (14, ()), (14, ((3840, 2160),)), (14, ((1920, 1080), (3840, 2160))),
+    (14, ((1920, 1200), (3840, 2160), (1920, 1080))),
+    (15, ((1920, 1080), (1920, 1200))), (16, ((2560, 1440), (3840, 2160))),
+    (17, ((3840, 2160), (640, 480))), (255, ((640, 480),)))
+LIMITS = ((0, 0), (8, 8), (1023, 1024), (1024, 1024), (1025, 16), (8, 1025),
+          (1920, 1080), (3840, 2160))
+
+
+def cases():
+    for generate in CASES:
+        yield generate.__name__, generate(), ()
+    yield "window_matched", window(), ((3840, 2160), (1920, 1080))
+
+
+def run(model, args, expected_error=None):
+    result = subprocess.run([str(model), *map(str, args)], capture_output=True, timeout=30)
+    if expected_error:
+        require(result.returncode != 0 and expected_error in result.stderr.decode("utf-8", "replace"),
+                f"expected error {expected_error!r}, got {result.stderr[:120]}")
+        return []
+    require(result.returncode == 0, f"unexpected failure: {result.stderr[:160]}")
+    return list(map(json.loads, result.stdout.splitlines()))
+
+
+def screen_args(available):
+    return [f"{w}x{h}" for w, h in available]
+
+
+def trace(model, data, available=(), expected_error=None):
+    with TemporaryDirectory(prefix="fvp-model-") as tmp:
+        script = Path(tmp) / "原创测试.hcb"
+        script.write_bytes(data)
+        return run(model, ["trace", script, *screen_args(available)], expected_error)
+
+
+def digest(obj):
+    raw = json.dumps(obj, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+    return sha256(raw.encode("ascii")).hexdigest()
+
+
+def summary(traces):
+    ops, api = Counter(), Counter()
+    tests = {}
+    for name, rows in traces.items():
+        ops.update(row["op"] for row in rows)
+        api.update(row["native"] for row in rows if "native" in row)
+        tests[name] = dict(steps=len(rows), trace_sha256=digest(rows))
+    require(sorted(ops) == list(range(40)), "missing opcode coverage")
+    return dict(tests=tests, steps_per_image=sum(ops.values()),
+                opcode_steps={NAMES[i]: ops[i] for i in sorted(ops)},
+                syscall_steps=dict(sorted(api.items())))
+
+
+def reference_stats(model, folders):
+    for folder in folders:
+        for profile in read_json("profiles"):
+            path = Path(folder) / profile["hcb"]
+            if not path.is_file():
+                continue
+            actual, = run(model, ["inspect", path])
+            stats = read_json("samples")[profile["id"]]
+            for key in ("mode", "entry", "globals", "volatile", "instructions", "functions", "tail_bytes"):
+                require(actual[key] == stats[key], f"inspect mismatch: {profile['id']} {key}")
+            imports = {r["script_id"]: r for r in read_json("syscalls") if r["script_id"] is not None}
+            require(len(actual["imports"]) == len(imports), "wrong link count")
+            for i, native in enumerate(actual["imports"]):
+                require(native["id"] == i, "script id")
+                for key in ("name", "arity", "handler_rva"):
+                    require(native[key] == imports[i][key], "linking mismatch")

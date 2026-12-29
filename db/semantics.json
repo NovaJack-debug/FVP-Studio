@@ -1,0 +1,390 @@
+{
+  "opcodes": {
+    "nop": {
+      "note": "不改变栈，继续取指。",
+      "stack": "0",
+      "source": "engine/vm.hpp"
+    },
+    "init": {
+      "note": "写帧头，设置 BP，局部值初始化为 nil。",
+      "stack": "+1+locals",
+      "source": "engine/vm.hpp"
+    },
+    "call": {
+      "note": "保存返回偏移和原 BP，跳到被调用函数的 init。",
+      "stack": "0",
+      "source": "engine/vm.hpp"
+    },
+    "sys": {
+      "note": "按当前脚本声明的编号调用，清空旧结果，消耗实参。",
+      "stack": "−arity",
+      "source": "engine/vm.hpp"
+    },
+    "ret": {
+      "note": "清空结果，退栈并恢复上层执行点。",
+      "stack": "frame",
+      "source": "engine/vm.hpp"
+    },
+    "retv": {
+      "note": "弹出一个返回值写入结果寄存器，再退栈。",
+      "stack": "frame",
+      "source": "engine/vm.hpp"
+    },
+    "jmp": {
+      "note": "无条件跳到文件绝对偏移。",
+      "stack": "0",
+      "source": "engine/vm.hpp"
+    },
+    "jz": {
+      "note": "弹栈。只有 nil 会跳转，整数 0 仍走下一条。",
+      "stack": "−1",
+      "source": "engine/vm.hpp"
+    },
+    "nil": {
+      "note": "推入标签 0。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "true": {
+      "note": "推入标签 1。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "i32": {
+      "note": "推入有符号 32 位整数。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "i16": {
+      "note": "将有符号 16 位整数扩展到 32 位。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "i8": {
+      "note": "将有符号 8 位整数扩展到 32 位。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "f32": {
+      "note": "保留 IEEE 754 单精度位模式。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "str": {
+      "note": "推进长度指定的字节数，负载是正文首字节的文件偏移。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "global": {
+      "note": "复制全局值。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "local": {
+      "note": "按 BP 加有符号偏移复制值，−2 是最末实参。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "gtable": {
+      "note": "用栈顶整数查全局表，原地替换为表项或 nil。",
+      "stack": "0",
+      "source": "engine/vm.hpp"
+    },
+    "ltable": {
+      "note": "用栈顶整数查局部表，原地替换为表项或 nil。",
+      "stack": "0",
+      "source": "engine/vm.hpp"
+    },
+    "dup": {
+      "note": "复制栈顶，对托管值增加引用。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "result": {
+      "note": "取走结果寄存器中的值，随后清空寄存器。",
+      "stack": "+1",
+      "source": "engine/vm.hpp"
+    },
+    "setglobal": {
+      "note": "将弹出的值移入全局槽。",
+      "stack": "−1",
+      "source": "engine/vm.hpp"
+    },
+    "setlocal": {
+      "note": "将弹出的值移入局部槽或参数槽。",
+      "stack": "−1",
+      "source": "engine/vm.hpp"
+    },
+    "setgtable": {
+      "note": "依次压入键和值，写入全局表。当前模型支持整数键。",
+      "stack": "−2",
+      "source": "engine/vm.hpp"
+    },
+    "setltable": {
+      "note": "依次压入键和值，写入局部表。当前模型支持整数键。",
+      "stack": "−2",
+      "source": "engine/vm.hpp"
+    },
+    "neg": {
+      "note": "整数或浮点数取负，其他类型得到 nil。",
+      "stack": "0",
+      "source": "engine/value.hpp"
+    },
+    "add": {
+      "note": "数值相加。两个字符串相加会产生动态字符串。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "sub": {
+      "note": "左值减右值。整数和浮点混合得到浮点数。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "mul": {
+      "note": "左值乘右值。整数保留低 32 位。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "div": {
+      "note": "整数除法向零截断，混合数值走浮点除法。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "mod": {
+      "note": "整数有符号余数。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "bittest": {
+      "note": "用右值低五位指定左值中的位，返回 true 或 nil。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "and": {
+      "note": "两值释放托管引用后，测试标签是否都非零。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "or": {
+      "note": "两值释放托管引用后，测试标签是否至少一个非零。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "eq": {
+      "note": "按标签组合分派。整数 1 和浮点 1.0 不相等。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "ne": {
+      "note": "对相等判断取反。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "gt": {
+      "note": "按标签组合判断左值是否大于右值。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "ge": {
+      "note": "对小于判断取反。整数语义为 ≥。Studio 1.00 写作 le。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "lt": {
+      "note": "按标签组合判断左值是否小于右值。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    },
+    "le": {
+      "note": "对大于判断取反。整数语义为 ≤。Studio 1.00 写作 ge。",
+      "stack": "−1",
+      "source": "engine/value.hpp"
+    }
+  },
+  "syscalls": {
+    "BREAKPOINT": {
+      "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
+      "source": "engine/vm.hpp"
+    },
+    "ColorSet": {
+      "note": "0 到 255 号颜色，按 RGBA 传入，取各整数低 8 位。",
+      "source": "engine/display.hpp"
+    },
+    "ControlMask": {
+      "note": "nil 写 1，其余写 0。",
+      "source": "engine/vm.hpp"
+    },
+    "ControlPulse": {
+      "note": "将控制脉冲字段设为 1。",
+      "source": "engine/vm.hpp"
+    },
+    "FlagGet": {
+      "note": "返回指定位的 true 或 nil。",
+      "source": "engine/vm.hpp"
+    },
+    "FlagSet": {
+      "note": "2048 个标志位，nil 清除，其他标签置位。",
+      "source": "engine/vm.hpp"
+    },
+    "FloatToInt": {
+      "note": "对有限范围内的浮点数向零截断，非浮点参数返回整数 0。",
+      "source": "engine/vm.hpp"
+    },
+    "MenuMessSkip": {
+      "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
+      "source": "engine/vm.hpp"
+    },
+    "PrimSetAlpha": {
+      "note": "图层 1 到 4095，仅接受 0 到 255 的整数。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetBlend": {
+      "note": "图层 0 到 4095，仅接受 0 或 1。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetDraw": {
+      "note": "图层 0 到 4095，仅接受 0 或 1。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetNull": {
+      "note": "切换为空图层。组解绑路径未实现。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetOP": {
+      "note": "仅类型 4，单独更新原点两个分量。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetRS": {
+      "note": "角度按 3600 取非负余数。统一缩放值限制在 100 到 10000。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetRS2": {
+      "note": "角度同 PrimSetRS，两个方向分别限制缩放值。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetSnow": {
+      "note": "设置类型 7、资源编号 0 或 1 和初始位置。未模拟粒子。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetSprt": {
+      "note": "设置类型 4，图片编号可为 −2 到 4095。缩放重置为 1000。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetText": {
+      "note": "绑定类型 5 到 0 至 31 号文本槽，越界时回到槽 0。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetTile": {
+      "note": "设置类型 2、色块编号、位置、宽高。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetUV": {
+      "note": "类型 4 的取样坐标，非整数分量保留原值。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetWH": {
+      "note": "写入宽高的低 16 位，并标记更新。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetXY": {
+      "note": "图层 1 至 4095，分别写入两个坐标的低 16 位。",
+      "source": "engine/display.hpp"
+    },
+    "PrimSetZ": {
+      "note": "整数限制在 100 到 10000。nil 撤销对应标志。",
+      "source": "engine/display.hpp"
+    },
+    "SaveThumbSize": {
+      "note": "缩略图宽 20 到 200，高 15 到 150。模型只记录尺寸。",
+      "source": "engine/vm.hpp"
+    },
+    "SysAtSkipName": {
+      "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
+      "source": "engine/vm.hpp"
+    },
+    "TextBuff": {
+      "note": "缺省每边 8。宽或高超过 1024 走错误分支。模型不分配显存。",
+      "source": "engine/display.hpp"
+    },
+    "TextClear": {
+      "note": "清除后的坐标和图层更新标记。未清空真实像素。",
+      "source": "engine/display.hpp"
+    },
+    "TextColor": {
+      "note": "从颜色表复制三个颜色值。",
+      "source": "engine/display.hpp"
+    },
+    "TextFont": {
+      "note": "字体编号 −5 到字体数减 1。测试目录模拟 8 个字体槽。",
+      "source": "engine/display.hpp"
+    },
+    "TextFontCount": {
+      "note": "从指针范围获取字体数量。测试固定 8。",
+      "source": "engine/vm.hpp"
+    },
+    "TextFontGet": {
+      "note": "返回当前字体编号。测试状态初值 0。",
+      "source": "engine/vm.hpp"
+    },
+    "TextFormat": {
+      "note": "设置间距与排版字段，第四个布局参数可推进横坐标。",
+      "source": "engine/display.hpp"
+    },
+    "TextFunction": {
+      "note": "写入三个选项，取值上限依次为 1、2、2。",
+      "source": "engine/display.hpp"
+    },
+    "TextOutSize": {
+      "note": "正文描边 0 到 12，注音描边 0 到 8。",
+      "source": "engine/display.hpp"
+    },
+    "TextPause": {
+      "note": "设置 0 或 1。第二个参数为 nil 时读出当前值。",
+      "source": "engine/display.hpp"
+    },
+    "TextPos": {
+      "note": "仅整数参数写入文本位置的两个 16 位字段。",
+      "source": "engine/display.hpp"
+    },
+    "TextPrint": {
+      "note": "取得字节串并检查长度，模拟首次读取标志。排版和像素绘制未实现。",
+      "source": "engine/vm.hpp"
+    },
+    "TextShadowDist": {
+      "note": "距离限制在 0 到 12。非整数归零。",
+      "source": "engine/display.hpp"
+    },
+    "TextSize": {
+      "note": "正文 12 到 64，注音 8 到 32。两项分别验证，越界项不写入。",
+      "source": "engine/display.hpp"
+    },
+    "TextSkip": {
+      "note": "接受 0 到 3。",
+      "source": "engine/display.hpp"
+    },
+    "TextSpace": {
+      "note": "两个方向的间距范围均为 −32 到 32。",
+      "source": "engine/display.hpp"
+    },
+    "TextSpeed": {
+      "note": "接受 −1 到 300000。",
+      "source": "engine/display.hpp"
+    },
+    "TextTest": {
+      "note": "按字面量偏移检查并设置已读位。首次访问返回 true。",
+      "source": "engine/vm.hpp"
+    },
+    "ThreadNext": {
+      "note": "请求暂停本轮执行。模型下一步恢复同一线程。",
+      "source": "engine/vm.hpp"
+    },
+    "TitleMenu": {
+      "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
+      "source": "engine/vm.hpp"
+    },
+    "WindowMode": {
+      "note": "处理 −1 到 6 的请求或查询。−1 分支依赖是否找到同尺寸显示模式。",
+      "source": "engine/display.hpp"
+    }
+  }
+}

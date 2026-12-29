@@ -1,0 +1,109 @@
+"""Local, bounded call-site index for the named FVP engine functions.
+
+The export contains only RVAs, relationships and names. Indirect calls are not
+guessed. This is an aid to reading the handwritten model, not a CFG recovery
+algorithm for arbitrary binaries.
+"""
+import argparse
+from collections import defaultdict
+import json
+
+import capstone as cs
+from capstone.x86_const import X86_OP_IMM, X86_OP_MEM
+from layout import BASE, DB, read_json, require, select_games
+
+
+def symbols():
+    entries = defaultdict(list)
+    for row in read_json("core"):
+        entries[BASE + row["rva"]].append(("core", row["name"]))
+    for row in read_json("opcodes"):
+        entries[BASE + row["handler_rva"]].append(("opcode", "Op::" + row["name"]))
+    for row in read_json("syscalls"):
+        entries[BASE + row["handler_rva"]].append(("native", "Api::" + row["name"]))
+    return entries
+
+
+def read_function(md, image, names, start, visited):
+    todo = [start]
+    seen = set()
+    unresolved_jumps = set()
+    outgoing = {}
+    while todo:
+        pc = todo.pop()
+        if pc in seen:
+            continue
+        if not start <= pc < start + 0x3000 or (pc != start and pc in names):
+            unresolved_jumps.add(pc - BASE)
+            continue
+        instr = next(md.disasm(image.block(pc, 15), pc, count=1), None)
+        require(instr is not None, f"cannot decode at {pc - BASE:#x}")
+        seen.add(pc)
+        visited.add(pc)
+        next_pc = pc + instr.size
+        if instr.group(cs.CS_GRP_RET) or instr.mnemonic in ("int3", "ud2"):
+            continue
+        if instr.group(cs.CS_GRP_CALL) or instr.group(cs.CS_GRP_JUMP):
+            arg = instr.operands[0]
+            branch = instr.group(cs.CS_GRP_JUMP)
+            edge = {"at": pc - BASE}
+            if arg.type == X86_OP_IMM:
+                target = arg.imm
+                if branch and (target == start or target not in names) and start <= target < start + 0x3000:
+                    todo.append(target)
+                else:
+                    edge.update(kind="branch" if branch else "direct", to=target - BASE)
+            elif (arg.type == X86_OP_MEM and not arg.mem.index and not arg.mem.base
+                  and 0x45D000 <= arg.mem.disp < 0x45D400):
+                edge.update(kind="import", symbol=image.import_name(arg.mem.disp))
+            else:
+                edge.update(kind="indirect_jump" if branch else "indirect_call")
+            if "kind" in edge:
+                outgoing[pc] = edge
+            if instr.mnemonic == "jmp":
+                continue
+            if not branch and arg.type == X86_OP_IMM and arg.imm == 0x44837C:
+                continue  # throw path does not return
+        todo.append(next_pc)
+    return dict(rva=start - BASE, kind=names[start][0][0], names=[n for _, n in names[start]],
+                edges=[outgoing[pc] for pc in sorted(outgoing)], cut=sorted(unresolved_jumps))
+
+
+def analyse_image(image):
+    entries = symbols()
+    md = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_32)
+    md.detail = True
+    visited = set()
+    graph = [read_function(md, image, entries, va, visited) for va in sorted(entries)]
+    targets = {BASE + edge["to"] for fn in graph for edge in fn["edges"] if "to" in edge}
+    for structure in read_json("structures"):
+        for field in structure["fields"]:
+            if "evidence_rva" not in field:
+                continue
+            site = BASE + field["evidence_rva"]
+            require(site in visited or site in targets,
+                    f"unverified evidence site {structure['name']}.{field['name']} {site:#x}")
+    return graph
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folders", nargs="+")
+    parser.add_argument("--write", action="store_true")
+    options = parser.parse_args()
+    expected = None if options.write else read_json("functions")
+    for p, image, _ in select_games(options.folders, all_seven=options.write):
+        rows = analyse_image(image)
+        if expected is None:
+            expected = rows
+        require(rows == expected, "different call sites in " + p["id"])
+        print(f"{p['id']:10}  {len(rows)} entries  "
+              f"{sum(len(row['edges']) for row in rows)} edges")
+    if options.write:
+        # One record per line for stable per-function reviews.
+        out = "[\n" + ",\n".join("  " + json.dumps(r, ensure_ascii=False) for r in expected) + "\n]\n"
+        (DB / "functions.json").write_text(out, encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "iroseka",
+    "title": "五彩斑斓的世界 HD",
+    "exe": "iroseka_HD.exe",
+    "exe_sha256": "cacdbe6ba9bb90b3818e0ac748b391681d5483db406b90ea7319204e0c3ab90a",
+    "hcb": "iroseka.hcb",
+    "hcb_sha256": "8c362ff7178628bef90f0d7bf35a48be5ee22f9f762d4c76e86799f6f063c0ff",
+    "text_sha256": "bdb3ce890c9d1addf36270bdf0ccc8a651461801bed841082d3ac2bf6d5a766f"
+  },
+  {
+    "id": "irohika",
+    "title": "五彩斑斓的曙光 HD",
+    "exe": "irohika_HD.exe",
+    "exe_sha256": "adb556478ad608a3a0321f7d3b6e7e3c8394c648ca4758fea80e2ac0c683a492",
+    "hcb": "irohika.hcb",
+    "hcb_sha256": "d1746695bdb16dc7bac9c6f96f207d2e70435b2475f84b21455d9b297207139c",
+    "text_sha256": "bdb3ce890c9d1addf36270bdf0ccc8a651461801bed841082d3ac2bf6d5a766f"
+  },
+  {
+    "id": "akaseka",
+    "title": "你朱眸里的五彩世界 HD",
+    "exe": "akaseka_HD.exe",
+    "exe_sha256": "1747e616fd567cf08c038342422b1707a799db409d6772413ff38a010d0cf74f",
+    "hcb": "akaseka.hcb",
+    "hcb_sha256": "415155714c5b7d42cbf1713ed56bdd06d3e7627e97e6136b081001ca5951104d",
+    "text_sha256": "bdb3ce890c9d1addf36270bdf0ccc8a651461801bed841082d3ac2bf6d5a766f"
+  },
+  {
+    "id": "hoshi",
+    "title": "星空的记忆 HD",
+    "exe": "Hoshimemo_HD.exe",
+    "exe_sha256": "d195c8916ba32089347b79e0ee24c505a6cd2cd230c6f3b1d97584c9fa9f8b0c",
+    "hcb": "Hoshimemo_HD.hcb",
+    "hcb_sha256": "e23b7958f897392e3535370956b7c9a722c562f0a6d65e91d589cfdd2b741802",
+    "text_sha256": "bdb3ce890c9d1addf36270bdf0ccc8a651461801bed841082d3ac2bf6d5a766f"
+  },
+  {
+    "id": "hoshi-eh",
+    "title": "星空的记忆 Eternal Heart HD",
+    "exe": "HoshimemoEH_HD.exe",
+    "exe_sha256": "91ad9f6b0a87a48e5db088ea87e4ddb02a72e0be9468266068996a5bfd6b98f0",
+    "hcb": "HoshimemoEH_HD.hcb",
+    "hcb_sha256": "6d45ef890d99e72ae9af156d34f9e571eb3cf7d1db9ec01ca290c1533d867884",
+    "text_sha256": "bdb3ce890c9d1addf36270bdf0ccc8a651461801bed841082d3ac2bf6d5a766f"
+  },
+  {
+    "id": "astral",
+    "title": "星辰恋曲的白色永恒 FHD",
+    "exe": "WhiteEternity_FHD.exe",
+    "exe_sha256": "844aa56f149d0459a9862060f9b810b45ab64600c21e6dc09b261f7bfbb3fcc5",
+    "hcb": "WhiteEternity.hcb",
+    "hcb_sha256": "2dab16d72ad628560c613919901187358a0633d362e123aa31c6fe8e84483a0a",
+    "text_sha256": "4447f7ecd322375f9b47e85c8f27766e5d9dedcb421c08d5c43ade1cce159fa7"
+  },
+  {
+    "id": "finale",
+    "title": "星辰恋曲的白色永恒 Finale FHD",
+    "exe": "AstralAir_FHD_Finale.exe",
+    "exe_sha256": "f98ca060cbe6d410ac95b81b60406517741f402e2c8ac89803d9293a25bf52c5",
+    "hcb": "AstralAirFinale.hcb",
+    "hcb_sha256": "f41dc76a0b189eaf546d25c67ad0ab7681e6c0ff97716d718cea08d356445d2c",
+    "text_sha256": "4447f7ecd322375f9b47e85c8f27766e5d9dedcb421c08d5c43ade1cce159fa7"
+  }
+]

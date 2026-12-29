@@ -1,0 +1,290 @@
+"""Original tiny test programs. Never load user-supplied HCB into the x86 tests."""
+from pathlib import Path
+import shlex
+import struct
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from hcb import ARG_FMT, NAMES, OPERANDS, STUDIO_100, header  # noqa: E402
+from layout import read_json, require  # noqa: E402
+
+ARITIES = {item["name"]: item["arity"] for item in read_json("syscalls")}
+
+
+def literal(text):
+    raw = text.encode("ascii")
+    require(len(raw) <= 254, "test string too long")
+    return bytes([len(raw) + 1]) + raw + b"\0"
+
+
+class Fixture:
+    def __init__(self, mode=14, counts=(4, 0), title="Probe", imports=()):
+        self.mode, self.counts, self.title = mode, counts, title
+        self.imports = list(imports)
+        self.code = bytearray()
+        self.labels = {}
+        self.fixups = []
+
+    def label(self, name):
+        require(name not in self.labels, "duplicate label")
+        self.labels[name] = len(self.code) + 4
+        return self
+
+    def emit(self, name, *args):
+        op = NAMES.index(name)
+        kind = OPERANDS[op]
+        self.code.append(op)
+        if kind == "target":
+            self.fixups.append((len(self.code), args[0]))
+            self.code += bytes(4)
+        elif kind == "api":
+            if args[0] not in self.imports:
+                self.imports.append(args[0])
+            self.code += struct.pack("<h", self.imports.index(args[0]))
+        elif kind == "str":
+            self.code += literal(args[0])
+        else:
+            self.code += struct.pack("<" + ARG_FMT[kind], *args)
+        return self
+
+    def push(self, item):
+        if item is None:
+            return self.emit("nil")
+        if item is True:
+            return self.emit("true")
+        if isinstance(item, str):
+            return self.emit("str", item)
+        if isinstance(item, float):
+            return self.emit("f32", item)
+        return self.emit("i32", item)
+
+    def call(self, name, *values):
+        require(len(values) == ARITIES[name], "incorrect test arity")
+        for v in values:
+            self.push(v)
+        return self.emit("sys", name)
+
+    def finish(self, start="main"):
+        b = bytearray(struct.pack("<I", len(self.code) + 4)) + self.code
+        for offset, label in self.fixups:
+            struct.pack_into("<I", b, offset + 4, self.labels[label])
+        b += struct.pack("<IhhBB", self.labels[start], *self.counts, self.mode, 0)
+        b += literal(self.title) + struct.pack("<h", len(self.imports))
+        for name in self.imports:
+            b += bytes([ARITIES[name]]) + literal(name)
+        return bytes(b) + b"\0\0"
+
+
+def demo():
+    """Compile the small ASCII-only subset used by demo.fvas, with Studio 1.00 names."""
+    settings = {}
+    imports = []
+    fixture = None
+    for line in (ROOT / "tests" / "demo.fvas").read_text(encoding="utf-8-sig").splitlines():
+        if not line.strip():
+            continue
+        name, *args = shlex.split(line)
+        if name == ".api":
+            require(ARITIES[args[0]] == int(args[1]), "demo arity")
+            imports.append(args[0])
+        elif name == ".code":
+            require(settings[".fvas"] == ["1"] and settings[".encoding"] == ["936"]
+                    and settings[".tail"] == ["0000"] and settings[".mode"][1] == "0",
+                    "expected the demo format")
+            fixture = Fixture(int(settings[".mode"][0]), tuple(map(int, settings[".globals"])),
+                              settings[".title"][0], imports)
+        elif name.startswith("."):
+            settings[name] = args
+        elif name.endswith(":"):
+            fixture.label(name[:-1])
+        else:
+            op = STUDIO_100.index(name)
+            if OPERANDS[op] == "target":
+                args = [args[0].removeprefix("@")]
+            elif name == "sys":
+                require(args[0] in imports, "undeclared native")
+            else:
+                args = list(map(int, args))
+            fixture.emit(NAMES[op], *args)
+    return fixture.finish(settings[".entry"][0])
+
+
+def control():
+    f = Fixture(0xFF, (4, 2))
+    f.label("main").emit("init", 0, 2).emit("nop")
+    f.emit("i8", -128).emit("i16", -32768).emit("call", "sub").emit("result")
+    f.emit("setlocal", 0).emit("local", 0).emit("setglobal", 0)
+    f.emit("call", "clear").emit("result").emit("jz", "next")
+    f.emit("jmp", "bad")
+    f.label("next").push(0).emit("jz", "bad").push(True)
+    f.emit("jz", "bad").push(0.0).emit("jz", "bad").push("").emit("jz", "bad")
+    f.push(None).emit("jz", "end").label("bad").emit("i8", -1).emit("retv")
+    f.label("end").emit("jmp", "return").emit("nop")
+    f.label("return").emit("global", 0).emit("retv")
+    f.label("sub").emit("init", 2, 1).emit("local", -3).emit("local", -2)
+    f.emit("sub").emit("call", "nested").emit("result").emit("retv")
+    f.label("nested").emit("init", 1, 0).emit("local", -2).emit("neg").emit("retv")
+    f.label("clear").emit("init", 0, 0).emit("ret")
+    return f.finish()
+
+
+def numeric():
+    f = Fixture(15, (1, 0))
+    f.label("main").emit("init", 0, 0)
+    operands = (None, True, 0, 1, -7, 31, 0.0, 1.0, -2.5, 3.25)
+    for a in operands:
+        f.push(a).emit("neg").emit("setglobal", 0)
+    for op in NAMES[26:]:
+        for a in operands:
+            for b in operands:
+                if op in ("div", "mod") and b == 0:
+                    continue
+                f.push(a).push(b).emit(op).emit("setglobal", 0)
+    for op, a, b in (("add", 2147483647, 1), ("sub", -2147483648, 1),
+                     ("mul", -2147483648, -1), ("bittest", -2147483648, -1),
+                     ("bittest", 1, 32), ("div", -8, 3), ("mod", -8, 3)):
+        f.push(a).push(b).emit(op).emit("setglobal", 0)
+    f.emit("global", 0).emit("retv")
+    return f.finish()
+
+
+def tables():
+    f = Fixture(0, (3, 1))
+    f.label("main").emit("init", 0, 1)
+    for get, put in (("gtable", "setgtable"), ("ltable", "setltable")):
+        for key, value in ((4, 72), (-15, True), (22, 0.25), (4, 99), (1, "z")):
+            f.push(key).push(value).emit(put, 0)
+            f.push(key).emit(get, 0).emit("setglobal", 1)
+        for key in (4, -15, 1, 22, 0, None, 0.25):
+            f.push(key).emit(get, 0).emit("setglobal", 1)
+    f.emit("global", 0).emit("setglobal", 2)
+    f.push(4).push(888).emit("setgtable", 2)
+    f.push(4).emit("gtable", 0).emit("retv")
+    return f.finish()
+
+
+def strings():
+    f = Fixture(14, (4, 0))
+    f.label("main").emit("init", 0, 0)
+    for index, part in enumerate(("ab", "cd")):
+        f.push(part[0]).push(part[1]).emit("add").emit("setglobal", index)
+    for left, right in (("ab", "ab"), ("ab", "cd"), (0, "ab"), ("cd", 1),
+                        (0, 1), (True, 1), (1, True), (None, 0), (0, None)):
+        for op in ("eq", "ne", "gt", "ge", "lt", "le", "and", "or", "add"):
+            for item in (left, right):
+                if type(item) is int:
+                    f.emit("global", item)
+                else:
+                    f.push(item)
+            f.emit(op).emit("setglobal", 2)
+    f.emit("global", 0).emit("dup").emit("add").push("abab").emit("eq").emit("retv")
+    return f.finish()
+
+
+def scene():
+    f = Fixture(14, (3, 0))
+    f.label("main").emit("init", 0, 0)
+    for i in (0, 1, 4095, 4096, -1, None):
+        for api, rest in (
+            ("PrimSetSprt", (42, -100, 405)), ("PrimSetXY", (65535, None)),
+            ("PrimSetXY", (None, -32769)), ("PrimSetUV", (8, 12)),
+            ("PrimSetOP", (-3, 0)), ("PrimSetWH", (3840, 2160)),
+            ("PrimSetZ", (50,)), ("PrimSetZ", (15000,)), ("PrimSetZ", (True,)),
+            ("PrimSetZ", (None,)), ("PrimSetRS", (-3601, 99)),
+            ("PrimSetRS2", (7210, 1001, 10001)), ("PrimSetDraw", (0,)),
+            ("PrimSetDraw", (2,)), ("PrimSetBlend", (1,)), ("PrimSetBlend", (None,)),
+            ("PrimSetAlpha", (0,)), ("PrimSetAlpha", (256,)), ("PrimSetAlpha", (-1,)),
+            ("PrimSetSprt", (-2, None, 200)), ("PrimSetSnow", (1, 30, -30)),
+            ("PrimSetTile", (-1, 10, 20, 1000, 600)), ("PrimSetText", (31, 9, -8)),
+            ("PrimSetUV", (42, 91)), ("PrimSetOP", (42, 91)),
+            ("PrimSetText", (32, 88, None)), ("PrimSetNull", ())):
+            f.call(api, i, *rest)
+    f.emit("ret")
+    return f.finish()
+
+
+def typography():
+    f = Fixture()
+    f.label("main").emit("init", 0, 0)
+    for i in (0, 255, 256, -1):
+        f.call("ColorSet", i, 251, 31, 255, 128)
+        f.call("ColorSet", i, 258, None, -3, True)
+    for i in (0, 31, 32, -1, None):
+        for api, rest in (
+            ("TextBuff", (1024, 512)), ("TextBuff", (-1, None)),
+            ("TextColor", (255, 0, 255)), ("TextColor", (None, 1, 256)),
+            ("TextPos", (-2, 33)), ("TextFormat", (-32, 32, 14, 20, -16, 16)),
+            ("TextFormat", (9, 33, 65, 0, -17, 0)), ("TextPos", (65534, None)),
+            ("TextSpace", (33, -4)), ("TextSpace", (-24, -33)),
+            ("TextFunction", (1, 2, 2)), ("TextFunction", (2, -1, 1)),
+            ("TextShadowDist", (20,)), ("TextShadowDist", (None,)),
+            ("TextOutSize", (12, 8)), ("TextOutSize", (13, 9)),
+            ("TextSize", (64, 8)), ("TextSize", (65, 7)), ("TextSize", (12, 32)),
+            ("TextSize", (11, 33)), ("TextSize", (84, 20)),
+            ("TextFont", (-5, 7)), ("TextFont", (8, -6)), ("TextFont", (1, -1)),
+            ("TextSkip", (3,)), ("TextSkip", (4,)), ("TextPause", (1,)),
+            ("TextPause", (None,)), ("TextPause", (0,)), ("TextSpeed", (300000,)),
+            ("TextSpeed", (300001,)), ("TextSpeed", (-1,)), ("TextClear", ())):
+            f.call(api, i, *rest)
+    f.emit("ret")
+    return f.finish()
+
+
+def utility():
+    f = Fixture()
+    f.label("main").emit("init", 0, 0)
+    for i in (0, 7, 8, 2047, 2048, -1, None):
+        for state in (0, None, True):
+            f.call("FlagSet", i, state).call("FlagGet", i).emit("result").emit("setglobal", 0)
+    for number in (1.9, -1.9, 0.01, -4, True, None):
+        f.call("FloatToInt", number).emit("result").emit("setglobal", 1)
+    for val in (0, None, True):
+        f.call("ControlMask", val).call("ControlPulse")
+    f.call("BREAKPOINT").call("TitleMenu", 2).call("MenuMessSkip", 1)
+    f.call("SysAtSkipName", None, None).call("ThreadNext").emit("ret")
+    return f.finish()
+
+
+def window():
+    f = Fixture()
+    f.label("main").emit("init", 0, 0)
+    for op in (0, 2, 1, 2, -1, 2, 3, 4, 6, 5, 6, -2, 7, None, True):
+        f.call("WindowMode", op).emit("result").emit("setglobal", 0)
+    for w, h in ((20, 15), (19, 30), (128, 72), (200, 150), (200, 151), (None, None)):
+        f.call("SaveThumbSize", w, h)
+    return f.emit("ret").finish()
+
+
+def textflow():
+    f = Fixture()
+    f.label("main").emit("init", 0, 0)
+    f.call("TextFontCount").emit("result").emit("setglobal", 1)
+    f.call("TextFontGet").emit("result").emit("setglobal", 2)
+    f.call("TextBuff", 0, 1024, 1024)
+    f.push("hello").emit("setglobal", 0)
+    for name in ("TextPrint", "TextPrint", "TextTest"):
+        if name == "TextPrint":
+            f.push(0)
+        f.emit("global", 0).emit("sys", name).emit("result").emit("setglobal", 3)
+    f.push(0).push("a").push("bc").emit("add").emit("sys", "TextPrint")
+    f.call("TextPrint", 0, "hello").call("TextTest", "hello").call("TextClear", 0)
+    return f.emit("ret").finish()
+
+
+def entry_args():
+    f = Fixture()
+    f.label("main").emit("init", 2, 1)
+    f.emit("local", -3).emit("local", -2).emit("eq").emit("retv")
+    return f.finish()
+
+
+CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
+         window, textflow, entry_args)
+
+
+if __name__ == "__main__":
+    output = ROOT / "build" / "demo.hcb"
+    output.parent.mkdir(exist_ok=True)
+    output.write_bytes(demo())
+    print("build/demo.hcb ready")

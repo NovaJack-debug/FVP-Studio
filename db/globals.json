@@ -1,0 +1,10 @@
+[
+  {"rva":382892,"name":"adapterFormat","type":"u32","note":"枚举格式为 22（X8R8G8B8）。"},
+  {"rva":383824,"name":"gameModes","type":"i16[16][2]","note":"按编号索引 16 组宽、高。"},
+  {"rva":529252,"name":"emptyString","type":"char","note":"空字符串哨兵。"},
+  {"rva":529256,"name":"manager","type":"Manager*","note":"全局管理器指针，不等于 Engine 的起点。"},
+  {"rva":529288,"name":"lessMatrix","type":"fn*[7][7]","note":"lt 判断与 ge 取反共用。"},
+  {"rva":529488,"name":"greaterMatrix","type":"fn*[7][7]","note":"gt 判断与 le 取反共用。"},
+  {"rva":529688,"name":"equalityMatrix","type":"fn*[7][7]","note":"eq 判断与 ne 取反共用。"},
+  {"rva":529888,"name":"opcodeDispatch","type":"fn*[40]","note":"由 Vm::BuildDispatch 写入。"}
+]

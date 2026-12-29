@@ -1,0 +1,1343 @@
+[
+  {
+    "registration": 0,
+    "name": "AudioLoad",
+    "arity": 2,
+    "handler_rva": 236672,
+    "call_rva": 260350,
+    "name_rva": 386032,
+    "script_id": 0
+  },
+  {
+    "registration": 1,
+    "name": "AudioPlay",
+    "arity": 2,
+    "handler_rva": 236768,
+    "call_rva": 260387,
+    "name_rva": 386020,
+    "script_id": 1
+  },
+  {
+    "registration": 2,
+    "name": "AudioSilentOn",
+    "arity": 1,
+    "handler_rva": 236848,
+    "call_rva": 260424,
+    "name_rva": 386004,
+    "script_id": 2
+  },
+  {
+    "registration": 3,
+    "name": "AudioState",
+    "arity": 1,
+    "handler_rva": 236896,
+    "call_rva": 260461,
+    "name_rva": 385992,
+    "script_id": 3
+  },
+  {
+    "registration": 4,
+    "name": "AudioStop",
+    "arity": 2,
+    "handler_rva": 236992,
+    "call_rva": 260498,
+    "name_rva": 385980,
+    "script_id": 4
+  },
+  {
+    "registration": 5,
+    "name": "AudioType",
+    "arity": 2,
+    "handler_rva": 237120,
+    "call_rva": 260535,
+    "name_rva": 385968,
+    "script_id": 5
+  },
+  {
+    "registration": 6,
+    "name": "AudioVol",
+    "arity": 3,
+    "handler_rva": 237200,
+    "call_rva": 260572,
+    "name_rva": 385956,
+    "script_id": 6
+  },
+  {
+    "registration": 7,
+    "name": "BREAKPOINT",
+    "arity": 0,
+    "handler_rva": 227664,
+    "call_rva": 260608,
+    "name_rva": 385944,
+    "script_id": null
+  },
+  {
+    "registration": 8,
+    "name": "ColorSet",
+    "arity": 5,
+    "handler_rva": 226272,
+    "call_rva": 260645,
+    "name_rva": 385932,
+    "script_id": 7
+  },
+  {
+    "registration": 9,
+    "name": "ControlMask",
+    "arity": 1,
+    "handler_rva": 226368,
+    "call_rva": 260682,
+    "name_rva": 385920,
+    "script_id": 8
+  },
+  {
+    "registration": 10,
+    "name": "ControlPulse",
+    "arity": 0,
+    "handler_rva": 226400,
+    "call_rva": 260718,
+    "name_rva": 385904,
+    "script_id": 9
+  },
+  {
+    "registration": 11,
+    "name": "CursorChange",
+    "arity": 1,
+    "handler_rva": 226416,
+    "call_rva": 260755,
+    "name_rva": 385888,
+    "script_id": 10
+  },
+  {
+    "registration": 12,
+    "name": "CursorMove",
+    "arity": 3,
+    "handler_rva": 226464,
+    "call_rva": 260792,
+    "name_rva": 385876,
+    "script_id": 11
+  },
+  {
+    "registration": 13,
+    "name": "CursorShow",
+    "arity": 1,
+    "handler_rva": 226544,
+    "call_rva": 260829,
+    "name_rva": 385864,
+    "script_id": 12
+  },
+  {
+    "registration": 14,
+    "name": "Debmess",
+    "arity": 2,
+    "handler_rva": 237312,
+    "call_rva": 260866,
+    "name_rva": 385856,
+    "script_id": 13
+  },
+  {
+    "registration": 15,
+    "name": "Dissolve",
+    "arity": 7,
+    "handler_rva": 237584,
+    "call_rva": 260903,
+    "name_rva": 385844,
+    "script_id": 14
+  },
+  {
+    "registration": 16,
+    "name": "DissolveWait",
+    "arity": 1,
+    "handler_rva": 226592,
+    "call_rva": 260940,
+    "name_rva": 385828,
+    "script_id": 15
+  },
+  {
+    "registration": 17,
+    "name": "ExitDialog",
+    "arity": 0,
+    "handler_rva": 226656,
+    "call_rva": 260976,
+    "name_rva": 385816,
+    "script_id": 16
+  },
+  {
+    "registration": 18,
+    "name": "ExitMode",
+    "arity": 1,
+    "handler_rva": 237984,
+    "call_rva": 261013,
+    "name_rva": 385804,
+    "script_id": 17
+  },
+  {
+    "registration": 19,
+    "name": "FlagGet",
+    "arity": 1,
+    "handler_rva": 238192,
+    "call_rva": 261050,
+    "name_rva": 385796,
+    "script_id": 18
+  },
+  {
+    "registration": 20,
+    "name": "FlagSet",
+    "arity": 2,
+    "handler_rva": 238304,
+    "call_rva": 261087,
+    "name_rva": 385788,
+    "script_id": 19
+  },
+  {
+    "registration": 21,
+    "name": "FloatToInt",
+    "arity": 1,
+    "handler_rva": 226704,
+    "call_rva": 261124,
+    "name_rva": 385776,
+    "script_id": 20
+  },
+  {
+    "registration": 22,
+    "name": "GaijiLoad",
+    "arity": 3,
+    "handler_rva": 259312,
+    "call_rva": 261161,
+    "name_rva": 385764,
+    "script_id": 21
+  },
+  {
+    "registration": 23,
+    "name": "GraphLoad",
+    "arity": 2,
+    "handler_rva": 238400,
+    "call_rva": 261198,
+    "name_rva": 385752,
+    "script_id": 22
+  },
+  {
+    "registration": 24,
+    "name": "GraphRGB",
+    "arity": 4,
+    "handler_rva": 238544,
+    "call_rva": 261235,
+    "name_rva": 385740,
+    "script_id": 23
+  },
+  {
+    "registration": 25,
+    "name": "HistoryGet",
+    "arity": 2,
+    "handler_rva": 238736,
+    "call_rva": 261272,
+    "name_rva": 385728,
+    "script_id": 25
+  },
+  {
+    "registration": 26,
+    "name": "HistorySet",
+    "arity": 2,
+    "handler_rva": 239072,
+    "call_rva": 261309,
+    "name_rva": 385716,
+    "script_id": 26
+  },
+  {
+    "registration": 27,
+    "name": "IntToText",
+    "arity": 2,
+    "handler_rva": 226784,
+    "call_rva": 261346,
+    "name_rva": 385704,
+    "script_id": 24
+  },
+  {
+    "registration": 28,
+    "name": "InputFlash",
+    "arity": 0,
+    "handler_rva": 226976,
+    "call_rva": 261382,
+    "name_rva": 385692,
+    "script_id": 27
+  },
+  {
+    "registration": 29,
+    "name": "InputGetCursIn",
+    "arity": 0,
+    "handler_rva": 227008,
+    "call_rva": 261418,
+    "name_rva": 385676,
+    "script_id": 28
+  },
+  {
+    "registration": 30,
+    "name": "InputGetCursX",
+    "arity": 0,
+    "handler_rva": 227056,
+    "call_rva": 261454,
+    "name_rva": 385660,
+    "script_id": 29
+  },
+  {
+    "registration": 31,
+    "name": "InputGetCursY",
+    "arity": 0,
+    "handler_rva": 227104,
+    "call_rva": 261490,
+    "name_rva": 385644,
+    "script_id": 30
+  },
+  {
+    "registration": 32,
+    "name": "InputGetDown",
+    "arity": 0,
+    "handler_rva": 227152,
+    "call_rva": 261526,
+    "name_rva": 385628,
+    "script_id": 31
+  },
+  {
+    "registration": 33,
+    "name": "InputGetEvent",
+    "arity": 0,
+    "handler_rva": 227200,
+    "call_rva": 261562,
+    "name_rva": 385612,
+    "script_id": 32
+  },
+  {
+    "registration": 34,
+    "name": "InputGetRepeat",
+    "arity": 0,
+    "handler_rva": 227424,
+    "call_rva": 261598,
+    "name_rva": 385596,
+    "script_id": 33
+  },
+  {
+    "registration": 35,
+    "name": "InputGetState",
+    "arity": 0,
+    "handler_rva": 227472,
+    "call_rva": 261634,
+    "name_rva": 385580,
+    "script_id": 34
+  },
+  {
+    "registration": 36,
+    "name": "InputGetUp",
+    "arity": 0,
+    "handler_rva": 227520,
+    "call_rva": 261670,
+    "name_rva": 385568,
+    "script_id": 35
+  },
+  {
+    "registration": 37,
+    "name": "InputGetWheel",
+    "arity": 0,
+    "handler_rva": 227568,
+    "call_rva": 261706,
+    "name_rva": 385552,
+    "script_id": 36
+  },
+  {
+    "registration": 38,
+    "name": "InputSetClick",
+    "arity": 0,
+    "handler_rva": 227616,
+    "call_rva": 261742,
+    "name_rva": 385536,
+    "script_id": 37
+  },
+  {
+    "registration": 39,
+    "name": "LipAnim",
+    "arity": 8,
+    "handler_rva": 239328,
+    "call_rva": 261779,
+    "name_rva": 385528,
+    "script_id": 38
+  },
+  {
+    "registration": 40,
+    "name": "LipSync",
+    "arity": 2,
+    "handler_rva": 239664,
+    "call_rva": 261816,
+    "name_rva": 385520,
+    "script_id": 39
+  },
+  {
+    "registration": 41,
+    "name": "Load",
+    "arity": 1,
+    "handler_rva": 239728,
+    "call_rva": 261853,
+    "name_rva": 385512,
+    "script_id": 40
+  },
+  {
+    "registration": 42,
+    "name": "MenuMessSkip",
+    "arity": 1,
+    "handler_rva": 227664,
+    "call_rva": 261890,
+    "name_rva": 385496,
+    "script_id": 41
+  },
+  {
+    "registration": 43,
+    "name": "MotionAlpha",
+    "arity": 6,
+    "handler_rva": 239792,
+    "call_rva": 261927,
+    "name_rva": 385484,
+    "script_id": 42
+  },
+  {
+    "registration": 44,
+    "name": "MotionAlphaStop",
+    "arity": 1,
+    "handler_rva": 240016,
+    "call_rva": 261964,
+    "name_rva": 385468,
+    "script_id": 43
+  },
+  {
+    "registration": 45,
+    "name": "MotionAlphaTest",
+    "arity": 1,
+    "handler_rva": 240064,
+    "call_rva": 262001,
+    "name_rva": 385452,
+    "script_id": 44
+  },
+  {
+    "registration": 46,
+    "name": "MotionAnim",
+    "arity": 4,
+    "handler_rva": 240144,
+    "call_rva": 262038,
+    "name_rva": 385440,
+    "script_id": 45
+  },
+  {
+    "registration": 47,
+    "name": "MotionAnimStop",
+    "arity": 1,
+    "handler_rva": 240352,
+    "call_rva": 262075,
+    "name_rva": 385424,
+    "script_id": 46
+  },
+  {
+    "registration": 48,
+    "name": "MotionAnimTest",
+    "arity": 1,
+    "handler_rva": 240400,
+    "call_rva": 262112,
+    "name_rva": 385408,
+    "script_id": 47
+  },
+  {
+    "registration": 49,
+    "name": "MotionMove",
+    "arity": 8,
+    "handler_rva": 240592,
+    "call_rva": 262149,
+    "name_rva": 385396,
+    "script_id": 48
+  },
+  {
+    "registration": 50,
+    "name": "MotionMoveR",
+    "arity": 6,
+    "handler_rva": 241232,
+    "call_rva": 262186,
+    "name_rva": 385384,
+    "script_id": 51
+  },
+  {
+    "registration": 51,
+    "name": "MotionMoveRStop",
+    "arity": 1,
+    "handler_rva": 241392,
+    "call_rva": 262223,
+    "name_rva": 385368,
+    "script_id": 52
+  },
+  {
+    "registration": 52,
+    "name": "MotionMoveRTest",
+    "arity": 1,
+    "handler_rva": 241440,
+    "call_rva": 262260,
+    "name_rva": 385352,
+    "script_id": 53
+  },
+  {
+    "registration": 53,
+    "name": "MotionMoveS2",
+    "arity": 8,
+    "handler_rva": 241520,
+    "call_rva": 262297,
+    "name_rva": 385336,
+    "script_id": 54
+  },
+  {
+    "registration": 54,
+    "name": "MotionMoveS2Stop",
+    "arity": 1,
+    "handler_rva": 241824,
+    "call_rva": 262334,
+    "name_rva": 385316,
+    "script_id": 55
+  },
+  {
+    "registration": 55,
+    "name": "MotionMoveS2Test",
+    "arity": 1,
+    "handler_rva": 241872,
+    "call_rva": 262371,
+    "name_rva": 385296,
+    "script_id": 56
+  },
+  {
+    "registration": 56,
+    "name": "MotionMoveStop",
+    "arity": 1,
+    "handler_rva": 240816,
+    "call_rva": 262408,
+    "name_rva": 385280,
+    "script_id": 49
+  },
+  {
+    "registration": 57,
+    "name": "MotionMoveTest",
+    "arity": 1,
+    "handler_rva": 240864,
+    "call_rva": 262445,
+    "name_rva": 385264,
+    "script_id": 50
+  },
+  {
+    "registration": 58,
+    "name": "MotionMoveZ",
+    "arity": 6,
+    "handler_rva": 240944,
+    "call_rva": 262482,
+    "name_rva": 385252,
+    "script_id": 57
+  },
+  {
+    "registration": 59,
+    "name": "MotionMoveZStop",
+    "arity": 1,
+    "handler_rva": 241104,
+    "call_rva": 262519,
+    "name_rva": 385236,
+    "script_id": 58
+  },
+  {
+    "registration": 60,
+    "name": "MotionMoveZTest",
+    "arity": 1,
+    "handler_rva": 241152,
+    "call_rva": 262556,
+    "name_rva": 385220,
+    "script_id": 59
+  },
+  {
+    "registration": 61,
+    "name": "MotionPause",
+    "arity": 2,
+    "handler_rva": 240480,
+    "call_rva": 262593,
+    "name_rva": 385208,
+    "script_id": 60
+  },
+  {
+    "registration": 62,
+    "name": "Movie",
+    "arity": 2,
+    "handler_rva": 241952,
+    "call_rva": 262630,
+    "name_rva": 385200,
+    "script_id": 61
+  },
+  {
+    "registration": 63,
+    "name": "MovieState",
+    "arity": 1,
+    "handler_rva": 242304,
+    "call_rva": 262667,
+    "name_rva": 385188,
+    "script_id": 62
+  },
+  {
+    "registration": 64,
+    "name": "MovieStop",
+    "arity": 0,
+    "handler_rva": 242432,
+    "call_rva": 262703,
+    "name_rva": 385176,
+    "script_id": 63
+  },
+  {
+    "registration": 65,
+    "name": "PartsAssign",
+    "arity": 2,
+    "handler_rva": 242464,
+    "call_rva": 262740,
+    "name_rva": 385164,
+    "script_id": 64
+  },
+  {
+    "registration": 66,
+    "name": "PartsLoad",
+    "arity": 2,
+    "handler_rva": 242544,
+    "call_rva": 262777,
+    "name_rva": 385152,
+    "script_id": 65
+  },
+  {
+    "registration": 67,
+    "name": "PartsMotion",
+    "arity": 3,
+    "handler_rva": 242656,
+    "call_rva": 262814,
+    "name_rva": 385140,
+    "script_id": 66
+  },
+  {
+    "registration": 68,
+    "name": "PartsMotionPause",
+    "arity": 2,
+    "handler_rva": 242752,
+    "call_rva": 262851,
+    "name_rva": 385120,
+    "script_id": 67
+  },
+  {
+    "registration": 69,
+    "name": "PartsMotionStop",
+    "arity": 1,
+    "handler_rva": 242816,
+    "call_rva": 262888,
+    "name_rva": 385104,
+    "script_id": 68
+  },
+  {
+    "registration": 70,
+    "name": "PartsMotionTest",
+    "arity": 1,
+    "handler_rva": 242864,
+    "call_rva": 262925,
+    "name_rva": 385088,
+    "script_id": 69
+  },
+  {
+    "registration": 71,
+    "name": "PartsRGB",
+    "arity": 4,
+    "handler_rva": 242944,
+    "call_rva": 262962,
+    "name_rva": 385076,
+    "script_id": 70
+  },
+  {
+    "registration": 72,
+    "name": "PartsSelect",
+    "arity": 2,
+    "handler_rva": 243088,
+    "call_rva": 262999,
+    "name_rva": 385064,
+    "script_id": 71
+  },
+  {
+    "registration": 73,
+    "name": "PrimExitGroup",
+    "arity": 1,
+    "handler_rva": 244064,
+    "call_rva": 263036,
+    "name_rva": 385048,
+    "script_id": 72
+  },
+  {
+    "registration": 74,
+    "name": "PrimGroupIn",
+    "arity": 2,
+    "handler_rva": 251600,
+    "call_rva": 263073,
+    "name_rva": 385036,
+    "script_id": 73
+  },
+  {
+    "registration": 75,
+    "name": "PrimGroupMove",
+    "arity": 2,
+    "handler_rva": 244096,
+    "call_rva": 263110,
+    "name_rva": 385020,
+    "script_id": 74
+  },
+  {
+    "registration": 76,
+    "name": "PrimGroupOut",
+    "arity": 1,
+    "handler_rva": 227680,
+    "call_rva": 263147,
+    "name_rva": 385004,
+    "script_id": 75
+  },
+  {
+    "registration": 77,
+    "name": "PrimHit",
+    "arity": 2,
+    "handler_rva": 244160,
+    "call_rva": 263184,
+    "name_rva": 384996,
+    "script_id": 76
+  },
+  {
+    "registration": 78,
+    "name": "PrimSetAlpha",
+    "arity": 2,
+    "handler_rva": 227728,
+    "call_rva": 263221,
+    "name_rva": 384980,
+    "script_id": 77
+  },
+  {
+    "registration": 79,
+    "name": "PrimSetBlend",
+    "arity": 2,
+    "handler_rva": 244256,
+    "call_rva": 263258,
+    "name_rva": 384964,
+    "script_id": 78
+  },
+  {
+    "registration": 80,
+    "name": "PrimSetDraw",
+    "arity": 2,
+    "handler_rva": 227792,
+    "call_rva": 263295,
+    "name_rva": 384952,
+    "script_id": 79
+  },
+  {
+    "registration": 81,
+    "name": "PrimSetNull",
+    "arity": 1,
+    "handler_rva": 244320,
+    "call_rva": 263332,
+    "name_rva": 384940,
+    "script_id": 80
+  },
+  {
+    "registration": 82,
+    "name": "PrimSetOP",
+    "arity": 3,
+    "handler_rva": 244368,
+    "call_rva": 263369,
+    "name_rva": 384928,
+    "script_id": 81
+  },
+  {
+    "registration": 83,
+    "name": "PrimSetRS",
+    "arity": 3,
+    "handler_rva": 244464,
+    "call_rva": 263406,
+    "name_rva": 384916,
+    "script_id": 82
+  },
+  {
+    "registration": 84,
+    "name": "PrimSetRS2",
+    "arity": 4,
+    "handler_rva": 244608,
+    "call_rva": 263443,
+    "name_rva": 384904,
+    "script_id": 83
+  },
+  {
+    "registration": 85,
+    "name": "PrimSetSnow",
+    "arity": 4,
+    "handler_rva": 244800,
+    "call_rva": 263480,
+    "name_rva": 384892,
+    "script_id": 84
+  },
+  {
+    "registration": 86,
+    "name": "PrimSetSprt",
+    "arity": 4,
+    "handler_rva": 244992,
+    "call_rva": 263517,
+    "name_rva": 384880,
+    "script_id": 85
+  },
+  {
+    "registration": 87,
+    "name": "PrimSetText",
+    "arity": 4,
+    "handler_rva": 245184,
+    "call_rva": 263554,
+    "name_rva": 384868,
+    "script_id": 86
+  },
+  {
+    "registration": 88,
+    "name": "PrimSetTile",
+    "arity": 6,
+    "handler_rva": 245312,
+    "call_rva": 263591,
+    "name_rva": 384856,
+    "script_id": 87
+  },
+  {
+    "registration": 89,
+    "name": "PrimSetUV",
+    "arity": 3,
+    "handler_rva": 245488,
+    "call_rva": 263628,
+    "name_rva": 384844,
+    "script_id": 88
+  },
+  {
+    "registration": 90,
+    "name": "PrimSetWH",
+    "arity": 3,
+    "handler_rva": 245584,
+    "call_rva": 263665,
+    "name_rva": 384832,
+    "script_id": 89
+  },
+  {
+    "registration": 91,
+    "name": "PrimSetXY",
+    "arity": 3,
+    "handler_rva": 245664,
+    "call_rva": 263702,
+    "name_rva": 384820,
+    "script_id": 90
+  },
+  {
+    "registration": 92,
+    "name": "PrimSetZ",
+    "arity": 2,
+    "handler_rva": 245744,
+    "call_rva": 263739,
+    "name_rva": 384808,
+    "script_id": 91
+  },
+  {
+    "registration": 93,
+    "name": "Rand",
+    "arity": 0,
+    "handler_rva": 227872,
+    "call_rva": 263775,
+    "name_rva": 384800,
+    "script_id": 92
+  },
+  {
+    "registration": 94,
+    "name": "SaveCreate",
+    "arity": 2,
+    "handler_rva": 245856,
+    "call_rva": 263812,
+    "name_rva": 384788,
+    "script_id": 93
+  },
+  {
+    "registration": 95,
+    "name": "SaveData",
+    "arity": 3,
+    "handler_rva": 251664,
+    "call_rva": 263849,
+    "name_rva": 384776,
+    "script_id": 95
+  },
+  {
+    "registration": 96,
+    "name": "SaveThumbSize",
+    "arity": 2,
+    "handler_rva": 246144,
+    "call_rva": 263886,
+    "name_rva": 384760,
+    "script_id": 94
+  },
+  {
+    "registration": 97,
+    "name": "SaveWrite",
+    "arity": 1,
+    "handler_rva": 246240,
+    "call_rva": 263923,
+    "name_rva": 384748,
+    "script_id": 96
+  },
+  {
+    "registration": 98,
+    "name": "Snow",
+    "arity": 18,
+    "handler_rva": 246320,
+    "call_rva": 263960,
+    "name_rva": 384740,
+    "script_id": 97
+  },
+  {
+    "registration": 99,
+    "name": "SnowStart",
+    "arity": 2,
+    "handler_rva": 247024,
+    "call_rva": 263997,
+    "name_rva": 384728,
+    "script_id": 98
+  },
+  {
+    "registration": 100,
+    "name": "SnowStop",
+    "arity": 2,
+    "handler_rva": 247072,
+    "call_rva": 264034,
+    "name_rva": 384716,
+    "script_id": 99
+  },
+  {
+    "registration": 101,
+    "name": "SoundLoad",
+    "arity": 2,
+    "handler_rva": 247120,
+    "call_rva": 264071,
+    "name_rva": 384704,
+    "script_id": 100
+  },
+  {
+    "registration": 102,
+    "name": "SoundMasterVol",
+    "arity": 1,
+    "handler_rva": 247216,
+    "call_rva": 264108,
+    "name_rva": 384688,
+    "script_id": 101
+  },
+  {
+    "registration": 103,
+    "name": "SoundPlay",
+    "arity": 3,
+    "handler_rva": 247264,
+    "call_rva": 264145,
+    "name_rva": 384676,
+    "script_id": 102
+  },
+  {
+    "registration": 104,
+    "name": "SoundSilentOn",
+    "arity": 1,
+    "handler_rva": 247376,
+    "call_rva": 264182,
+    "name_rva": 384660,
+    "script_id": 103
+  },
+  {
+    "registration": 105,
+    "name": "SoundStop",
+    "arity": 2,
+    "handler_rva": 247424,
+    "call_rva": 264219,
+    "name_rva": 384648,
+    "script_id": 104
+  },
+  {
+    "registration": 106,
+    "name": "SoundType",
+    "arity": 2,
+    "handler_rva": 247520,
+    "call_rva": 264256,
+    "name_rva": 384636,
+    "script_id": 105
+  },
+  {
+    "registration": 107,
+    "name": "SoundTypeVol",
+    "arity": 2,
+    "handler_rva": 247600,
+    "call_rva": 264293,
+    "name_rva": 384620,
+    "script_id": 106
+  },
+  {
+    "registration": 108,
+    "name": "SoundVol",
+    "arity": 3,
+    "handler_rva": 247680,
+    "call_rva": 264330,
+    "name_rva": 384608,
+    "script_id": 107
+  },
+  {
+    "registration": 109,
+    "name": "SysAtSkipName",
+    "arity": 2,
+    "handler_rva": 227664,
+    "call_rva": 264367,
+    "name_rva": 384592,
+    "script_id": 108
+  },
+  {
+    "registration": 110,
+    "name": "SysProjFolder",
+    "arity": 1,
+    "handler_rva": 247792,
+    "call_rva": 264404,
+    "name_rva": 384576,
+    "script_id": 109
+  },
+  {
+    "registration": 111,
+    "name": "TextBuff",
+    "arity": 3,
+    "handler_rva": 247856,
+    "call_rva": 264441,
+    "name_rva": 384564,
+    "script_id": 110
+  },
+  {
+    "registration": 112,
+    "name": "TextClear",
+    "arity": 1,
+    "handler_rva": 247952,
+    "call_rva": 264478,
+    "name_rva": 384552,
+    "script_id": 111
+  },
+  {
+    "registration": 113,
+    "name": "TextColor",
+    "arity": 4,
+    "handler_rva": 248016,
+    "call_rva": 264515,
+    "name_rva": 384540,
+    "script_id": 112
+  },
+  {
+    "registration": 114,
+    "name": "TextFont",
+    "arity": 3,
+    "handler_rva": 252528,
+    "call_rva": 264552,
+    "name_rva": 384528,
+    "script_id": 113
+  },
+  {
+    "registration": 115,
+    "name": "TextFontCount",
+    "arity": 0,
+    "handler_rva": 252656,
+    "call_rva": 264588,
+    "name_rva": 384512,
+    "script_id": 114
+  },
+  {
+    "registration": 116,
+    "name": "TextFontGet",
+    "arity": 0,
+    "handler_rva": 228032,
+    "call_rva": 264624,
+    "name_rva": 384500,
+    "script_id": 115
+  },
+  {
+    "registration": 117,
+    "name": "TextFontName",
+    "arity": 1,
+    "handler_rva": 252720,
+    "call_rva": 264661,
+    "name_rva": 384484,
+    "script_id": 116
+  },
+  {
+    "registration": 118,
+    "name": "TextFontSet",
+    "arity": 1,
+    "handler_rva": 252880,
+    "call_rva": 264698,
+    "name_rva": 384472,
+    "script_id": 117
+  },
+  {
+    "registration": 119,
+    "name": "TextFormat",
+    "arity": 7,
+    "handler_rva": 248848,
+    "call_rva": 264735,
+    "name_rva": 384460,
+    "script_id": 118
+  },
+  {
+    "registration": 120,
+    "name": "TextFunction",
+    "arity": 4,
+    "handler_rva": 249072,
+    "call_rva": 264772,
+    "name_rva": 384444,
+    "script_id": 119
+  },
+  {
+    "registration": 121,
+    "name": "TextOutSize",
+    "arity": 3,
+    "handler_rva": 248160,
+    "call_rva": 264809,
+    "name_rva": 384432,
+    "script_id": 120
+  },
+  {
+    "registration": 122,
+    "name": "TextPause",
+    "arity": 2,
+    "handler_rva": 248256,
+    "call_rva": 264846,
+    "name_rva": 384420,
+    "script_id": 121
+  },
+  {
+    "registration": 123,
+    "name": "TextPos",
+    "arity": 3,
+    "handler_rva": 248384,
+    "call_rva": 264883,
+    "name_rva": 384412,
+    "script_id": 122
+  },
+  {
+    "registration": 124,
+    "name": "TextPrint",
+    "arity": 2,
+    "handler_rva": 248464,
+    "call_rva": 264920,
+    "name_rva": 384400,
+    "script_id": 123
+  },
+  {
+    "registration": 125,
+    "name": "TextRepaint",
+    "arity": 0,
+    "handler_rva": 227920,
+    "call_rva": 264956,
+    "name_rva": 384388,
+    "script_id": 124
+  },
+  {
+    "registration": 126,
+    "name": "TextShadowDist",
+    "arity": 2,
+    "handler_rva": 248752,
+    "call_rva": 264993,
+    "name_rva": 384372,
+    "script_id": 125
+  },
+  {
+    "registration": 127,
+    "name": "TextSize",
+    "arity": 3,
+    "handler_rva": 249184,
+    "call_rva": 265030,
+    "name_rva": 384360,
+    "script_id": 126
+  },
+  {
+    "registration": 128,
+    "name": "TextSkip",
+    "arity": 2,
+    "handler_rva": 249296,
+    "call_rva": 265067,
+    "name_rva": 384348,
+    "script_id": 127
+  },
+  {
+    "registration": 129,
+    "name": "TextSpace",
+    "arity": 3,
+    "handler_rva": 249360,
+    "call_rva": 265104,
+    "name_rva": 384336,
+    "script_id": 128
+  },
+  {
+    "registration": 130,
+    "name": "TextSpeed",
+    "arity": 2,
+    "handler_rva": 249456,
+    "call_rva": 265141,
+    "name_rva": 384324,
+    "script_id": 129
+  },
+  {
+    "registration": 131,
+    "name": "TextSuspendChr",
+    "arity": 2,
+    "handler_rva": 256240,
+    "call_rva": 265178,
+    "name_rva": 384308,
+    "script_id": 130
+  },
+  {
+    "registration": 132,
+    "name": "TextTest",
+    "arity": 1,
+    "handler_rva": 227936,
+    "call_rva": 265215,
+    "name_rva": 384296,
+    "script_id": 131
+  },
+  {
+    "registration": 133,
+    "name": "ThreadExit",
+    "arity": 1,
+    "handler_rva": 228080,
+    "call_rva": 265252,
+    "name_rva": 384284,
+    "script_id": 132
+  },
+  {
+    "registration": 134,
+    "name": "ThreadNext",
+    "arity": 0,
+    "handler_rva": 228192,
+    "call_rva": 265288,
+    "name_rva": 384272,
+    "script_id": 133
+  },
+  {
+    "registration": 135,
+    "name": "ThreadRaise",
+    "arity": 1,
+    "handler_rva": 228224,
+    "call_rva": 265325,
+    "name_rva": 384260,
+    "script_id": 134
+  },
+  {
+    "registration": 136,
+    "name": "ThreadSleep",
+    "arity": 1,
+    "handler_rva": 228288,
+    "call_rva": 265362,
+    "name_rva": 384248,
+    "script_id": 135
+  },
+  {
+    "registration": 137,
+    "name": "ThreadStart",
+    "arity": 2,
+    "handler_rva": 228352,
+    "call_rva": 265399,
+    "name_rva": 384236,
+    "script_id": 136
+  },
+  {
+    "registration": 138,
+    "name": "ThreadWait",
+    "arity": 1,
+    "handler_rva": 228464,
+    "call_rva": 265436,
+    "name_rva": 384224,
+    "script_id": 137
+  },
+  {
+    "registration": 139,
+    "name": "TimerGet",
+    "arity": 2,
+    "handler_rva": 249536,
+    "call_rva": 265473,
+    "name_rva": 384212,
+    "script_id": 138
+  },
+  {
+    "registration": 140,
+    "name": "TimerSet",
+    "arity": 2,
+    "handler_rva": 249744,
+    "call_rva": 265510,
+    "name_rva": 384200,
+    "script_id": 139
+  },
+  {
+    "registration": 141,
+    "name": "TimerSuspend",
+    "arity": 1,
+    "handler_rva": 228528,
+    "call_rva": 265547,
+    "name_rva": 384184,
+    "script_id": 140
+  },
+  {
+    "registration": 142,
+    "name": "TitleMenu",
+    "arity": 1,
+    "handler_rva": 227664,
+    "call_rva": 265584,
+    "name_rva": 384172,
+    "script_id": 141
+  },
+  {
+    "registration": 143,
+    "name": "V3DMotion",
+    "arity": 6,
+    "handler_rva": 249824,
+    "call_rva": 265621,
+    "name_rva": 384160,
+    "script_id": 142
+  },
+  {
+    "registration": 144,
+    "name": "V3DMotionPause",
+    "arity": 1,
+    "handler_rva": 249968,
+    "call_rva": 265658,
+    "name_rva": 384144,
+    "script_id": 143
+  },
+  {
+    "registration": 145,
+    "name": "V3DMotionStop",
+    "arity": 0,
+    "handler_rva": 228560,
+    "call_rva": 265694,
+    "name_rva": 384128,
+    "script_id": 144
+  },
+  {
+    "registration": 146,
+    "name": "V3DMotionTest",
+    "arity": 0,
+    "handler_rva": 228576,
+    "call_rva": 265730,
+    "name_rva": 384112,
+    "script_id": 145
+  },
+  {
+    "registration": 147,
+    "name": "V3DSet",
+    "arity": 3,
+    "handler_rva": 228624,
+    "call_rva": 265767,
+    "name_rva": 384104,
+    "script_id": 146
+  },
+  {
+    "registration": 148,
+    "name": "WindowMode",
+    "arity": 1,
+    "handler_rva": 250064,
+    "call_rva": 265804,
+    "name_rva": 384092,
+    "script_id": 147
+  }
+]

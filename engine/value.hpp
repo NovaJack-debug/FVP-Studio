@@ -1,0 +1,234 @@
+#pragma once
+#include "program.hpp"
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstring>
+#include <limits>
+#include <vector>
+
+namespace fvp {
+enum class Tag : Byte { Nil, True, Int, Float, Literal, String, Table };
+
+// 32-bit payload as in the original. Bytes 1..3 are not part of a normal value.
+struct Value {
+    Tag tag = Tag::Nil;
+    std::uint32_t bits = 0;
+
+    static Value boolean(bool yes) { return {yes ? Tag::True : Tag::Nil, 0}; }
+    static Value integer(std::int32_t n) { return {Tag::Int, std::uint32_t(n)}; }
+    static Value floating(float n) {
+        std::uint32_t raw;
+        static_assert(sizeof(float) == sizeof(raw) && std::numeric_limits<float>::is_iec559);
+        std::memcpy(&raw, &n, sizeof(raw));
+        return {Tag::Float, raw};
+    }
+    bool is(Tag type) const { return tag == type; }
+    bool numeric() const { return is(Tag::Int) || is(Tag::Float); }
+    bool text() const { return is(Tag::Literal) || is(Tag::String); }
+    bool managed() const { return is(Tag::String) || is(Tag::Table); }
+    std::int32_t integer() const {
+        std::int32_t n;
+        std::memcpy(&n, &bits, sizeof(n));
+        return n;
+    }
+    float floating() const {
+        float n;
+        std::memcpy(&n, &bits, sizeof(n));
+        return n;
+    }
+    double number() const { return is(Tag::Int) ? double(integer()) : double(floating()); }
+};
+static_assert(sizeof(Value) == 8 && offsetof(Value, bits) == 4);
+
+template<class T, std::size_t Capacity>
+struct Pool {
+    std::array<T, Capacity> objects{};
+    std::array<unsigned, Capacity> refs{};
+    std::array<unsigned, Capacity> available{};
+    unsigned used = 0;
+
+    Pool() {
+        for (unsigned i = 0; i < Capacity; ++i) available[i] = i;
+    }
+    unsigned allocate() {
+        check(used < Capacity, "reference pool exhausted");
+        const unsigned i = available[used++];
+        refs[i] = 1;
+        return i;
+    }
+    void retain(unsigned i) {
+        check(refs.at(i) > 0, "retaining dead object");
+        ++refs[i];
+    }
+    bool drop(unsigned i) {
+        check(refs.at(i) > 0, "releasing dead object");
+        if (--refs[i]) return false;
+        available[--used] = i;
+        return true;
+    }
+};
+
+struct Table {
+    struct Cell { int key; Value value; };
+    std::vector<Cell> cells;
+
+    // On a miss, the original inserts at the last probed midpoint. That
+    // differs from lower_bound. E.g. keys 4,-15,22 become [-15,22,4].
+    std::pair<unsigned, bool> find(int key) const {
+        int left = 0, right = int(cells.size()) - 1, middle = 0;
+        while (left <= right) {
+            middle = left + (right - left) / 2;
+            const auto current = cells[unsigned(middle)].key;
+            if (current == key) return {unsigned(middle), true};
+            if (current < key) left = middle + 1;
+            else right = middle - 1;
+        }
+        return {unsigned(middle), false};
+    }
+    Value& getOrInsert(int key) {
+        const auto [at, found] = find(key);
+        if (!found) {
+            check(cells.size() < 65536, "model table size limit");
+            cells.insert(cells.begin() + at, Cell{key, {}});
+        }
+        return cells[at].value;
+    }
+};
+
+// Single-thread model. Values move into slots. Only an explicit copy shares a
+// reference. The native engine also keeps a per-thread ledger for thread exit.
+class Values {
+    const Program& code;
+    Pool<std::string, 128> strings;
+    Pool<Table, 256> tables;
+
+public:
+    explicit Values(const Program& program) : code(program) {}
+
+    Value copy(Value v) {
+        if (v.is(Tag::String)) strings.retain(v.bits);
+        if (v.is(Tag::Table)) tables.retain(v.bits);
+        return v;
+    }
+    void release(Value v) {
+        if (v.is(Tag::String) && strings.drop(v.bits)) strings.objects[v.bits].clear();
+        if (v.is(Tag::Table) && tables.drop(v.bits)) {
+            auto& cells = tables.objects[v.bits].cells;
+            for (const auto& cell : cells) release(cell.value);
+            cells.clear();
+        }
+    }
+    void put(Value& dest, Value incoming) {
+        release(dest);
+        dest = incoming;
+    }
+    std::string_view text(Value v) const {
+        if (v.is(Tag::String)) return strings.objects.at(v.bits);
+        check(v.is(Tag::Literal) && v.bits >= 1, "expected string");
+        auto p = v.bits - 1;
+        const auto bytes = code.readString(p, code.end);
+        return bytes.substr(0, bytes.find('\0'));
+    }
+    Value getElement(Value table, Value key) {
+        Value result;
+        if (table.is(Tag::Table) && key.is(Tag::Int)) {
+            const auto& object = tables.objects.at(table.bits);
+            const auto [at, found] = object.find(key.integer());
+            if (found) result = copy(object.cells[at].value);
+        }
+        release(key);
+        return result;
+    }
+    void setElement(Value& table, Value key, Value value) {
+        check(key.is(Tag::Int), "only integer table keys are modelled");
+        if (!table.is(Tag::Table)) put(table, {Tag::Table, tables.allocate()});
+        put(tables.objects.at(table.bits).getOrInsert(key.integer()), value);
+    }
+    Value negate(Value v) {
+        if (v.is(Tag::Int)) return {Tag::Int, 0u - v.bits};
+        if (v.is(Tag::Float)) return {Tag::Float, v.bits ^ 0x80000000u};
+        release(v);
+        return {};
+    }
+
+    // Inputs are consumed. Windows collation is approximated by byte ordering
+    // for the limited string examples. Never decode or print script text.
+    Value binary(Op op, Value lhs, Value rhs) {
+        Value result;
+        if (op == Op::Add && lhs.text() && rhs.text()) {
+            const auto a = text(lhs), b = text(rhs);
+            check(a.size() + b.size() <= (1u << 20), "model string size limit");
+            const unsigned id = strings.allocate();
+            strings.objects[id] = std::string(a) + std::string(b);
+            result = {Tag::String, id};
+        } else if (op >= Op::Add && op <= Op::Mod) {
+            result = arithmetic(op, lhs, rhs);
+        } else if (op == Op::Bittest) {
+            if (lhs.is(Tag::Int) && rhs.is(Tag::Int))
+                result = Value::boolean((lhs.bits & (1u << (rhs.bits & 31))) != 0);
+        } else if (op == Op::And || op == Op::Or) {
+            // Managed slots have already been cleared by Release in these two handlers.
+            const bool a = !lhs.is(Tag::Nil) && !lhs.managed();
+            const bool b = !rhs.is(Tag::Nil) && !rhs.managed();
+            result = Value::boolean(op == Op::And ? a && b : a || b);
+        } else {
+            result = Value::boolean(compare(op, lhs, rhs));
+        }
+        release(lhs);
+        release(rhs);
+        return result;
+    }
+
+private:
+    static Value arithmetic(Op op, Value a, Value b) {
+        if (!a.numeric() || !b.numeric()) return {};
+        if (a.is(Tag::Int) && b.is(Tag::Int)) {
+            if (op == Op::Add) return {Tag::Int, a.bits + b.bits};
+            if (op == Op::Sub) return {Tag::Int, a.bits - b.bits};
+            if (op == Op::Mul) return {Tag::Int, a.bits * b.bits};
+            const auto x = a.integer(), y = b.integer();
+            check(y != 0 && !(x == std::numeric_limits<std::int32_t>::min() && y == -1),
+                  "integer division outside model");
+            return Value::integer(op == Op::Div ? x / y : x % y);
+        }
+        if (op == Op::Mod) return {};
+        const double x = a.number(), y = b.number();
+        if (op == Op::Add) return Value::floating(float(x + y));
+        if (op == Op::Sub) return Value::floating(float(x - y));
+        if (op == Op::Mul) return Value::floating(float(x * y));
+        check(y != 0, "float division by zero outside model");
+        return Value::floating(float(x / y));
+    }
+
+    bool compare(Op op, Value a, Value b) const {
+        bool equal = false, less = false, greater = false;
+        if (a.numeric() && b.numeric()) {
+            equal = a.tag == b.tag && a.number() == b.number();
+            less = a.number() < b.number();
+            greater = a.number() > b.number();
+        } else if (a.text() && b.text()) {
+            const int cmp = text(a).compare(text(b));
+            equal = cmp == 0;
+            less = cmp < 0;
+            greater = cmp > 0;
+        } else if (a.is(Tag::True)) {
+            // The original equality matrix has one asymmetric entry [1,5].
+            equal = !b.is(Tag::Nil) && !b.is(Tag::String);
+        } else if (b.is(Tag::True)) {
+            equal = !a.is(Tag::Nil);
+        } else {
+            equal = a.is(Tag::Nil) && b.is(Tag::Nil);
+        }
+        switch (op) {
+        case Op::Eq: return equal;
+        case Op::Ne: return !equal;
+        case Op::Gt: return greater;
+        case Op::Ge: return !less;
+        case Op::Lt: return less;
+        case Op::Le: return !greater;
+        default: throw std::runtime_error("expected comparison opcode");
+        }
+    }
+};
+} // namespace fvp

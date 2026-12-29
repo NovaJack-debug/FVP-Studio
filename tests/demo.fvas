@@ -1,0 +1,74 @@
+.fvas 1
+.encoding 936
+.entry main
+.globals 4 0
+.mode 16 0
+.title "FVP research"
+.tail 0000
+.api TextSize 3
+.api PrimSetXY 3
+.api ColorSet 5
+.api PrimSetSprt 4
+.api TextColor 4
+.api FlagGet 1
+.api FlagSet 2
+.api ThreadNext 0
+.code
+main:
+  init 0 1
+  i16 960
+  i16 540
+  call @sum
+  result
+  dup
+  setglobal 0
+  setlocal 0
+  i8 0
+  jz @bad
+  i8 7
+  i8 3
+  i8 0
+  i8 0
+  sys PrimSetSprt
+  i8 7
+  i16 960
+  i16 540
+  sys PrimSetXY
+  i8 5
+  i16 250
+  i16 100
+  i8 32
+  i16 255
+  sys ColorSet
+  i8 0
+  i8 5
+  nil
+  nil
+  sys TextColor
+  i8 0
+  i8 42
+  i8 18
+  sys TextSize
+  i8 0
+  i8 84
+  i8 36
+  sys TextSize
+  i8 2
+  i8 0
+  sys FlagSet
+  i8 2
+  sys FlagGet
+  result
+  jz @bad
+  sys ThreadNext
+  local 0
+  retv
+bad:
+  i8 -1
+  retv
+sum:
+  init 2 0
+  local -3
+  local -2
+  add
+  retv

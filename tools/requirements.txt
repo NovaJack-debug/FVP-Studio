@@ -1,0 +1,3 @@
+# Optional, only needed by tests/differential.py and tools/flow.py
+unicorn==2.1.4
+capstone==5.0.6

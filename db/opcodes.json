@@ -1,0 +1,362 @@
+[
+  {
+    "opcode": 0,
+    "handler_rva": 107856,
+    "init_rva": 287712,
+    "name": "nop",
+    "studio_100": "nop",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 1,
+    "handler_rva": 284816,
+    "init_rva": 287722,
+    "name": "init",
+    "studio_100": "init",
+    "operand": "i8,i8",
+    "width": 3
+  },
+  {
+    "opcode": 2,
+    "handler_rva": 284864,
+    "init_rva": 287732,
+    "name": "call",
+    "studio_100": "call",
+    "operand": "target",
+    "width": 5
+  },
+  {
+    "opcode": 3,
+    "handler_rva": 284992,
+    "init_rva": 287742,
+    "name": "sys",
+    "studio_100": "sys",
+    "operand": "api",
+    "width": 3
+  },
+  {
+    "opcode": 4,
+    "handler_rva": 280800,
+    "init_rva": 287752,
+    "name": "ret",
+    "studio_100": "ret",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 5,
+    "handler_rva": 280832,
+    "init_rva": 287762,
+    "name": "retv",
+    "studio_100": "retv",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 6,
+    "handler_rva": 285200,
+    "init_rva": 287772,
+    "name": "jmp",
+    "studio_100": "jmp",
+    "operand": "target",
+    "width": 5
+  },
+  {
+    "opcode": 7,
+    "handler_rva": 285232,
+    "init_rva": 287782,
+    "name": "jz",
+    "studio_100": "jz",
+    "operand": "target",
+    "width": 5
+  },
+  {
+    "opcode": 8,
+    "handler_rva": 280896,
+    "init_rva": 287792,
+    "name": "nil",
+    "studio_100": "nil",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 9,
+    "handler_rva": 280928,
+    "init_rva": 287802,
+    "name": "true",
+    "studio_100": "true",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 10,
+    "handler_rva": 285296,
+    "init_rva": 287812,
+    "name": "i32",
+    "studio_100": "i32",
+    "operand": "i32",
+    "width": 5
+  },
+  {
+    "opcode": 11,
+    "handler_rva": 285344,
+    "init_rva": 287822,
+    "name": "i16",
+    "studio_100": "i16",
+    "operand": "i16",
+    "width": 3
+  },
+  {
+    "opcode": 12,
+    "handler_rva": 285408,
+    "init_rva": 287832,
+    "name": "i8",
+    "studio_100": "i8",
+    "operand": "i8",
+    "width": 2
+  },
+  {
+    "opcode": 13,
+    "handler_rva": 285456,
+    "init_rva": 287842,
+    "name": "f32",
+    "studio_100": "f32",
+    "operand": "f32",
+    "width": 5
+  },
+  {
+    "opcode": 14,
+    "handler_rva": 285520,
+    "init_rva": 287852,
+    "name": "str",
+    "studio_100": "str",
+    "operand": "str",
+    "width": null
+  },
+  {
+    "opcode": 15,
+    "handler_rva": 285584,
+    "init_rva": 287862,
+    "name": "global",
+    "studio_100": "global",
+    "operand": "g",
+    "width": 3
+  },
+  {
+    "opcode": 16,
+    "handler_rva": 285728,
+    "init_rva": 287872,
+    "name": "local",
+    "studio_100": "local",
+    "operand": "l",
+    "width": 2
+  },
+  {
+    "opcode": 17,
+    "handler_rva": 285872,
+    "init_rva": 287882,
+    "name": "gtable",
+    "studio_100": "gtable",
+    "operand": "g",
+    "width": 3
+  },
+  {
+    "opcode": 18,
+    "handler_rva": 286000,
+    "init_rva": 287892,
+    "name": "ltable",
+    "studio_100": "ltable",
+    "operand": "l",
+    "width": 2
+  },
+  {
+    "opcode": 19,
+    "handler_rva": 280960,
+    "init_rva": 287902,
+    "name": "dup",
+    "studio_100": "dup",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 20,
+    "handler_rva": 281072,
+    "init_rva": 287912,
+    "name": "result",
+    "studio_100": "result",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 21,
+    "handler_rva": 286128,
+    "init_rva": 287922,
+    "name": "setglobal",
+    "studio_100": "setglobal",
+    "operand": "g",
+    "width": 3
+  },
+  {
+    "opcode": 22,
+    "handler_rva": 286208,
+    "init_rva": 287932,
+    "name": "setlocal",
+    "studio_100": "setlocal",
+    "operand": "l",
+    "width": 2
+  },
+  {
+    "opcode": 23,
+    "handler_rva": 287360,
+    "init_rva": 287942,
+    "name": "setgtable",
+    "studio_100": "setgtable",
+    "operand": "g",
+    "width": 3
+  },
+  {
+    "opcode": 24,
+    "handler_rva": 287536,
+    "init_rva": 287952,
+    "name": "setltable",
+    "studio_100": "setltable",
+    "operand": "l",
+    "width": 2
+  },
+  {
+    "opcode": 25,
+    "handler_rva": 281120,
+    "init_rva": 287962,
+    "name": "neg",
+    "studio_100": "neg",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 26,
+    "handler_rva": 281184,
+    "init_rva": 287972,
+    "name": "add",
+    "studio_100": "add",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 27,
+    "handler_rva": 281680,
+    "init_rva": 287982,
+    "name": "sub",
+    "studio_100": "sub",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 28,
+    "handler_rva": 281824,
+    "init_rva": 287992,
+    "name": "mul",
+    "studio_100": "mul",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 29,
+    "handler_rva": 281968,
+    "init_rva": 288002,
+    "name": "div",
+    "studio_100": "div",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 30,
+    "handler_rva": 282096,
+    "init_rva": 288012,
+    "name": "mod",
+    "studio_100": "mod",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 31,
+    "handler_rva": 282176,
+    "init_rva": 288022,
+    "name": "bittest",
+    "studio_100": "bittest",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 32,
+    "handler_rva": 282256,
+    "init_rva": 288032,
+    "name": "and",
+    "studio_100": "and",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 33,
+    "handler_rva": 282320,
+    "init_rva": 288042,
+    "name": "or",
+    "studio_100": "or",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 34,
+    "handler_rva": 282384,
+    "init_rva": 288052,
+    "name": "eq",
+    "studio_100": "eq",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 35,
+    "handler_rva": 282656,
+    "init_rva": 288062,
+    "name": "ne",
+    "studio_100": "ne",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 36,
+    "handler_rva": 282720,
+    "init_rva": 288072,
+    "name": "gt",
+    "studio_100": "gt",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 37,
+    "handler_rva": 283008,
+    "init_rva": 288082,
+    "name": "ge",
+    "studio_100": "le",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 38,
+    "handler_rva": 283072,
+    "init_rva": 288092,
+    "name": "lt",
+    "studio_100": "lt",
+    "operand": "-",
+    "width": 1
+  },
+  {
+    "opcode": 39,
+    "handler_rva": 283360,
+    "init_rva": 288102,
+    "name": "le",
+    "studio_100": "ge",
+    "operand": "-",
+    "width": 1
+  }
+]

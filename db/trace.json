@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "offset_unit": "HCB file byte",
+  "slot": [
+    "tag",
+    "payload_u32"
+  ],
+  "frame": [
+    7,
+    "args",
+    "locals",
+    "previous_bp",
+    "resume_pc"
+  ],
+  "tags": [
+    "nil",
+    "true",
+    "i32",
+    "f32_bits",
+    "literal_offset",
+    "string_handle",
+    "table_handle"
+  ],
+  "globals_limit": 8,
+  "effects": {
+    "Prim": [
+      "kind",
+      "draw",
+      "flags",
+      "alpha",
+      "blend",
+      "link0c",
+      "z",
+      "x",
+      "y",
+      "width",
+      "height",
+      "u",
+      "v",
+      "opX",
+      "opY",
+      "angle",
+      "scaleX",
+      "scaleY",
+      "resource",
+      "tile",
+      "text"
+    ],
+    "Text": [
+      "font",
+      "size",
+      "rubyFont",
+      "rubySize",
+      "outline",
+      "rubyOutline",
+      "shadow",
+      "color",
+      "edgeColor",
+      "shadowColor",
+      "featureA",
+      "featureB",
+      "featureC",
+      "spaceX",
+      "spaceY",
+      "field5ac",
+      "field5ae",
+      "field5b0",
+      "field5b4",
+      "skip",
+      "pause",
+      "speed",
+      "x",
+      "y",
+      "width",
+      "height",
+      "allocated",
+      "lastPrintBytes"
+    ],
+    "WindowMode": [
+      "request",
+      "matched",
+      "option80"
+    ],
+    "SaveThumbSize": [
+      "width",
+      "height"
+    ],
+    "ColorSet": [
+      "argb"
+    ],
+    "FlagGet": [
+      "bit"
+    ],
+    "FlagSet": [
+      "bit"
+    ],
+    "ControlMask": [
+      "mask",
+      "pulse"
+    ],
+    "ControlPulse": [
+      "mask",
+      "pulse"
+    ]
+  },
+  "remarks": "Only valid selected indices produce a record. Empty effects do not assert absence of other side effects. The frame marker 7 belongs to this trace format."
+}

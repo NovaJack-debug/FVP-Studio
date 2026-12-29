@@ -4,3 +4,17 @@
 !*.md
 !*.mjs
 !*/
+!/db/*.json
+!/tools/*.py
+!/tools/requirements.txt
+!/engine/*.hpp
+!/engine/*.cpp
+!/tests/*.py
+!/tests/*.cpp
+!/tests/*.fvas
+!/CMakeLists.txt
+!/viewer/*.html
+!/viewer/*.css
+!/viewer/*.js
+/build/
+/.venv/
