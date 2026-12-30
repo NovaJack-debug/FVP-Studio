@@ -18,11 +18,12 @@
 
 ## 可运行的原版引擎模型
 
-从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、图层树、运动曲线、局部帧、雪花、部分文字逻辑和字形合成。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
+从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、部分文字逻辑和字形合成。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
 
 | 想做什么 | 入口 |
 | --- | --- |
 | 从图层、投影和纹理追到后缓冲 | [渲染器](engine/renderer.hpp) · [渲染记录](db/renderer.json) · [显卡实测](db/hardware.json) |
+| 从资源名追到压缩图和纹理 | [读取顺序](formats.md#从脚本名到纹理) · [挂载及索引](engine/resources.hpp) · [解压](engine/inflate.hpp) · [原版对照](tools/resources_oracle.py) |
 | 看原剧本如何安排 CG | [投影参数](db/cg_path.json) · [七作图头](db/images.json) · [原创测试卡](tests/pattern.py) |
 | 看脚本如何从调用进入原版处理函数 | [单步解释器](engine/vm.hpp) · [原创示例](tests/demo.fvas) · [执行轨迹格式](db/trace.json) |
 | 查一个地址、结构字段或调用编号 | [查询工具](tools/read.py) · [函数](db/functions.json) · [指令](db/opcodes.json) · [系统调用](db/syscalls.json) |

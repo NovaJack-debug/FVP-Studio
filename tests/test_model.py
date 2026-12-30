@@ -4,10 +4,11 @@ import struct
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+import zlib
 
-from fixtures import (ROOT, Fixture, demo, header, read_json, numeric, control, NAMES, FRAMES,
-                      CARDS, SCHEDULES, card, sample)
-from support import DEFAULT_MODEL, SCREENS, LIMITS, cases, digest, run, screen_args, summary, trace
+from fixtures import (ROOT, Fixture, demo, header, read_json, numeric, control, NAMES,
+                      CARDS, card, sample, compressed, archive, stripes, MOUNTS, resource_layer, asset_pack)
+from support import DEFAULT_MODEL, SCREENS, LIMITS, cases, digest, options, run, screen_args, summary, trace
 from glyphs import glyph_cases, predictions
 from hcb import analyse, bind
 from generate import generate, generate_layout
@@ -22,8 +23,7 @@ MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1]
 class OfflineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.traces = {name: trace(MODEL, data, screens, frames=FRAMES.get(name), cards=CARDS.get(name),
-                                  schedule=name in SCHEDULES)
+        cls.traces = {name: trace(MODEL, data, screens, **options(name))
                       for name, data, screens in cases()}
 
     def test_generated_tables(self):
@@ -60,12 +60,87 @@ class OfflineTests(unittest.TestCase):
         data = [r["effect"] for r in self.rows("input_frames", "InputGetCursIn")]
         self.assertEqual([row[6:9] for row in data[:4]],
                          [[1,1919,1079], [1,0,0], [0,-1,540], [0,960,540]])
-        self.assertEqual(data[0][:6], [146,0,148,0,148,3])
-        self.assertEqual(data[1][:6], [162,148,42,16,174,128])
+        self.assertEqual(data[0][:6], [146,0,150,0,150,3])
+        self.assertEqual(data[1][:6], [162,150,40,16,174,128])
         self.assertEqual(self.rows("event_ring", "InputGetEvent")[-1]["effect"][-2:], [16,16])
         self.assertEqual(self.traces["occupied_table"][-1]["globals"][2:],
                          [[2,25],[2,111],[2,0xffffff9d],[0,0],[0,0],[0,0]])
         self.assertEqual(self.traces["table_growth"][-1]["result"], [2,106])
+
+    def test_input_producers(self):
+        state = [r["result"][1] for r in self.rows("key_map", "InputGetState")]
+        self.assertEqual(len(state), 256)
+        self.assertEqual(sum(bool(k) for k in state), 22)
+        self.assertEqual([state[i] for i in (16,17,13,27,9,112,123)], [1,2,132,72,1<<25,1<<13,1<<24])
+        events = self.rows("input_messages", "InputGetEvent")
+        self.assertEqual([r["result"][0] for r in events[10:74]], [6]*63+[0])
+        self.assertEqual([r["result"][1] for r in self.rows("input_messages", "InputGetState")][:3],
+                         [135,134,40])
+        choices = self.rows("click_option", "InputSetClick")
+        self.assertEqual([r["effect"][0] for r in choices[:6]], [0,1,1,1,1,0])
+        self.assertEqual([r["effect"][0] for r in choices[-2:]], [1,0])
+
+    def test_dialog_responses(self):
+        for confirmed, suffix in enumerate(("no", "yes")):
+            row, = self.rows("dialog_" + suffix, "ExitDialog")
+            self.assertEqual(row["effect"], [1, confirmed] + [0]*7)
+            self.assertEqual(row["yield"], confirmed)
+        msg = self.rows("messages", "Debmess")
+        self.assertEqual(msg[-1]["effect"], [13,6,5,1541,7,2803])
+        self.assertEqual(self.rows("messages", "SysProjFolder")[2]["effect"], [3,590])
+
+    def test_asset_lookup_and_cache(self):
+        loads = self.rows("resources", "GraphLoad")
+        self.assertEqual([row["resource"][0] for row in loads[:-1]], [0,1,1,1,1,0])
+        self.assertEqual([row["resource"][4] for row in loads[:-1]], [0,1,2,2,2,2])
+        self.assertEqual(loads[0]["effect"], loads[-2]["effect"])
+        self.assertEqual(loads[1]["effect"][2:8], [262,34,-3,7,2,-1])
+        self.assertEqual(loads[1]["resource"][3], 32 + 262*34*4)
+        self.assertEqual(loads[-1]["effect"], [0])
+        self.assertEqual(self.rows("resources", "PartsLoad")[0]["resource"][3], 32+10*4*3*4)
+        self.assertEqual([r["resource"][0] for r in self.rows("alternate", "GraphLoad")], [2,2,2])
+        changed = self.rows("switch_folder", "GraphLoad")
+        self.assertEqual([r["effect"][2:4] for r in changed], [[3,4], [4,3]])
+        self.assertEqual([r["resource"][4] for r in self.rows("index_cache", "GraphLoad")],
+                         [*range(1,17), 16, 16, 16])
+        with TemporaryDirectory(prefix="fvp-assets-") as tmp:
+            script, package = Path(tmp) / "layers.hcb", Path(tmp) / "art.bin"
+            script.write_bytes(resource_layer())
+            package.write_bytes(asset_pack())
+            row, = run(MODEL, ["scene", script, "1920x1080", "--bin", "art", package])
+            draws = [c for c in row["calls"] if c[0] == "draw"]
+            self.assertEqual(draws[0][1][:2], [496.5,206.5])
+            self.assertEqual(draws[1][2][:2], [758.5,206.5])
+
+    def test_compressed_cards(self):
+        script = resource_layer()
+        for raw in (stripes(262,34), card(3,7,0), card(256,133), stripes(551,177,0)):
+            expected = trace(MODEL, script, cards={12:raw})
+            for level, strategy in ((0,0), (9,zlib.Z_FIXED), (1,0), (6,0), (5,zlib.Z_HUFFMAN_ONLY)):
+                with self.subTest(size=len(raw), level=level, strategy=strategy):
+                    self.assertEqual(trace(MODEL, script, cards={12:compressed(raw,level,strategy)}), expected)
+
+    def test_asset_guards(self):
+        raw = compressed(stripes(16,8))
+        damaged = raw[:-1] + bytes([raw[-1]^1])
+        script = resource_layer()
+        tests = ((damaged, "zlib checksum"), (raw[:8] + b"\xff"*4 + raw[12:], "header range"),
+                 (raw[:4] + b"\xff"*4 + raw[8:], "pixel budget"), (raw[:44], "unsupported zlib"))
+        for bad, message in tests:
+            trace(MODEL, script, cards={12:bad}, expected_error=message)
+        mount = [("--bin","art",archive({"absent":raw}))]
+        trace(MODEL, script, mounts=mount, expected_error="member absent")
+        trace(MODEL, script, mounts=mount*2, expected_error="duplicate resource")
+        trace(MODEL, script, mounts=mount, cards={12:raw}, expected_error="cannot mix")
+        trace(MODEL, script, mounts=[("--loose","art/apple",CARDS["parts_select"][1])],
+              expected_error="wrong resource type")
+        for data, message in [(bytes(8),"index limits"), (asset_pack()[:-1],"member range"),
+                              (asset_pack()[:8]+b"\xff"*4+asset_pack()[12:],"member name")]:
+            trace(MODEL, script, mounts=[("--bin","art",data)], expected_error=message)
+        f = Fixture().label("main").emit("init",0,0)
+        for i in range(17):
+            f.call("GraphLoad", 1, f"pack{i}/item")
+        trace(MODEL, f.emit("ret").finish(), mounts=MOUNTS["index_cache"], expected_error="cache full")
 
     def test_numeric_utilities(self):
         self.assertEqual([r["result"][1] for r in self.rows("conversion", "Rand")[:3]],

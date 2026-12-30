@@ -49,7 +49,7 @@ def report():
     scope = read_json("scope")
     require(sum(row["weight"] for row in scope) == 100 and
             all(0 <= row["assessment"] <= 100 and row["weight"] > 0 for row in scope), "scope weights")
-    estimate = round(sum(row["weight"] * row["assessment"] for row in scope) / 100)
+    estimate = (sum(row["weight"] * row["assessment"] for row in scope) + 50) // 100
     return dict(estimated_completion=estimate, scope=scope, opcodes=len(verified["opcode_steps"]),
                 registered=len(names), api=counts(len(known), len(names)),
                 sites=counts(sum(sites[n] for n in known), sum(sites.values())),

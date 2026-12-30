@@ -6,6 +6,9 @@ namespace fvp {
 // native input devices and wall clock are explicitly outside this model.
 struct Event {
     int kind = 0, x = 0, y = 0;
+    enum Source { Injected, KeyDown, KeyUp, LeftDown, LeftUp, RightDown, RightUp };
+    Source source = Injected;
+    bool inside = false;
 };
 
 struct Sample {
@@ -18,42 +21,87 @@ struct Sample {
 };
 
 struct Input {
-    bool mask = false, inside = false, visible = false;
+    bool mask = true, inside = false, visible = false;
     std::uint32_t raw = 0, previous = 0, down = 0, up = 0, state = 0, repeat = 0;
     int wheel = 0, x = 0, y = 0;
-    int shape = 0, moveX = 0, moveY = 0;
+    int shape = 0, moveX = 0, moveY = 0, clickOption = 0;
     unsigned moves = 0, head = 0, tail = 0;
     std::array<Event, 64> ring{};
     Size client{};
 
-    // IMUL keeps the low word of the 32x32 product. IDIV truncates toward zero.
+    // IMUL keeps the low 32 bits of the product. IDIV truncates toward zero.
     static int project(int point, int to, int from) {
         check(to > 0 && from > 0, "invalid input extent");
         Value product{Tag::Int, std::uint32_t(point) * std::uint32_t(to)};
         return product.integer() / from;
     }
+    static int mapping(int key) {
+        if (key >= 0x70 && key <= 0x7b) return 13 + key - 0x70;
+        switch (key) {
+        case 0x10: return 0;
+        case 0x11: return 1;
+        case 0x1b: return 6;
+        case 0x0d: return 7;
+        case 0x20: return 8;
+        case 0x26: return 9;
+        case 0x28: return 10;
+        case 0x25: return 11;
+        case 0x27: return 12;
+        case 0x09: return 25;
+        default: return -1;
+        }
+    }
+    bool enqueue(Event e) {
+        const auto next = (tail + 1) & 63;
+        if (next == head) return false;
+        ring[tail] = e;
+        tail = next;
+        return true;
+    }
+    void process(const Event& e, Size canvas) {
+        if (e.source == Event::Injected) {
+            check(enqueue(e), "synthetic event queue overflow");
+        } else if (e.source == Event::KeyDown || e.source == Event::KeyUp) {
+            const int k = mapping(e.x);
+            if (k < 0) return;
+            if (e.source == Event::KeyUp) raw &= ~(1u << k);
+            else {
+                if ((e.y & 0x40000000) == 0) raw |= 1u << k;
+                repeat |= 1u << k;
+                if (k >= 2) for (int i = 0; i < (e.y & 0xffff); ++i)
+                    if (!enqueue({k,0,0})) break;
+            }
+        } else {
+            const bool downEvent = e.source == Event::LeftDown || e.source == Event::RightDown;
+            const int k = e.source == Event::LeftDown || e.source == Event::LeftUp ? 4 : 5;
+            if (downEvent) raw |= 1u << k;
+            else raw &= ~(1u << k);
+            if (int(downEvent) == clickOption) {
+                const int u = project(e.x, canvas.width, client.width);
+                const int v = project(e.y, canvas.height, client.height);
+                enqueue({k, signed16(unsigned(u)), signed16(unsigned(v)), Event::Injected,
+                         u >= 0 && u < canvas.width && v >= 0 && v < canvas.height});
+            }
+        }
+    }
     void sample(const Sample& s, Size canvas) {
         client = s.client;
         previous = state;
-        raw = state = s.raw;
+        raw = s.raw;
+        repeat = s.repeat;
+        for (const auto& item : s.events) process(item, canvas);
+        state = raw;
         if (raw & 0x90) state |= 4;
         if (raw & 0x60) state |= 8;
         if (!mask) state &= ~2u;
         down = state & ~previous;
         up = previous & ~state;
-        repeat = s.repeat;
         wheel = s.wheel;
         const int px = project(s.x, canvas.width, client.width);
         const int py = project(s.y, canvas.height, client.height);
         inside = s.focused && px >= 0 && px < canvas.width && py >= 0 && py < canvas.height;
         x = signed16(std::uint32_t(px));
         y = signed16(std::uint32_t(py));
-        for (const auto& item : s.events) {
-            const unsigned next = (tail + 1) & 63;
-            check(next != head, "synthetic event queue overflow");
-            ring[tail] = item;
-            tail = next;
-        }
     }
     void flash() {
         head = tail = 0;

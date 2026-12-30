@@ -183,5 +183,18 @@
   {"rva":149696,"name":"Snow::Reproject","evidence":"trace","note":"更改深度时按视野中心修正坐标。"},
   {"rva":149936,"name":"Snow::Rewind","evidence":"trace","note":"越界重生后按 13 个时间单位反向推到视野外。"},
   {"rva":203424,"name":"Snow::Tick","evidence":"trace","note":"按时间差绝对值推进位移，再按深度排列。"},
-  {"rva":155600,"name":"Snow::CompareDepth","evidence":"trace","note":"比较两个雪花指针，远处排在前面。"}
+  {"rva":155600,"name":"Snow::CompareDepth","evidence":"trace","note":"比较两个雪花指针，远处排在前面。"},
+  {"rva":272480,"name":"Manager::AskExit","evidence":"trace","note":"确认框返回后无条件清空输入，选择确认时请求 0x400 消息。"},
+  {"rva":271504,"name":"Input::Initialize","evidence":"trace","note":"初始化 256 项键表，保留 Ctrl 位并清空输入状态。"},
+  {"rva":273760,"name":"Input::KeyDown","evidence":"trace","note":"按键表更新当前及重复位，根据消息重复次数写事件。"},
+  {"rva":267792,"name":"Input::KeyUp","evidence":"trace","note":"松开按键，清除相应位。"},
+  {"rva":273936,"name":"Input::ButtonDown","evidence":"trace","note":"设置鼠标状态，点击选项为 1 时入队。"},
+  {"rva":271456,"name":"Input::ButtonUp","evidence":"trace","note":"清除鼠标状态，点击选项为 0 时入队。"},
+  {"rva":271168,"name":"Input::Enqueue","evidence":"trace","note":"写入 64 格环形队列，保留一个空位。"},
+  {"rva":270176,"name":"Resources::Resolve","evidence":"trace","note":"先试散文件，其次查本地或备用 BIN，缓存索引并二分查找。"},
+  {"rva":271056,"name":"Resources::Load","evidence":"trace","note":"根据脚本资源键定位文件、区间，调用读取与解压。"},
+  {"rva":214400,"name":"FileBuffer::ReadRange","evidence":"trace","note":"读取文件内区间，长度为 0 时使用文件大小。"},
+  {"rva":214624,"name":"FileBuffer::ReadAndDecode","evidence":"trace","note":"通过临时文件缓冲读入一段并展开到目标，最后释放临时缓冲。"},
+  {"rva":213248,"name":"FileBuffer::Decode","evidence":"trace","note":"hzc1 复制前段并以 zlib 解压余部，原始文件转移缓冲区。"},
+  {"rva":213088,"name":"FileBuffer::Resize","evidence":"trace","note":"按长度申请或调整进程堆内存，非正时释放。"}
 ]

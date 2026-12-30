@@ -32,13 +32,19 @@ class Controls:
         # because fixture coordinates already use a client origin of (0,0).
         sites = {0x4416F5: 1, 0x4415AF: 2, 0x4417F3: 2, 0x441803: 2, 0x441832: 3,
                  0x441842: 1, 0x441883: 3, 0x441893: 1, 0x44240C: 2, 0x442451: 1,
-                 0x4483DA: 0, 0x43764B: 0}
+                 0x4483DA: 0, 0x43764B: 0, 0x44249C: 0, 0x442519: 2, 0x44255C: 1,
+                 0x442351: 2, 0x4423EC: 1}
 
         def external(cpu, pc, size, _):
             sp = cpu.reg_read(ESP)
             result = 1
             if pc == 0x4416F5:
                 r.pack(r.word(sp), "<ii", *self.point)
+            elif pc == 0x44249C:
+                dst, byte, count = r.read(sp, "<3I")
+                require((dst, byte, count) == (MANAGER+0x120, 0xFFFFFFFF, 256), "keyboard mapping")
+                cpu.mem_write(dst, b"\xff" * count)
+                result = dst
             elif pc == 0x441803:
                 self.move = r.read(sp, "<ii")
                 self.moves += 1
@@ -56,6 +62,7 @@ class Controls:
 
         for pc in sites:
             r.cpu.hook_add(UC_HOOK_CODE, external, begin=pc, end=pc)
+        self.invoke(0x442490, MANAGER + 0x120)
 
     def invoke(self, pc, this, *args):
         r = self.r
@@ -95,12 +102,21 @@ class Controls:
         r.pack(MANAGER + 0x428, "<I", raw)
         r.pack(MANAGER + 0x448, "<I", repeat)
         r.pack(MANAGER + 0x454, "<i", wheel)
-        tail, head = r.read(MANAGER + 0x424, "<BB")
+        buttons = {"LeftDown": (4, 0x442E10), "LeftUp": (4, 0x442460),
+                   "RightDown": (5, 0x442E10), "RightUp": (5, 0x442460)}
         for i in range(0, len(events), 3):
-            r.pack(MANAGER + 0x220 + 8 * tail, "<B3xhh", *events[i:i + 3])
-            tail = (tail + 1) & 63
-            require(tail != head, "test queue full")
-        r.pack(MANAGER + 0x424, "<B", tail)
+            code, a, b = events[i:i + 3]
+            if code in ("KeyDown", "KeyUp"):
+                self.invoke(0x442D60 if code == "KeyDown" else 0x441610, MANAGER + 0x120, a, b)
+            elif code in buttons:
+                key, pc = buttons[code]
+                self.invoke(pc, MANAGER + 0x120, key, a & 0xFFFFFFFF, b & 0xFFFFFFFF)
+            else:
+                tail, head = r.read(MANAGER + 0x424, "<BB")
+                r.pack(MANAGER + 0x220 + 8 * tail, "<B3xhh", code, a, b)
+                tail = (tail + 1) & 63
+                require(tail != head, "test queue full")
+                r.pack(MANAGER + 0x424, "<B", tail)
         self.invoke(0x441680, MANAGER + 0x120)
 
     def effect(self, name, index):

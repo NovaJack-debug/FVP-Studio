@@ -1,6 +1,6 @@
 """Run the pinned GraphLoad / GraphRGB / PrimHit / Parts code against synthetic cards.
 
-Provide decompressed input, heap and texture memory only. No script path is
+Provide synthetic cards or an in-memory filesystem, heap and texture memory. No script path is
 opened. The actual x86 reads NVSG, tiles the image, changes RGB and tests alpha.
 """
 import struct
@@ -22,7 +22,8 @@ SHEETS = 0x4600000
 
 
 class GraphProbe:
-    def __init__(self, r, cards):
+    def __init__(self, r, cards, mounted=False):
+        self.mounted = mounted
         self.r, self.cards = r, cards
         self.current = None
         self.live = {}
@@ -44,17 +45,29 @@ class GraphProbe:
                      0x429515, 0x429881, 0x4298DA, 0x429AD6, 0x429B82, 0x424327):
             cpu.hook_add(UC_HOOK_CODE, self.external, begin=site, end=site)
 
+    def source(self):
+        if self.mounted:
+            return self.r.read(MANAGER + 0x6A6B98, "<2I")
+        return SOURCE, len(self.cards[self.current])
+
     def external(self, cpu, pc, size, _):
         r, sp, result, drop = self.r, cpu.reg_read(ESP), 0, 0
         if pc == 0x43A3AA:
             slot, offset = divmod(cpu.reg_read(ECX) - SLOTS, 0x51C)
-            require(not offset and slot in self.cards and not r.word(sp + 4), "unexpected GraphLoad")
+            require(not offset and 0 <= slot < 4096 and (self.mounted or slot in self.cards)
+                    and not r.word(sp + 4), "unexpected GraphLoad")
+            address = SLOTS + 0x51C * slot + 0x50C
+            if self.mounted and not r.word(address):
+                r.pack(address, "<I", 0x481364)
             self.current = slot
             return  # execute the original file-taking call
         if pc == 0x429469:
             slot, delta = divmod(cpu.reg_read(EBP) - PARTS, 0x34)
-            require(not delta and slot in self.cards and self.cards[slot][6] == 2, "PartsLoad source")
+            require(not delta and 0 <= slot < 64 and (self.mounted or
+                    (slot in self.cards and self.cards[slot][6] == 2)), "PartsLoad source")
             self.current = slot
+        if self.mounted and pc in (0x428BF9, 0x429469, 0x428FAE, 0x429515):
+            return  # real resource manager including cleanup
         if pc in (0x428BF9, 0x429469):
             require(r.cstring(r.word(sp)).startswith(b"art/"), "expected test card")
             cpu.mem_write(SOURCE, self.cards[self.current])
@@ -66,14 +79,14 @@ class GraphProbe:
         elif pc == 0x4294EA:
             result = self.sheet_heap
             n = r.word(sp)
-            require(n == len(self.cards[self.current])-32 and result + n <= SHEETS+0x100000,
+            require(n == self.source()[1]-32 and result + n <= SHEETS+0x100000,
                     "parts allocation")
             self.allocated[result] = n
             self.sheet_heap += (n + 15) & ~15
         elif pc in (0x4294FF, 0x424327):
             dst, src, n = r.read(sp, "<3I")
             if pc == 0x4294FF:
-                require(self.allocated[dst] == n and src == SOURCE + 32, "unexpected sheet source")
+                require(self.allocated[dst] == n and src == self.source()[0] + 32, "unexpected sheet source")
             else:
                 require(any(base <= src and src+n <= base+size for base, size in self.allocated.items())
                         and any(base <= dst and dst+n <= base+STRIDE for base in self.live.values()),
@@ -107,7 +120,8 @@ class GraphProbe:
                 require(arg == 0 and n == 1024, "texture clearing")
                 cpu.mem_write(dst, bytes(n))
             else:
-                require(SOURCE + 32 <= arg and arg+n <= SOURCE+len(self.cards[self.current]),
+                start, length = self.source()
+                require(start + 32 <= arg and arg+n <= start+length,
                         "BGRA row source")
                 cpu.mem_write(dst, bytes(cpu.mem_read(arg, n)))
             result = dst  # cdecl

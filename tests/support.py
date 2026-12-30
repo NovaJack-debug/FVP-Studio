@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from fixtures import ROOT, NAMES, CASES, window, require, read_json, frame_text
+from fixtures import FRAMES, CARDS, MOUNTS, SCHEDULES, ROOT, NAMES, CASES, window, require, read_json, frame_text
 
 DEFAULT_MODEL = ROOT / "build" / ("fvp-model.exe" if os.name == "nt" else "fvp-model")
 SCREENS = (
@@ -39,11 +39,23 @@ def screen_args(available):
     return [f"{w}x{h}" for w, h in available]
 
 
-def trace(model, data, available=(), expected_error=None, frames=None, cards=None, schedule=False):
+def options(name):
+    return dict(frames=FRAMES.get(name), cards=CARDS.get(name), schedule=name in SCHEDULES,
+                confirm=name == "dialog_yes", mounts=MOUNTS.get(name))
+
+
+def trace(model, data, available=(), expected_error=None, frames=None, cards=None, schedule=False,
+          confirm=False, mounts=None):
     with TemporaryDirectory(prefix="fvp-model-") as tmp:
         script = Path(tmp) / "原创测试.hcb"
         script.write_bytes(data)
         args = screen_args(available)
+        if confirm:
+            args.append("--confirm-exit")
+        for i, (option, key, raw) in enumerate(mounts or ()):
+            path = Path(tmp) / f"资源-{i}.bin"
+            path.write_bytes(raw)
+            args.extend((option, key, path))
         for slot, raw in (cards or {}).items():
             path = Path(tmp) / f"测试卡-{slot}.nvsg"
             path.write_bytes(raw)

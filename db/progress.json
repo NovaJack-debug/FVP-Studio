@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 52,
+  "estimated_completion": 57,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -39,23 +39,23 @@
     {
       "name": "输入与计时",
       "weight": 5,
-      "assessment": 65,
-      "done": "模拟按键、鼠标双向映射、事件出队、16 个计时器、图层和像素命中",
-      "todo": "真实消息循环、键位映射、重复按键与事件生产"
+      "assessment": 80,
+      "done": "256 项键表、按键重复、鼠标按下与松开、事件队列、16 个计时器和像素命中",
+      "todo": "真实窗口消息循环、失焦与重获焦点、系统输入设备"
     },
     {
       "name": "资源加载",
       "weight": 10,
-      "assessment": 40,
-      "done": "归档索引与图头分析、NVSG 类型 0、1、2 的内存载入、调色、分块与释放",
-      "todo": "完整文件读取、解压、生命周期、其他资源类型和版本"
+      "assessment": 70,
+      "done": "散文件、16 组 BIN 索引、备用目录、hzc1 解压、NVSG 类型 0 到 2 载入、调色与分块",
+      "todo": "其他资源类型、区域编码、长时间资源回收、其他发行版本"
     },
     {
       "name": "持久化与系统",
       "weight": 10,
-      "assessment": 5,
-      "done": "标志位、部分已读标记和缩略图尺寸",
-      "todo": "完整存档生成、读回、全局设置、路径和对话框"
+      "assessment": 15,
+      "done": "标志位、部分已读标记、缩略图尺寸、诊断信息和退出确认流程",
+      "todo": "存档生成与读回、全局设置、存档路径、系统菜单和窗口集成"
     },
     {
       "name": "音视频",
@@ -68,64 +68,64 @@
   "opcodes": 40,
   "registered": 149,
   "api": {
-    "done": 119,
-    "remaining": 30,
+    "done": 123,
+    "remaining": 26,
     "total": 149,
-    "percent": 79.9
+    "percent": 82.6
   },
   "sites": {
-    "done": 39992,
-    "remaining": 1858,
+    "done": 40193,
+    "remaining": 1657,
     "total": 41850,
-    "percent": 95.6
+    "percent": 96.0
   },
-  "functions": 371,
-  "layouts": 42,
+  "functions": 384,
+  "layouts": 46,
   "profiles": {
     "iroseka": {
-      "done": 4799,
-      "remaining": 265,
+      "done": 4829,
+      "remaining": 235,
       "total": 5064,
-      "percent": 94.8
+      "percent": 95.4
     },
     "irohika": {
-      "done": 5299,
-      "remaining": 266,
+      "done": 5327,
+      "remaining": 238,
       "total": 5565,
-      "percent": 95.2
+      "percent": 95.7
     },
     "akaseka": {
-      "done": 4611,
-      "remaining": 262,
+      "done": 4640,
+      "remaining": 233,
       "total": 4873,
-      "percent": 94.6
+      "percent": 95.2
     },
     "hoshi": {
-      "done": 4721,
-      "remaining": 262,
+      "done": 4748,
+      "remaining": 235,
       "total": 4983,
-      "percent": 94.7
+      "percent": 95.3
     },
     "hoshi-eh": {
-      "done": 4580,
-      "remaining": 262,
+      "done": 4609,
+      "remaining": 233,
       "total": 4842,
-      "percent": 94.6
+      "percent": 95.2
     },
     "astral": {
-      "done": 7335,
-      "remaining": 269,
+      "done": 7365,
+      "remaining": 239,
       "total": 7604,
-      "percent": 96.5
+      "percent": 96.9
     },
     "finale": {
-      "done": 8647,
-      "remaining": 272,
+      "done": 8675,
+      "remaining": 244,
       "total": 8919,
-      "percent": 97.0
+      "percent": 97.3
     }
   },
-  "steps": 100387,
+  "steps": 116788,
   "families": [
     {
       "name": "图层与命中",
@@ -233,10 +233,10 @@
     {
       "name": "输入和计时",
       "api": {
-        "done": 18,
-        "remaining": 1,
+        "done": 19,
+        "remaining": 0,
         "total": 19,
-        "percent": 94.7
+        "percent": 100.0
       },
       "sites": {
         "done": 3468,
@@ -260,13 +260,12 @@
         "InputGetState",
         "InputGetUp",
         "InputGetWheel",
+        "InputSetClick",
         "TimerGet",
         "TimerSet",
         "TimerSuspend"
       ],
-      "pending": [
-        "InputSetClick"
-      ]
+      "pending": []
     },
     {
       "name": "文字和历史",
@@ -453,35 +452,33 @@
     {
       "name": "窗口和系统",
       "api": {
-        "done": 6,
-        "remaining": 3,
+        "done": 9,
+        "remaining": 0,
         "total": 9,
-        "percent": 66.7
+        "percent": 100.0
       },
       "sites": {
-        "done": 190,
-        "remaining": 201,
+        "done": 391,
+        "remaining": 0,
         "total": 391,
-        "percent": 48.6
+        "percent": 100.0
       },
       "covered": [
         "BREAKPOINT",
+        "Debmess",
+        "ExitDialog",
         "ExitMode",
         "MenuMessSkip",
         "SysAtSkipName",
+        "SysProjFolder",
         "TitleMenu",
         "WindowMode"
       ],
-      "pending": [
-        "Debmess",
-        "ExitDialog",
-        "SysProjFolder"
-      ]
+      "pending": []
     }
   ],
   "pending_sites": {
     "SaveData": 289,
-    "Debmess": 194,
     "AudioStop": 168,
     "AudioVol": 150,
     "SoundLoad": 147,
@@ -503,10 +500,7 @@
     "SoundVol": 21,
     "AudioSilentOn": 7,
     "GaijiLoad": 7,
-    "SysProjFolder": 7,
     "TextRepaint": 7,
-    "ExitDialog": 0,
-    "InputSetClick": 0,
     "LipAnim": 0,
     "LipSync": 0,
     "SoundSilentOn": 0

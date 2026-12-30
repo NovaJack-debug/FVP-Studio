@@ -4,7 +4,12 @@ from controls_oracle import Controls
 from oracle import Reference, ENGINE, MANAGER, THREAD, GLOBALS, TEXT, VIDEO
 
 
+DIALOGS = {"Debmess", "SysProjFolder", "ExitDialog", "InputSetClick"}
+
+
 def effect(r, name, i):
+    if name in DIALOGS:
+        return r.system.effect(name)
     if name.startswith("Prim") and 0 <= i <= 4095:
         addr = ENGINE + 0x61DD64 + 0x34 * i
         return [*r.read(addr + 4, "<5B"), *r.read(addr + 12, "<h"),
@@ -90,19 +95,29 @@ def end_step(r, thread, h, row):
     row["yield"] = r.read(thread + 0x810, "<B")[0]
     if row["op"] == 3:
         row["effect"] = effect(r, row["native"], row["index"])
+        if r.mounted and r.mounted.last:
+            row["resource"], r.mounted.last = r.mounted.last, None
 
 
-def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False):
+def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False,
+                 confirm=False, mounts=None):
     """Internal tests pass original synthetic programs from fixtures.py only."""
     h = header(fixture)
     r = Reference(image)
     r.display(h.mode, available)
     r.load_fixture(fixture, h)
     r.init_layers()
+    if any(c["name"] in DIALOGS for c in h.calls):
+        from system_oracle import SystemProbe
+        r.system = SystemProbe(r, confirm)
     r.cards = None
-    if cards:
+    r.mounted = None
+    if mounts:
+        from resources_oracle import ResourceProbe
+        r.mounted = ResourceProbe(r, mounts)
+    if cards or mounts:
         from graph_oracle import GraphProbe
-        r.cards = GraphProbe(r, cards)
+        r.cards = GraphProbe(r, cards or {}, bool(mounts))
     else:
         r.graph_source()
     parts = any(c["name"].startswith("Parts") for c in h.calls)

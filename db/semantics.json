@@ -230,12 +230,20 @@
       "note": "非 nil 时显示选定形状。",
       "source": "engine/controls.hpp"
     },
+    "Debmess": {
+      "note": "按值标签选择调试文本格式。记录标签和字节统计，表使用规范化占位符。",
+      "source": "engine/system.hpp"
+    },
     "Dissolve": {
       "note": "时长 1 至 300000。调色板编号、空值、字符串分别选择色块覆盖、撤去覆盖和同尺寸遮罩。第 4 和第 5 参都写 X。",
       "source": "engine/display.hpp"
     },
     "DissolveWait": {
       "note": "转场模式非零时 nil 查询返回 true。其他参数设置位 0x10 并让出，模式不大于 1 时恢复。",
+      "source": "engine/vm.hpp"
+    },
+    "ExitDialog": {
+      "note": "模拟确认框。两种答复都清空输入，确认时请求消息并让出线程。",
       "source": "engine/vm.hpp"
     },
     "ExitMode": {
@@ -255,8 +263,8 @@
       "source": "engine/vm.hpp"
     },
     "GraphLoad": {
-      "note": "可绑定解压后的 NVSG 原创卡，类型 0 补不透明 Alpha，类型 1 保留 BGRA。未绑定时只跟踪槽。",
-      "source": "engine/graph.hpp"
+      "note": "显式挂载时先试散文件，再按组查本地或备用 BIN，解开 hzc1 后上传类型 0、1 图像。也可按槽绑定，均未指定时只标记状态。",
+      "source": "engine/resources.hpp"
     },
     "GraphRGB": {
       "note": "三个通道参数 0 到 200，非法时各自取 100。按当前像素就地调整并保留 Alpha。",
@@ -309,6 +317,10 @@
     "InputGetWheel": {
       "note": "读取有符号滚轮值。",
       "source": "engine/controls.hpp"
+    },
+    "InputSetClick": {
+      "note": "登记参数数为 0，处理器读取 SP 处的未使用值槽，只接受整数 0 或 1。七作脚本没有调用。",
+      "source": "engine/vm.hpp"
     },
     "IntToText": {
       "note": "整数转有符号十进制文本，宽度 1 到 10 时在符号后补零。",
@@ -399,7 +411,7 @@
       "source": "engine/parts.hpp"
     },
     "PartsLoad": {
-      "note": "读入指定的 NVSG 类型 2 内存图，nil 卸载。清除暂停并停止渐变。",
+      "note": "读取 NVSG 类型 2 帧图，可按槽绑定或从挂载资源读取。nil 卸载，清除暂停并停止渐变。",
       "source": "engine/parts.hpp"
     },
     "PartsMotion": {
@@ -528,6 +540,10 @@
     },
     "SysAtSkipName": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
+      "source": "engine/vm.hpp"
+    },
+    "SysProjFolder": {
+      "note": "复制项目目录字符串，模拟器不访问脚本给出的宿主路径。",
       "source": "engine/vm.hpp"
     },
     "TextBuff": {

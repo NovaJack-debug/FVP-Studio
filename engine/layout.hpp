@@ -19,7 +19,7 @@ static_assert(offsetof(InputEvent, x) == 0x4);
 static_assert(offsetof(InputEvent, y) == 0x6);
 
 struct InputPrefix {
-    std::uint8_t gap_0[0x100];
+    std::int8_t keyMap[256]; // +0x0
     InputEvent events[64]; // +0x100
     ptr32 mutex; // +0x300
     std::uint8_t tail; // +0x304
@@ -41,6 +41,7 @@ struct InputPrefix {
     std::int32_t wheel; // +0x334
 };
 static_assert(sizeof(InputPrefix) == 0x338);
+static_assert(offsetof(InputPrefix, keyMap) == 0x0);
 static_assert(offsetof(InputPrefix, events) == 0x100);
 static_assert(offsetof(InputPrefix, mutex) == 0x300);
 static_assert(offsetof(InputPrefix, tail) == 0x304);
@@ -683,6 +684,49 @@ static_assert(offsetof(EnginePrefix, entry) == 0x6a66d4);
 static_assert(offsetof(EnginePrefix, registry) == 0x6a66d8);
 static_assert(offsetof(EnginePrefix, imports) == 0x6a66e8);
 
+struct FileBuffer {
+    ptr32 data; // +0x0
+    std::int32_t length; // +0x4
+};
+static_assert(sizeof(FileBuffer) == 0x8);
+static_assert(offsetof(FileBuffer, data) == 0x0);
+static_assert(offsetof(FileBuffer, length) == 0x4);
+
+struct BinIndex {
+    std::int32_t alternate; // +0x0
+    std::int32_t count; // +0x4
+    std::uint32_t nameBytes; // +0x8
+    ptr32 entries; // +0xc
+    std::uint8_t filename[260]; // +0x10
+    ptr32 names; // +0x114
+};
+static_assert(sizeof(BinIndex) == 0x118);
+static_assert(offsetof(BinIndex, alternate) == 0x0);
+static_assert(offsetof(BinIndex, count) == 0x4);
+static_assert(offsetof(BinIndex, nameBytes) == 0x8);
+static_assert(offsetof(BinIndex, entries) == 0xc);
+static_assert(offsetof(BinIndex, filename) == 0x10);
+static_assert(offsetof(BinIndex, names) == 0x114);
+
+struct ResourcesPrefix {
+    FileBuffer buffer; // +0x0
+    BinIndex indices[16]; // +0x8
+    std::int32_t count; // +0x1188
+    std::uint8_t drive; // +0x118c
+    std::uint8_t path[260]; // +0x118d
+    std::uint8_t gap_1291[0x3];
+    std::uint32_t offset; // +0x1294
+    std::uint32_t length; // +0x1298
+};
+static_assert(sizeof(ResourcesPrefix) == 0x129c);
+static_assert(offsetof(ResourcesPrefix, buffer) == 0x0);
+static_assert(offsetof(ResourcesPrefix, indices) == 0x8);
+static_assert(offsetof(ResourcesPrefix, count) == 0x1188);
+static_assert(offsetof(ResourcesPrefix, drive) == 0x118c);
+static_assert(offsetof(ResourcesPrefix, path) == 0x118d);
+static_assert(offsetof(ResourcesPrefix, offset) == 0x1294);
+static_assert(offsetof(ResourcesPrefix, length) == 0x1298);
+
 struct ManagerPrefix {
     std::uint8_t gap_0[0xc];
     ptr32 parentWindow; // +0xc
@@ -714,11 +758,17 @@ struct ManagerPrefix {
     EnginePrefix engine; // +0x45c
     std::uint8_t gap_6A6B54[0x40];
     std::uint8_t exitRequested; // +0x6a6b94
-    std::uint8_t gap_6A6B95[0x12d3];
+    std::uint8_t gap_6A6B95[0x3];
+    ResourcesPrefix resources; // +0x6a6b98
+    std::uint8_t gap_6A7E34[0x2c];
+    ptr32 resourceRoot; // +0x6a7e60
+    std::uint8_t gap_6A7E64[0x4];
     ptr32 title; // +0x6a7e68
     std::int32_t tickDelta; // +0x6a7e6c
+    std::uint8_t gap_6A7E70[0x8];
+    ptr32 projectFolder; // +0x6a7e78
 };
-static_assert(sizeof(ManagerPrefix) == 0x6a7e70);
+static_assert(sizeof(ManagerPrefix) == 0x6a7e7c);
 static_assert(offsetof(ManagerPrefix, parentWindow) == 0xc);
 static_assert(offsetof(ManagerPrefix, renderWindow) == 0x10);
 static_assert(offsetof(ManagerPrefix, canvasWidth) == 0x60);
@@ -741,8 +791,11 @@ static_assert(offsetof(ManagerPrefix, input) == 0x120);
 static_assert(offsetof(ManagerPrefix, controlMask) == 0x458);
 static_assert(offsetof(ManagerPrefix, engine) == 0x45c);
 static_assert(offsetof(ManagerPrefix, exitRequested) == 0x6a6b94);
+static_assert(offsetof(ManagerPrefix, resources) == 0x6a6b98);
+static_assert(offsetof(ManagerPrefix, resourceRoot) == 0x6a7e60);
 static_assert(offsetof(ManagerPrefix, title) == 0x6a7e68);
 static_assert(offsetof(ManagerPrefix, tickDelta) == 0x6a7e6c);
+static_assert(offsetof(ManagerPrefix, projectFolder) == 0x6a7e78);
 
 struct Frame {
     std::int8_t argc; // +0x0
@@ -1002,6 +1055,16 @@ static_assert(sizeof(HistoryLine) == 0xc);
 static_assert(offsetof(HistoryLine, first) == 0x0);
 static_assert(offsetof(HistoryLine, second) == 0x4);
 static_assert(offsetof(HistoryLine, number) == 0x8);
+
+struct BinEntry {
+    std::uint32_t nameOffset; // +0x0
+    std::uint32_t offset; // +0x4
+    std::uint32_t length; // +0x8
+};
+static_assert(sizeof(BinEntry) == 0xc);
+static_assert(offsetof(BinEntry, nameOffset) == 0x0);
+static_assert(offsetof(BinEntry, offset) == 0x4);
+static_assert(offsetof(BinEntry, length) == 0x8);
 
 #pragma pack(pop)
 } // namespace fvp::layout32

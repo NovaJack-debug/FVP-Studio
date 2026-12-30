@@ -3,6 +3,8 @@
 #include "motion.hpp"
 #include "parts.hpp"
 #include "history.hpp"
+#include "system.hpp"
+#include "resources.hpp"
 #include <bitset>
 #include <set>
 #include <utility>
@@ -32,6 +34,22 @@ struct Host {
     Parts parts;
     Backlog backlog;
     Fonts fonts;
+    Platform platform;
+    Resources resources;
+
+    void mountImage(Images& bank, int id, Value path, Values& values, bool sheet) {
+        if (!resources.enabled()) return;
+        if (path.is(Tag::Nil)) bank.erase(id);
+        if (!path.text()) return;
+        Image image(resources.load(values.text(path), platform.projectFolder));
+        check((image.type == 2) == sheet, "wrong resource type for Graph/Parts");
+        std::uint64_t bytes = image.source.size();
+        for (const auto* current : {&images, &parts.sheets})
+            for (const auto& item : *current)
+                if (current != &bank || item.first != id) bytes += item.second.source.size();
+        check(bytes <= (128u << 20), "mounted image budget exceeded");
+        bank.insert_or_assign(id, std::move(image));
+    }
 
     Value markLiteral(Value value) {
         if (value.is(Tag::Literal) && value.bits < 0x800000)
@@ -48,7 +66,20 @@ struct Host {
     }
 
     Value invoke(const Native& fn, const Value* a, bool& pause, Values& values, bool allowMove) {
+        resources.last = {};
         switch (fn.api) {
+        case Api::Debmess: platform.diagnostic(a, values); break;
+        case Api::SysProjFolder:
+            if (a[0].text()) platform.projectFolder = values.text(a[0]);
+            break;
+        case Api::ExitDialog:
+            input.flash();
+            ++platform.questions;
+            if (platform.confirmExit) {
+                ++platform.closePosts;
+                pause = true;
+            }
+            break;
         case Api::HistoryGet: return backlog.read(a, values);
         case Api::HistorySet: backlog.write(a, values); break;
         case Api::TextFontName:
@@ -125,6 +156,8 @@ struct Host {
         case Api::PartsAssign: case Api::PartsLoad: case Api::PartsRGB: case Api::PartsSelect:
         case Api::PartsMotion: case Api::PartsMotionStop: case Api::PartsMotionTest:
         case Api::PartsMotionPause:
+            if (fn.api == Api::PartsLoad && within(a[0], 0, 63))
+                mountImage(parts.sheets, a[0].integer(), a[1], values, true);
             return parts.invoke(display, images, fn.api, a);
         case Api::PrimHit:
             return Value::boolean(within(a[0], 1, 4095) && hitTest(display, images, input,
@@ -139,6 +172,7 @@ struct Host {
         case Api::GraphLoad:
             if (within(a[0], 0, 4095)) {
                 const int id = a[0].integer();
+                mountImage(images, id, a[1], values, false);
                 auto card = images.find(id);
                 if (a[1].is(Tag::Nil)) {
                     graphs.reset(id);
@@ -319,7 +353,11 @@ private:
     }
     Value pop() {
         requireOperands(1);
-        return std::exchange(stack[--sp], Value{});
+        // Native pops and assignments leave plain integers in the inactive
+        // slot. No reference to managed storage survives in this copy.
+        auto& value = stack[--sp];
+        if (value.is(Tag::Int)) return value;
+        return std::exchange(value, Value{});
     }
     Value& localSlot(int index) {
         const Frame& f = frames[bp - 1];
@@ -332,6 +370,7 @@ private:
         check(sp + 1 + locals <= stack.size(), "frame exceeds stack");
         frames[sp].args = args;
         frames[sp].locals = locals;
+        stack[sp] = {};
         isFrame.set(sp);
         bp = ++sp;
         for (unsigned i = 0; i < locals; ++i) push({});
@@ -404,6 +443,11 @@ struct Vm {
     Value invoke(const Native& fn, const Value* a) {
         auto& t = active();
         switch (fn.api) {
+        case Api::InputSetClick:
+            // Registered with arity zero. The seven handlers inspect the
+            // inactive slot at SP, without consuming an argument.
+            if (t.sp < t.stack.size()) assignIf(host.input.clickOption, t.stack[t.sp], 0, 1);
+            return {};
         case Api::ThreadStart:
             if (within(a[0], 0, 31) && a[1].is(Tag::Int)) start(a[0].bits, a[1].bits);
             return {};

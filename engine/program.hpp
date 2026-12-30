@@ -15,6 +15,9 @@ using Address = std::uint32_t; // HCB file offset, never a host pointer.
 inline void check(bool condition, const std::string& message) {
     if (!condition) throw std::runtime_error(message);
 }
+inline void check(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
 
 inline int signed8(unsigned n) {
     n &= 0xffu;

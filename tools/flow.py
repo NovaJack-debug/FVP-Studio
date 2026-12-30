@@ -13,8 +13,11 @@ from capstone.x86_const import X86_OP_IMM, X86_OP_MEM
 from layout import BASE, DB, read_json, require, select_games
 
 # Exact guarded, in-function jump tables in the pinned builds. DrawPrimitive
-# uses kind-1 in [0,6], DrawDissolve in [0,5] and animation curves in [0,4].
+# uses kind-1 in [0,6], DrawDissolve in [0,5], animation curves in [0,4]
+# and Debmess takes a tag in [0,6].
 SWITCHES = {
+    (0x439F00, 0x439F4E): (0x439FE8, (0x439F55, 0x439F5D, 0x439F65, 0x439F7A,
+                                      0x439F94, 0x439F94, 0x439FAE)),
     (0x422BA0, 0x422CAF): (0x423154, (0x422CB6, 0x422D25, 0x422DAF, 0x422E37, 0x422F8F)),
     (0x4231E0, 0x4232CA): (0x423584, (0x4232D1, 0x4232FE, 0x423352, 0x4233AA, 0x423480)),
     (0x4235D0, 0x4236DF): (0x423B80, (0x4236E6, 0x423753, 0x4237DD, 0x423865, 0x4239BD)),

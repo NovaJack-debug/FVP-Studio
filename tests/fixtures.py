@@ -3,6 +3,7 @@ from pathlib import Path
 import shlex
 import struct
 import sys
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -1025,7 +1026,172 @@ def stage():
     return f.finish()
 
 
+
+def messages():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SysProjFolder", "sample").call("SysProjFolder", None)
+    f.push("a").push("bc").emit("add").emit("sys", "SysProjFolder")
+    f.call("SysProjFolder", 4).call("SysProjFolder", "").call("SysProjFolder", "probe")
+    for value in (None, True, 0, -1, 2147483647, -2147483648, 0.25, -17.125, 'a"b', ""):
+        f.call("Debmess", "test%", value)
+    f.call("Debmess", 1, None)
+    f.push("probe").push("test").emit("add").push("p").push("q").emit("add").emit("sys", "Debmess")
+    f.push(1).push(2).emit("setgtable", 1)
+    f.push("table").emit("global", 1).emit("sys", "Debmess")
+    return f.emit("ret").finish()
+
+
+def click_option():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("InputSetClick")
+    for value in (1, None, 4, -1, 0, True, 1.0, "text", 1, 0):
+        f.call("CursorChange", value).call("InputSetClick")
+    f.push(1).emit("setglobal", 0).call("InputSetClick")
+    f.push(0).emit("setglobal", 0).call("InputSetClick")
+    return f.emit("ret").finish()
+
+
+SCHEDULES["dialog_no"] = FRAMES["dialog_no"] = [
+    sample(10, 8, 3, 120, events=((1, 7, 23),)), sample(50, 1, 4, -120)]
+SCHEDULES["dialog_yes"] = FRAMES["dialog_yes"] = FRAMES["dialog_no"]
+
+
+def dialog_no():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("InputGetState").call("ExitDialog").call("InputGetState").call("InputGetWheel")
+    return f.call("InputGetEvent").emit("ret").finish()
+
+
+def dialog_yes():
+    return dialog_no()
+
+
+
+FRAMES["input_messages"] = [
+    sample(16, events=(("KeyDown", 16, 1), ("KeyDown", 17, 1), ("KeyDown", 13, 2),
+                       ("KeyDown", 65, 3), ("LeftDown", 10, 10), ("LeftUp", 23, 45))),
+    sample(4, 0x83, events=(("KeyUp", 16, 0), ("KeyDown", 13, 0x40000001),
+                            ("RightDown", 0, 0), ("RightUp", -7, 150))),
+    sample(9, events=(("LeftDown", 2, 8), ("LeftUp", 30, 40), ("RightDown", 56, 70))),
+    sample(1, events=(("KeyDown", 32, 68),)),
+    sample(1, events=(("KeyDown", 9, 1), ("KeyDown", 0x70, 2))),
+]
+
+
+def input_messages():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for i, n in enumerate((4, 3, 3, 64, 4)):
+        if i == 2:
+            f.call("CursorChange", 1).call("InputSetClick")
+        f.call("ThreadNext").call("InputGetState").call("InputGetRepeat")
+        for j in range(n):
+            f.call("InputGetEvent").emit("result").emit("setglobal", 0)
+            if j + 1 < n:
+                for field in range(3):
+                    f.push(field).emit("gtable", 0).emit("setglobal", 1+field)
+            f.push(None).emit("setglobal", 0)
+    return f.emit("ret").finish()
+
+
+FRAMES["key_map"] = [sample(1, events=(("KeyDown", vk, 1),)) for vk in range(256)]
+
+
+def key_map():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for _ in range(256):
+        f.call("ThreadNext").call("InputGetState").call("InputGetRepeat").call("InputGetEvent")
+    return f.emit("ret").finish()
+
+
+def compressed(raw, level=6, strategy=zlib.Z_DEFAULT_STRATEGY):
+    encoder = zlib.compressobj(level, zlib.DEFLATED, 15, 8, strategy)
+    stream = encoder.compress(raw[32:]) + encoder.flush()
+    return struct.pack("<4sII", b"hzc1", len(raw)-32, 32) + raw[:32] + stream
+
+
+def archive(items):
+    names, data, offsets = bytearray(), bytearray(), []
+    for key, raw in sorted(items.items(), key=lambda pair: pair[0].lower()):
+        offsets.append((len(names), len(data), len(raw)))
+        names.extend(key.encode("ascii") + b"\0")
+        data.extend(raw)
+    base = 8 + len(items)*12 + len(names)
+    entries = b"".join(struct.pack("<III", name, base+start, n) for name, start, n in offsets)
+    return struct.pack("<II", len(items), len(names)) + entries + bytes(names + data)
+
+
+def stripes(w, h, kind=1):
+    return card(w, h, kind, (-3, 7), (2, -1))[:32] + b"".join(
+        bytes((7, y // 4, 55, 250)[:3+kind])*w for y in range(h))
+
+
+def asset_pack():
+    sheet = parts_card(10, 4, 3, (250, 2))[:32]
+    sheet += b"".join(bytes((i*25, 21, 9, 255))*40 for i in range(3))
+    return archive({"Apple": compressed(stripes(262, 34)), "bean": card(17, 9, 0),
+                    "lime": compressed(sheet), "seed": card(1, 1), "Yellow": compressed(stripes(41, 8, 0))})
+
+
+MOUNTS = {
+    "resources": [("--bin", "art", asset_pack()), ("--loose", "art/seed", compressed(stripes(12, 9))),
+                  ("--fallback-bin", "project/art", archive({"Apple": card(9, 3)})),
+                  ("--bin", "alt", archive({"top": card(11, 13)}))],
+    "alternate": [("--fallback-bin", "probe/cards", asset_pack()),
+                  ("--fallback-bin", "project/art", archive({"one": card(4, 2)}))],
+    "resource_layer": [("--bin", "art", asset_pack())],
+}
+
+
+def resources():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 7, "ART/Seed").call("GraphLoad", 12, "art/apple")
+    f.call("GraphLoad", 6, "alt/top").call("GraphLoad", 7, "Art/BEAN")
+    f.call("GraphLoad", 8, "art/Yellow").call("GraphLoad", 7, "art/seed")
+    f.call("PartsAssign", 1, 12).call("PartsLoad", 1, "art/lime").call("PartsSelect", 1, 2)
+    f.call("PartsLoad", 1, None).call("GraphRGB", 12, 160, 70, 30).call("GraphLoad", 12, None)
+    return f.emit("ret").finish()
+
+
+def alternate():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 5, "art/one").call("SysProjFolder", "probe")
+    f.call("GraphLoad", 6, "cards/apple").call("GraphLoad", 7, "cards/Yellow")
+    return f.emit("ret").finish()
+
+
+def resource_layer():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 12, "art/apple")
+    f.call("PrimSetSprt", 1, 12, 500, 200).call("PrimGroupIn", 1, 0)
+    return f.emit("ret").finish()
+
+
+MOUNTS["switch_folder"] = [
+    ("--fallback-bin", "project/art", archive({"one": card(3, 4, 1)})),
+    ("--fallback-bin", "second/art", archive({"two": card(4, 3, 1)})),
+]
+MOUNTS["index_cache"] = [("--bin", f"pack{i}", archive({"item": card(1+i, 1)})) for i in range(16)]
+
+
+def switch_folder():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 2, "art/one").call("SysProjFolder", "second")
+    f.call("GraphLoad", 2, "art/one")
+    return f.emit("ret").finish()
+
+
+def index_cache():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for i in (*range(16), 0, 15, 8):
+        f.call("GraphLoad", 2, f"pack{i}/item")
+    return f.emit("ret").finish()
+
+
 CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
+         switch_folder, index_cache,
+         resources, alternate, resource_layer,
+         input_messages, key_map,
+         messages, click_option, dialog_no, dialog_yes,
          stage,
          snow_limit, snow_layer,
          snow_motion, snow_setup, snow_recycle,
@@ -1050,6 +1216,8 @@ if __name__ == "__main__":
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(demo())
     (output.parent / "layers.hcb").write_bytes(layer_demo())
+    (output.parent / "resources.hcb").write_bytes(resource_layer())
+    (output.parent / "art.bin").write_bytes(asset_pack())
     (output.parent / "moving.hcb").write_bytes(moving_card())
     for name, make in (("input", input_frames), ("schedule", thread_order), ("hit", hit_sprite),
                        ("parts", parts_motion), ("snow", snow_motion), ("stage", stage)):

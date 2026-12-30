@@ -32,9 +32,55 @@
       "steps": 191,
       "trace_sha256": "df6d493d32c74c3cdabdc74b46917c64e9fda07b2e40a1bfefd599c8b192d7f2"
     },
+    "switch_folder": {
+      "steps": 10,
+      "trace_sha256": "64158b5a40f99c69422f9b390ee5c288fe7e94f6c693ec44d2ac7e52b657efcf"
+    },
+    "index_cache": {
+      "steps": 59,
+      "trace_sha256": "d099423f70315444120276c62110308a1ce5fb3a01a2a1eb8825a5dfbe104c1a"
+    },
+    "resources": {
+      "steps": 40,
+      "trace_sha256": "e542a0cf18dc6ad3e014dc3033305488f0bfd48ebff8c18e0c01b9c6b25440f2"
+    },
+    "alternate": {
+      "steps": 13,
+      "trace_sha256": "a8022f0b58320abb4e4ccc057aa62f9254f2cce8177a7b01a206e949360561cd"
+    },
+    "resource_layer": {
+      "steps": 13,
+      "trace_sha256": "274c064f94235c3d3af7cfe032e72abfe263e5ea88796a338a161003eb29d86f"
+    },
+    "input_messages": {
+      "steps": 1067,
+      "trace_sha256": "e4043b9767af348a8fe5400242bf4afb397a4f68d6789ab6e943bbac418faa33"
+    },
+    "key_map": {
+      "steps": 1026,
+      "trace_sha256": "7b20ddb4ed0b94ca0d420c83103fbdfa66cb63a2927f50af68fb632d3c406a0e"
+    },
+    "messages": {
+      "steps": 62,
+      "trace_sha256": "65f7a658a4d81e315030be32b9b77e598079ffefd643d28d762d1a8d98e63b01"
+    },
+    "click_option": {
+      "steps": 39,
+      "trace_sha256": "e5514535b91c416df8242f0324d41c7acad9e34d1ce3883da8f0ac25afa94448"
+    },
+    "dialog_no": {
+      "steps": 7,
+      "trace_sha256": "04201920a634d019458bdede7cd76050e1eabb3f99fa9c7f0f3fb017affccd8a",
+      "sweeps": 2
+    },
+    "dialog_yes": {
+      "steps": 7,
+      "trace_sha256": "0e296b14701a3abe3ba920e19e7395ea1cf988e796ce8186c94b482fe68dad56",
+      "sweeps": 2
+    },
     "stage": {
       "steps": 153,
-      "trace_sha256": "21d7b49440d6895b3e7571dde46efa39d099dc07fea5f3a794c2c2fb4b201bff",
+      "trace_sha256": "44d7de5762636e5ab716d8a00a5fc5dc85058ddf6e9585bba2b041e1f4a58146",
       "sweeps": 9
     },
     "snow_limit": {
@@ -47,7 +93,7 @@
     },
     "snow_motion": {
       "steps": 64,
-      "trace_sha256": "7b2238f446c296985136c8ba2a830f9fbfadd2ec334e4019980dd623ce4725d5"
+      "trace_sha256": "aa41894c004f002bae7b6bd46b9ed30d7477fb1ccf6ccdd35228d020d44402cb"
     },
     "snow_setup": {
       "steps": 318,
@@ -55,7 +101,7 @@
     },
     "snow_recycle": {
       "steps": 97,
-      "trace_sha256": "2c0fb315e31cf946c1824597bfa383c1bdd541df4990a52aa1eec37550a8ed18"
+      "trace_sha256": "13aa22f4d47651987d43a9d7e52efaceebf876712d8073cd5d0367c8dbab75db"
     },
     "parts_select": {
       "steps": 192,
@@ -63,7 +109,7 @@
     },
     "parts_motion": {
       "steps": 72,
-      "trace_sha256": "c9f6882f9c322d947cfcb61b1744ed8b95f89557a203e8332f7c512cf40e4fe0"
+      "trace_sha256": "3eaa938a3cf85f42f6b0114d23d6243e54ae3f2a6290fae8d992e7d77900897b"
     },
     "parts_pool": {
       "steps": 179,
@@ -103,7 +149,7 @@
     },
     "thread_transition": {
       "steps": 29,
-      "trace_sha256": "ff6b0b2625391873b62b6b4d1fe0c267dd93b6cdd16fd9b0e74cbabbe56a89bf",
+      "trace_sha256": "10dda8c42bedda6718845991b645bcef3dbc1949b30c585f9cb7c216191bc6fd",
       "sweeps": 7
     },
     "thread_replace": {
@@ -137,7 +183,7 @@
     },
     "motion_pause": {
       "steps": 275,
-      "trace_sha256": "898294e664b7b16bacf83bd4c345f6ae23adec10906b99c1008487797cebb611"
+      "trace_sha256": "e44417a68762396c9d837fba38022fc19517330e48e287efab12ab261352e732"
     },
     "motion_edges": {
       "steps": 281,
@@ -145,7 +191,7 @@
     },
     "animation_links": {
       "steps": 126,
-      "trace_sha256": "229c3813eceb355f36362ad00efa14b528420bfc33e1cbcf1d5ab10d365460b9"
+      "trace_sha256": "194ceaf8d1b7e486a545bf8ddab6c8756b29e305328bb39816724b1c44aa9947"
     },
     "camera_curves": {
       "steps": 117,
@@ -153,7 +199,7 @@
     },
     "camera_control": {
       "steps": 56,
-      "trace_sha256": "607c35959810ed48c16ddb70753265de0e37d3abe2f08da573c908beb1d8e78b"
+      "trace_sha256": "0a8d2c83404cf572581430814975a2d00dfc9f26327faa1e5ca414623298b072"
     },
     "occupied_table": {
       "steps": 27,
@@ -169,11 +215,11 @@
     },
     "timers": {
       "steps": 583,
-      "trace_sha256": "a37d334206e4b3f69181831f1731f3f4981e8d2a98e796a8a7695f2e100cbff5"
+      "trace_sha256": "500ef5130b085feeb07c0f07d3f90f26a1240feddc59af3cb4a8ecc64915399d"
     },
     "input_frames": {
       "steps": 238,
-      "trace_sha256": "b37734ea4f47e7d75878b0ca371961e42568cb22bd0c21555dede5405f3fd0f3"
+      "trace_sha256": "fb36f7ed79fce7c0930cf67f3bacdd31f84542d7c7c8656dbfa98a3c0144c58f"
     },
     "event_ring": {
       "steps": 86,
@@ -228,35 +274,35 @@
       "trace_sha256": "8f40e86aacda46944b6d0ef991c60d017d95eeec2644938ada1cedcbb27b1526"
     }
   },
-  "steps_per_image": 14341,
+  "steps_per_image": 16684,
   "opcode_steps": {
     "nop": 1,
-    "init": 72,
+    "init": 83,
     "call": 4,
-    "sys": 2523,
-    "ret": 55,
+    "sys": 3735,
+    "ret": 66,
     "retv": 11,
     "jmp": 8,
     "jz": 8,
-    "nil": 1010,
-    "true": 375,
-    "i32": 5357,
+    "nil": 1094,
+    "true": 377,
+    "i32": 5641,
     "i16": 8,
     "i8": 20,
-    "f32": 1111,
-    "str": 173,
-    "global": 84,
+    "f32": 1114,
+    "str": 230,
+    "global": 85,
     "local": 10,
-    "gtable": 66,
+    "gtable": 285,
     "ltable": 12,
     "dup": 2,
-    "result": 150,
-    "setglobal": 1694,
+    "result": 228,
+    "setglobal": 2071,
     "setlocal": 3,
-    "setgtable": 49,
+    "setgtable": 50,
     "setltable": 6,
     "neg": 11,
-    "add": 119,
+    "add": 122,
     "sub": 102,
     "mul": 101,
     "div": 81,
@@ -276,17 +322,19 @@
     "ColorSet": 11,
     "ControlMask": 6,
     "ControlPulse": 13,
-    "CursorChange": 8,
+    "CursorChange": 19,
     "CursorMove": 21,
     "CursorShow": 8,
+    "Debmess": 13,
     "Dissolve": 14,
     "DissolveWait": 7,
+    "ExitDialog": 2,
     "ExitMode": 19,
     "FlagGet": 22,
     "FlagSet": 22,
     "FloatToInt": 6,
-    "GraphLoad": 28,
-    "GraphRGB": 14,
+    "GraphLoad": 60,
+    "GraphRGB": 15,
     "HistoryGet": 36,
     "HistorySet": 211,
     "InputFlash": 1,
@@ -294,11 +342,12 @@
     "InputGetCursX": 22,
     "InputGetCursY": 15,
     "InputGetDown": 7,
-    "InputGetEvent": 87,
-    "InputGetRepeat": 7,
-    "InputGetState": 7,
+    "InputGetEvent": 423,
+    "InputGetRepeat": 268,
+    "InputGetState": 272,
     "InputGetUp": 7,
-    "InputGetWheel": 8,
+    "InputGetWheel": 10,
+    "InputSetClick": 14,
     "IntToText": 52,
     "MenuMessSkip": 1,
     "MotionAlpha": 17,
@@ -320,16 +369,16 @@
     "MotionMoveZStop": 1,
     "MotionMoveZTest": 51,
     "MotionPause": 29,
-    "PartsAssign": 9,
-    "PartsLoad": 12,
+    "PartsAssign": 10,
+    "PartsLoad": 14,
     "PartsMotion": 19,
     "PartsMotionPause": 6,
     "PartsMotionStop": 4,
     "PartsMotionTest": 57,
     "PartsRGB": 7,
-    "PartsSelect": 29,
+    "PartsSelect": 30,
     "PrimExitGroup": 20,
-    "PrimGroupIn": 47,
+    "PrimGroupIn": 48,
     "PrimGroupMove": 5,
     "PrimGroupOut": 9,
     "PrimHit": 81,
@@ -341,7 +390,7 @@
     "PrimSetRS": 6,
     "PrimSetRS2": 9,
     "PrimSetSnow": 7,
-    "PrimSetSprt": 43,
+    "PrimSetSprt": 44,
     "PrimSetText": 13,
     "PrimSetTile": 16,
     "PrimSetUV": 15,
@@ -354,6 +403,7 @@
     "SnowStart": 29,
     "SnowStop": 5,
     "SysAtSkipName": 1,
+    "SysProjFolder": 8,
     "TextBuff": 12,
     "TextClear": 6,
     "TextColor": 11,
@@ -376,7 +426,7 @@
     "TextSuspendChr": 9,
     "TextTest": 2,
     "ThreadExit": 6,
-    "ThreadNext": 162,
+    "ThreadNext": 423,
     "ThreadRaise": 5,
     "ThreadSleep": 5,
     "ThreadStart": 17,

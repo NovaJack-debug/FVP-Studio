@@ -24,8 +24,11 @@
       {"offset":1112,"type":"u8","name":"controlMask","note":"ControlMask 以 nil 写入 1","evidence_rva":226384},
       {"offset":1116,"type":"Engine","name":"engine","note":"内嵌对象，区分两种基址","evidence_rva":279500},
       {"offset":6974356,"type":"u8","name":"exitRequested","note":"ThreadExit 目标为 0 时设置","evidence_rva":228144},
+      {"offset":6974360,"type":"Resources","name":"resources","note":"图像与其他资源共享的读取对象","evidence_rva":166899},
+      {"offset":6979168,"type":"char*","name":"resourceRoot","note":"本地资源根目录","evidence_rva":270226},
       {"offset":6979176,"type":"char*","name":"title","note":"HCB 标题副本","evidence_rva":233628},
-      {"offset":6979180,"type":"i32","name":"tickDelta","note":"等待计数扣减量，时间单位未定","evidence_rva":283731}
+      {"offset":6979180,"type":"i32","name":"tickDelta","note":"等待计数扣减量，时间单位未定","evidence_rva":283731},
+      {"offset":6979192,"type":"char*","name":"projectFolder","note":"SysProjFolder 设置的备用资源目录名称","evidence_rva":247841}
     ]
   },
   {
@@ -323,6 +326,7 @@
   {
     "name": "Input", "size": null, "description": "管理器内的输入字段，末端相邻的 controlMask 单列。",
     "fields": [
+      {"offset":0,"type":"i8[256]","name":"keyMap","note":"虚拟键到内部位编号，未映射值为 -1","evidence_rva":271526},
       {"offset":256,"type":"InputEvent[64]","name":"events","note":"循环事件队列","evidence_rva":267860},
       {"offset":768,"type":"ptr32","name":"mutex","note":"重置时等待并释放","evidence_rva":271363},
       {"offset":772,"type":"u8","name":"tail","note":"下次写入的序号","evidence_rva":267848},
@@ -578,6 +582,44 @@
       {"offset":20540,"type":"i32","name":"nearAlpha","note":"近端透明度","evidence_rva":204356},
       {"offset":20544,"type":"i32","name":"farAlpha","note":"远端透明度","evidence_rva":204366},
       {"offset":20548,"type":"i32","name":"midAlpha","note":"中间透明度","evidence_rva":204372}
+    ]
+  },
+  {
+    "name": "FileBuffer", "size": 8, "description": "保留原始数据或解压输出。",
+    "fields": [
+      {"offset":0,"type":"u8*","name":"data","note":"缓冲区地址","evidence_rva":213173},
+      {"offset":4,"type":"i32","name":"length","note":"有效字节数","evidence_rva":213128}
+    ]
+  },
+  {
+    "name": "BinEntry", "size": 12, "description": "BIN 文件中的单个条目。",
+    "fields": [
+      {"offset":0,"type":"u32","name":"nameOffset","note":"名称相对名称区起点的偏移","evidence_rva":270849},
+      {"offset":4,"type":"u32","name":"offset","note":"绝对文件偏移","evidence_rva":271002},
+      {"offset":8,"type":"u32","name":"length","note":"归档内字节数","evidence_rva":271011}
+    ]
+  },
+  {
+    "name": "BinIndex", "size": 280, "description": "已打开 BIN 的内存索引。",
+    "fields": [
+      {"offset":0,"type":"i32","name":"alternate","note":"使用备用目录标志","evidence_rva":270648},
+      {"offset":4,"type":"i32","name":"count","note":"索引条目数","evidence_rva":270667},
+      {"offset":8,"type":"u32","name":"nameBytes","note":"名称区字节数","evidence_rva":270680},
+      {"offset":12,"type":"BinEntry*","name":"entries","note":"索引条目数组","evidence_rva":270716},
+      {"offset":16,"type":"u8[260]","name":"filename","note":"组名及 .bin 后缀","evidence_rva":270523},
+      {"offset":276,"type":"char*","name":"names","note":"名称区指针","evidence_rva":270731}
+    ]
+  },
+  {
+    "name": "Resources", "size": null, "description": "资源查找及加载，后续字段未确认。",
+    "fields": [
+      {"offset":0,"type":"FileBuffer","name":"buffer","note":"解压后数据或原始数据","evidence_rva":271095},
+      {"offset":8,"type":"BinIndex[16]","name":"indices","note":"最多 16 组","evidence_rva":270369},
+      {"offset":4488,"type":"i32","name":"count","note":"已缓存索引数","evidence_rva":270786},
+      {"offset":4492,"type":"u8","name":"drive","note":"备用资源盘符，0 表示没有","evidence_rva":270590},
+      {"offset":4493,"type":"u8[260]","name":"path","note":"当前实际打开的文件名","evidence_rva":270234},
+      {"offset":4756,"type":"u32","name":"offset","note":"当前区间起始位置","evidence_rva":271005},
+      {"offset":4760,"type":"u32","name":"length","note":"区间长度，散文件为 0","evidence_rva":271014}
     ]
   }
 ]

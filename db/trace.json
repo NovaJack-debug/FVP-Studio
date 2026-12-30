@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "offset_unit": "HCB file byte",
   "slot": [
     "tag",
@@ -289,6 +289,32 @@
       "xF32Bits",
       "yF32Bits",
       "drawOrderIndex"
+    ],
+    "Debmess": [
+      "count",
+      "format",
+      "labelBytes",
+      "labelWeighted",
+      "detailBytes",
+      "detailWeighted"
+    ],
+    "SysProjFolder": [
+      "bytes",
+      "weighted"
+    ],
+    "ExitDialog": [
+      "questions",
+      "closePosts",
+      "raw",
+      "state",
+      "down",
+      "up",
+      "repeat",
+      "tail",
+      "head"
+    ],
+    "InputSetClick": [
+      "clickOption"
     ]
   },
   "remarks": "Only valid selected indices produce a record. Empty effects do not assert absence of other side effects. The frame marker 7 belongs to this trace format.",
@@ -324,5 +350,12 @@
       "sleeping": 4,
       "transition": 16
     }
-  }
+  },
+  "resource": [
+    "source_0_loose_1_bin_2_alternate",
+    "offset",
+    "stored_bytes",
+    "decoded_bytes",
+    "cached_indices"
+  ]
 }

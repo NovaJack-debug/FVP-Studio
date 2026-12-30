@@ -3,8 +3,8 @@ import argparse
 from pathlib import Path
 from itertools import zip_longest
 
-from fixtures import header, require, read_json, FRAMES, CARDS, SCHEDULES
-from support import (DEFAULT_MODEL, SCREENS, LIMITS, cases, digest, reference_stats, run, screen_args,
+from fixtures import header, require, read_json
+from support import (DEFAULT_MODEL, SCREENS, LIMITS, cases, digest, options, reference_stats, run, screen_args,
                      summary, trace)
 from glyphs import glyph_cases, observe, predictions
 from layout import BASE, DB, json_text, select_games
@@ -43,8 +43,7 @@ def main():
     require([row[0] for row in modes] == list(range(256)), "mode coverage")
     screens = [run(model, ["display", n, *screen_args(available)])[0] for n, available in SCREENS]
     programs = list(cases())
-    traces = {name: trace(model, data, available, frames=FRAMES.get(name), cards=CARDS.get(name),
-                          schedule=name in SCHEDULES)
+    traces = {name: trace(model, data, available, **options(name))
               for name, data, available in programs}
     report = summary(traces)
     glyphs = glyph_cases()
@@ -57,8 +56,7 @@ def main():
             actual = observe(machine, case)
             require(actual == expected, f"{profile['id']} glyph {i} differs")
         for name, fixture, available in programs:
-            expected = native_trace(image, fixture, available, frames=FRAMES.get(name),
-                                    cards=CARDS.get(name), schedule=name in SCHEDULES)
+            expected = native_trace(image, fixture, available, **options(name))
             for i, (x86, cpp) in enumerate(zip_longest(expected, traces[name])):
                 if x86 != cpp:
                     keys = sorted(k for k in set(x86 or {}) | set(cpp or {})

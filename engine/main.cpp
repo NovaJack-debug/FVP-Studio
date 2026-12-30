@@ -121,7 +121,7 @@ static Size parseResolution(const std::string& input) {
 static Sample readSample(std::istream& in);
 
 static void scene(const Program& code, Size monitor, const std::vector<std::string>& args,
-                  Images images, Images sheets, bool sequence) {
+                  Images images, Images sheets, Resources resources, bool sequence) {
     render::Request req;
     req.canvas = originalMode(code.mode);
     req.monitor = monitor;
@@ -149,6 +149,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     }
     auto vm = std::make_unique<Vm>(code);
     vm->host.input.client = req.canvas;
+    vm->host.resources = std::move(resources);
     vm->host.images = std::move(images);
     vm->host.parts.sheets = std::move(sheets);
     auto& d = vm->host.display;
@@ -279,6 +280,19 @@ static void effect(const Vm& vm) {
                 d.rectangle ? d.width : s.width, d.rectangle ? d.height : s.height);
     } else if (name == "ExitMode") {
         numbers(host.exitPrompt, host.exitOverlay);
+    } else if (name == "ExitDialog") {
+        const auto& s = host.platform;
+        const auto& b = host.input;
+        numbers(s.questions, s.closePosts, b.raw, b.state, b.down, b.up, b.repeat, b.tail, b.head);
+    } else if (name == "Debmess") {
+        const auto& s = host.platform;
+        numbers(s.messages, s.format, s.label.size(), weightedBytes(s.label),
+                s.detail.size(), weightedBytes(s.detail));
+    } else if (name == "SysProjFolder") {
+        const auto& folder = host.platform.projectFolder;
+        numbers(folder.size(), weightedBytes(folder));
+    } else if (name == "InputSetClick") {
+        numbers(host.input.clickOption);
     } else if (name.substr(0, 6) == "Motion" && id >= 0 && id < 4096) {
         const auto& p = host.display.primitives[unsigned(id)];
         const auto& m = host.motion;
@@ -369,6 +383,11 @@ static void trace(const Vm& vm, Address at, unsigned frame = 0) {
         std::cout << ",\"native\":\"" << vm.lastNative->name << "\",\"index\":"
                   << vm.lastIndex << ",\"effect\":";
         effect(vm);
+        const auto& file = vm.host.resources.last;
+        if (file[3]) {
+            std::cout << ",\"resource\":";
+            numbers(file[0], file[1], file[2], file[3], file[4]);
+        }
     }
     std::cout << "}\n";
 }
@@ -388,9 +407,21 @@ static Sample readSample(std::istream& in) {
     s.focused = focused != 0;
     for (int i = 0; i < count; ++i) {
         Event item;
-        check(bool(row >> item.kind >> item.x >> item.y) && item.kind >= 0 && item.kind <= 255
-              && item.x >= -32768 && item.x <= 32767 && item.y >= -32768 && item.y <= 32767,
-              "invalid frame event");
+        std::string kind;
+        check(bool(row >> kind >> item.x >> item.y), "invalid frame event");
+        if (kind == "KeyDown" || kind == "KeyUp") {
+            item.source = kind == "KeyDown" ? Event::KeyDown : Event::KeyUp;
+            check(item.x >= 0 && item.x < 256 && !(unsigned(item.y) & ~0x4000ffffu),
+                  "invalid key sample");
+        } else {
+            if (kind == "LeftDown") item.source = Event::LeftDown;
+            else if (kind == "LeftUp") item.source = Event::LeftUp;
+            else if (kind == "RightDown") item.source = Event::RightDown;
+            else if (kind == "RightUp") item.source = Event::RightUp;
+            else item.kind = number(kind);
+            check(item.kind <= 255 && item.x >= -32768 && item.x <= 32767
+                  && item.y >= -32768 && item.y <= 32767, "invalid frame event");
+        }
         s.events.push_back(item);
     }
     check((row >> std::ws).eof(), "extra frame fields");
@@ -440,10 +471,21 @@ int main(int argc, char** argv) {
         const fs::path command = argc >= 2 ? fs::path(argv[1]) : fs::path{};
         Images images, sheets;
         std::size_t imageBytes = 0;
+        Resources resources;
         auto addImage = [&](int& i) {
+            const auto opt = fs::path(argv[i]).string();
+            if (opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") {
+                check(images.empty() && sheets.empty(), "cannot mix --nvsg with mounts");
+                check(i + 2 < argc, "expected mount alias and file");
+                resources.mount(opt, fs::path(argv[i+1]).string(), fs::path(argv[i+2]));
+                i += 2;
+                return true;
+            }
+            if (opt != "--nvsg") return false;
+            check(!resources.enabled(), "cannot mix --nvsg with mounts");
             check(i + 2 < argc, "expected --nvsg SLOT FILE");
             const int id = number(fs::path(argv[++i]).string());
-            auto data = load(fs::path(argv[++i]), (64 << 20) + 32);
+            auto data = unpackAsset(load(fs::path(argv[++i]), 80 << 20));
             imageBytes += data.size();
             check(imageBytes <= (128u << 20), "synthetic image budget exceeded");
             Image card(std::move(data));
@@ -451,15 +493,15 @@ int main(int argc, char** argv) {
             check(id <= (card.type == 2 ? 63 : 4095) && !bank.count(id),
                   "invalid or duplicate NVSG slot");
             bank.emplace(id, std::move(card));
+            return true;
         };
         if ((command == "scene" || command == "sequence") && argc >= 4) {
             std::vector<std::string> args;
             for (int i = 4; i < argc; ++i) {
-                if (fs::path(argv[i]) == "--nvsg") addImage(i);
-                else args.push_back(fs::path(argv[i]).string());
+                if (!addImage(i)) args.push_back(fs::path(argv[i]).string());
             }
             scene(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
-                  args, std::move(images), std::move(sheets), command == "sequence");
+                  args, std::move(images), std::move(sheets), std::move(resources), command == "sequence");
             return 0;
         }
         if (command == "render" && argc >= 4) {
@@ -500,14 +542,17 @@ int main(int argc, char** argv) {
                          && command != "schedule" && command != "display")
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
-                         " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE] | glyph <16 mask indices>"
+                         " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit]"
+                         " | glyph <16 mask indices>"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [slot=WxH ...] [--nvsg SLOT FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;
+        bool confirmExit = false;
         for (int i = 3; i < argc; ++i) {
-            if (command != "display" && fs::path(argv[i]) == "--nvsg") addImage(i);
+            if (command != "display" && addImage(i)) continue;
+            if (command != "display" && fs::path(argv[i]) == "--confirm-exit") confirmExit = true;
             else available.push_back(parseResolution(fs::path(argv[i]).string()));
         }
         if (command == "display") {
@@ -520,9 +565,11 @@ int main(int argc, char** argv) {
             return 0;
         }
         auto vm = std::make_unique<Vm>(program);
+        vm->host.resources = std::move(resources);
         vm->host.images = std::move(images);
         vm->host.parts.sheets = std::move(sheets);
         vm->host.display.presentation.select(originalMode(program.mode), available);
+        vm->host.platform.confirmExit = confirmExit;
         vm->host.input.client = vm->host.display.presentation.canvas;
         if (command == "schedule") {
             schedule(*vm, std::cin);
