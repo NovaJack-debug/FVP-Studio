@@ -335,6 +335,50 @@ class OfflineTests(unittest.TestCase):
             expected = "TextBuff exceeds" if max(w, h) > 1024 else None
             trace(MODEL, script.emit("ret").finish(), expected_error=expected)
 
+    def test_external_characters(self):
+        variants = [r["effect"] for r in self.rows("gaiji", "GaijiLoad")]
+        self.assertEqual([len(v) for v in variants], [0,0,0,1,2,2,3,3,4,4,5,5])
+        self.assertEqual(variants[3][0][3:8], [12,16,9,1,-2])
+        self.assertEqual(variants[7][0][3:8], [12,4,7,0,0])
+        self.assertEqual(variants[-1][0][3:8], [12,32,32,-3,4])
+        self.assertEqual([v[:2] for v in variants[-1]], [[0,3],[0,3],[1,3],[2,2],[3,12]])
+        rows = self.rows("gaiji_print", "TextPrint")
+        self.assertEqual([r["text"]["slots"][0][14] for r in rows],
+                         [1744830464,1291845632,1543503872,2214592512,1577058304,1509949440])
+        script = Fixture().label("main").emit("init",0,0).call("GaijiLoad", "A", 12, "g/a")
+        trace(MODEL, script.emit("ret").finish(), mounts=[("--loose","g/a",card(4,3))],
+              expected_error="requires NVSG type 4")
+
+    def test_text_repaint_and_wrapping(self):
+        y = lambda name: [r["text"]["slots"][0][2] for r in self.rows(name, "TextPrint")]
+        self.assertEqual(y("textflow"), [16,48,96,160])
+        self.assertEqual(y("ruby_lines"), [58,36,90])
+        self.assertEqual(y("text_clips"), [36,18,58,0,0,18])
+        redraw = self.rows("repaint", "TextRepaint")
+        self.assertEqual(redraw[0]["effect"], [])
+        self.assertEqual([s[0] for s in redraw[-1]["effect"]], [0,13,31])
+        self.assertEqual(redraw[-1]["effect"][1][5], 1)
+        rows = self.rows("layout_lines", "TextRepaint")
+        self.assertEqual([r["text"]["slots"][0][2] for r in rows], [54,68,14])
+        self.assertEqual(rows[0]["text"]["uploads"][-1], [1,0,0,58,124])
+        self.assertEqual(rows[0]["text"]["slots"][0][13:15], [3687049216,4112589891])
+        edges = self.rows("text_edges", "TextPrint")
+        self.assertEqual([r["text"]["slots"][0][14] for r in edges],
+                         [1212906043,1564520949,2797208839,140555121,1856900091])
+
+    def test_text_schedule(self):
+        wait = [r for r in self.traces["text_wait"] if "threads" in r]
+        self.assertEqual([r["text"]["uploads"][0][3] for r in wait[:4]], [4,2,1,5])
+        self.assertEqual([r["text"]["slots"][0][8:10] for r in wait[3:6]],
+                         [[1,100],[1,10],[2,10]])
+        self.assertTrue(all(not r["text"]["uploads"] for r in wait[6:10]))
+        self.assertEqual([r["threads"][0][1] for r in wait[:12]], [9]*11+[1])
+        self.assertFalse(wait[12]["threads"])
+        pulse = [r for r in self.traces["text_pulse"] if "threads" in r]
+        self.assertEqual([r["text"]["uploads"] for r in pulse[:4]],
+                         [[],[],[[0,0,0,7,16]],[[0,0,0,32,16]]])
+        self.assertEqual(pulse[6]["text"]["uploads"], [[0,0,0,40,16]])
+
     def test_bad_inputs_are_rejected(self):
         bad = bytearray(demo())
         bad[4] = 254

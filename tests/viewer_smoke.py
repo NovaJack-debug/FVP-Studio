@@ -36,6 +36,18 @@ frame.onload = () => {
     get("milestones").querySelector("summary").click();
     check(get("milestones").innerText.includes("待完成"), "expand scope");
     page("runtime");
+    check(get("printNote").innerText.includes("100 个时间单位"), "text timed wait");
+    get("printNext").click();
+    check(get("printNote").innerText.includes("10 个时间单位"), "text countdown");
+    get("printNext").click();
+    check(get("printData").innerText.includes("等待点击"), "text click wait");
+    get("printNumber").value = "12";
+    get("printNumber").oninput();
+    check(get("printNote").innerText.includes("下一帧恢复"), "text resumed");
+    get("printNext").click();
+    check(get("printData").innerText.includes("已结束"), "text cleared");
+    get("printPrev").click();
+    check(get("printPlot").querySelectorAll("rect").length === 11, "text region count");
     check(get("stagePlot").querySelectorAll("rect").length === 4, "scene geometry");
     get("stagePrev").click();
     check(get("stageData").innerText.includes("1309, 765"), "cursor projection");

@@ -385,7 +385,7 @@ def textflow():
     f.label("main").emit("init", 0, 0)
     f.call("TextFontCount").emit("result").emit("setglobal", 1)
     f.call("TextFontGet").emit("result").emit("setglobal", 2)
-    f.call("TextBuff", 0, 1024, 1024)
+    f.call("TextBuff", 0, 320, 180)
     f.push("hello").emit("setglobal", 0)
     for name in ("TextPrint", "TextPrint", "TextTest"):
         if name == "TextPrint":
@@ -1187,7 +1187,127 @@ def index_cache():
     return f.emit("ret").finish()
 
 
+def glyph_card(w, h, offset):
+    header = struct.pack("<4sHHhhhh16x", b"NVSG", 1, 4, w, h, *offset)
+    return header + bytes((x+2*y) % 3 != 0 for y in range(h) for x in range(w))
+
+
+MOUNTS["gaiji"] = [("--bin", "art", archive({
+    "a": compressed(glyph_card(16, 9, (1, -2))), "b": glyph_card(4, 7, (0, 0)),
+    "c": compressed(glyph_card(32, 32, (-3, 4)))}))]
+
+
+def gaiji():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for key, size, path in ((None,16,"art/a"), ("tag",11,"art/a"), ("tag",12,False),
+                            ("tag",12,"art/a"), ("tag",64,"art/c"), ("tag",65,"art/a"),
+                            ("Tag",12,"art/b"), ("tag",12,"art/b"), ("PAIR",24,"art/c"),
+                            ("tag",64,"art/a"), ("bound-string",30,"art/b")):
+        f.call("GaijiLoad", key, size, path)
+    f.push("t").push("ag").emit("add").push(12)
+    f.push("art/").push("c").emit("add").emit("sys", "GaijiLoad")
+    return f.emit("ret").finish().replace(b"PAIR", b"\x81\x40\xe1\x45")
+
+
+def repaint():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("TextRepaint").call("TextPos", 25, 99, -10)
+    for slot in (31, 0, 13):
+        f.call("TextBuff", slot, 124, 96).call("TextFormat", slot, 2, 3, 4, slot, 6, 7)
+        f.call("TextPos", slot, 34, 42).call("TextRepaint")
+    f.call("TextPause", 13, 1).call("TextRepaint").call("TextPause", 13, None)
+    f.call("TextClear", 31).call("TextRepaint").call("TextPos", 25, None, None)
+    return f.emit("ret").finish()
+
+
+def layout_lines():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("ColorSet", 7, 13, 39, 71, 199).call("TextBuff", 1, 58, 124)
+    f.call("TextColor", 1, 7, 0, 0).call("TextSize", 1, 16, 8)
+    f.call("TextFormat", 1, 1, 2, 5, 3, 1, 2).call("TextSuspendChr", 1, "!")
+    f.call("TextPrint", 1, "ABCDEF!~end").call("TextRepaint")
+    f.call("TextSize", 1, 12, 8).call("TextColor", 1, 1, 0, 0)
+    f.call("TextPrint", 1, "again").call("TextRepaint").call("TextClear", 1)
+    f.call("TextPrint", 1, "PAIR").call("TextRepaint")
+    return f.emit("ret").finish().replace(b"PAIR", b"\x81\x40\xe1\x45")
+
+
+def ruby_lines():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("TextBuff", 1, 58, 128).call("TextSize", 1, 16, 10)
+    f.call("TextFormat", 1, 1, 2, 4, 3, 1, 2)
+    for mode in (2,1,0):
+        f.call("TextClear", 1).call("TextFunction", 1, 0, mode, 0)
+        f.call("TextPrint", 1, "a[bc|DEF]G[too long|hi]i")
+        f.call("TextRepaint")
+    return f.emit("ret").finish()
+
+
+MOUNTS["gaiji_print"] = MOUNTS["gaiji"]
+
+
+def gaiji_print():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GaijiLoad", "star", 12, "art/a").call("GaijiLoad", "star", 24, "art/c")
+    f.call("GaijiLoad", "star", 18, "art/b")
+    f.call("TextBuff", 3, 80, 76).call("TextFunction", 3, 1, 0, 0)
+    for size in (12, 16, 18, 20, 24, 32):
+        f.call("TextClear", 3).call("TextSize", 3, size, None).call("TextPrint", 3, "A<star>Z")
+    return f.emit("ret").finish()
+
+
+SCHEDULES["text_wait"] = FRAMES["text_wait"] = [
+    sample(t, key) for t, key in ((2,0), (1,0), (0,0), (15,0), (90,0), (40,0), (7,0), (7,0),
+                                 (1,0), (4,1), (6,16), (3,0), (1,0), (5,0), (10,0), (10,0))]
+SCHEDULES["text_pulse"] = FRAMES["text_pulse"] = [
+    sample(t, key) for t, key in ((16,0), (20,0), (20,0), (3,0), (10,0), (2,0), (1,2), (2,0), (1,0))]
+
+
+def text_wait():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("TextBuff", 7, 110, 92).call("TextSize", 7, 12, 8)
+    f.call("TextFunction", 7, 0, 0, 2).call("TextSpeed", 7, 500).call("TextSkip", 7, 1)
+    f.call("TextPrint", 7, "AB{1}C{}EF~G").call("TextRepaint").call("TextClear", 7)
+    return f.emit("ret").finish()
+
+
+def text_pulse():
+    f = Fixture(counts=(4,1)).label("main").emit("init", 0, 0)
+    f.push(4).emit("setglobal", 4)
+    f.call("TextBuff", 0, 110, 80).call("TextSpeed", 0, -1).call("TextPause", 0, 1)
+    f.spawn(2, "other").call("TextPrint", 0, "abcd").call("TextClear", 0)
+    f.call("TextPrint", 0, "quick").emit("ret")
+    f.label("other").emit("init", 0, 0).call("ThreadNext").call("ThreadNext")
+    f.call("TextPause", 0, 0).call("ThreadNext").call("ControlPulse").emit("ret")
+    return f.finish()
+
+
+def text_edges():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("ColorSet", 1, 238, 244, 252, 255).call("ColorSet", 2, 40, 130, 203, 215)
+    f.call("ColorSet", 3, 72, 59, 91, 98).call("TextBuff", 2, 154, 112)
+    f.call("TextColor", 2, 1, 2, 3).call("TextFunction", 2, 0, 2, 0)
+    for size, edge, shadow in ((16,1,2), (22,4,5), (30,0,5), (24,7,0), (36,12,12)):
+        f.call("TextClear", 2).call("TextPos", 2, -3, 0)
+        f.call("TextSize", 2, size, 13).call("TextOutSize", 2, edge, min(4,edge))
+        f.call("TextShadowDist", 2, shadow).call("TextPrint", 2, "[ab|C] D")
+    return f.emit("ret").finish()
+
+
+def text_clips():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("TextBuff", 1, 53, 52).call("TextSize", 1, 17, 9)
+    f.call("TextFormat", 1, -2, 1, 4, 5, 2, -1).call("TextSuspendChr", 1, "!?")
+    for mode, value in ((0,"ABCDE!?~Z"), (1,"[abc|d]abc![x|ab]"), (2,"[t|word]?!~~~"),
+                        (2,"abc[no bar"), (1,"[left|bad"), (0, "")):
+        f.call("TextClear", 1).call("TextFunction", 1, 0, mode, 0).call("TextPrint", 1, value)
+    return f.emit("ret").finish()
+
+
 CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
+         text_edges, text_clips,
+         layout_lines, ruby_lines, gaiji_print, text_wait, text_pulse,
+         gaiji, repaint,
          switch_folder, index_cache,
          resources, alternate, resource_layer,
          input_messages, key_map,
@@ -1220,12 +1340,16 @@ if __name__ == "__main__":
     (output.parent / "art.bin").write_bytes(asset_pack())
     (output.parent / "moving.hcb").write_bytes(moving_card())
     for name, make in (("input", input_frames), ("schedule", thread_order), ("hit", hit_sprite),
-                       ("parts", parts_motion), ("snow", snow_motion), ("stage", stage)):
+                       ("parts", parts_motion), ("snow", snow_motion), ("stage", stage),
+                       ("text", text_wait), ("text-pulse", text_pulse)):
         (output.parent / (name + ".hcb")).write_bytes(make())
         (output.parent / (name + ".frames")).write_text(frame_text(FRAMES[make.__name__]), encoding="ascii")
         for slot, raw in CARDS.get(make.__name__, {}).items():
             (output.parent / f"{name}-{slot}.nvsg").write_bytes(raw)
     (output.parent / "flakes.hcb").write_bytes(snow_layer())
+    (output.parent / "ruby.hcb").write_bytes(ruby_lines())
+    (output.parent / "gaiji.hcb").write_bytes(gaiji_print())
+    (output.parent / "glyphs.bin").write_bytes(MOUNTS["gaiji"][0][2])
     (output.parent / "projected.hcb").write_bytes(projected_card())
     (output.parent / "mix.hcb").write_bytes(layer_mix())
     (output.parent / "overlay.hcb").write_bytes(layer_overlay())

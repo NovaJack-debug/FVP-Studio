@@ -81,7 +81,7 @@ class Controls:
         r = self.r
         r.pack(MANAGER + 0x6A7E6C, "<I", ticks)
         r.regs([(ESP, STACK), (ESI, ENGINE), (EBX, 0)])
-        r.run(0x43F6B9, 0x43F781 if self.motion else 0x43F6EF, 4000000)
+        r.run(0x43F699 if hasattr(r, "text") else 0x43F6B9, 0x43F781 if self.motion else 0x43F6EF, 4000000)
         self.delta = r.cpu.reg_read(EDI)
         require(r.cpu.reg_read(ESP) == STACK, "time update stack")
         if r.word(ENGINE + 0x101010):

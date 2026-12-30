@@ -262,6 +262,10 @@
       "note": "对有限范围内的浮点数向零截断，非浮点参数返回整数 0。",
       "source": "engine/vm.hpp"
     },
+    "GaijiLoad": {
+      "note": "按标识和 12 至 64 的字号加载类型 4 的 NVSG 掩模，同组同字号替换。",
+      "source": "engine/gaiji.hpp"
+    },
     "GraphLoad": {
       "note": "显式挂载时先试散文件，再按组查本地或备用 BIN，解开 hzc1 后上传类型 0、1 图像。也可按槽绑定，均未指定时只标记状态。",
       "source": "engine/resources.hpp"
@@ -547,12 +551,12 @@
       "source": "engine/vm.hpp"
     },
     "TextBuff": {
-      "note": "缺省每边 8。宽或高超过 1024 走错误分支。模型不分配显存。",
+      "note": "每边缺省为 8，上限为 1024。创建图像描述和 CPU 文字缓冲，恢复初始格式。",
       "source": "engine/display.hpp"
     },
     "TextClear": {
-      "note": "清除后的坐标和图层更新标记。未清空真实像素。",
-      "source": "engine/display.hpp"
+      "note": "清除文字流、格式快照、区域队列和像素，复位坐标并将关联图层标成待更新。",
+      "source": "engine/typeset.hpp"
     },
     "TextColor": {
       "note": "从颜色表复制三个颜色值。",
@@ -579,12 +583,12 @@
       "source": "engine/history.hpp"
     },
     "TextFormat": {
-      "note": "设置间距与排版字段，第四个布局参数可推进横坐标。",
-      "source": "engine/display.hpp"
+      "note": "设置正文间距、行末预留、左边距及注音间距。",
+      "source": "engine/typeset.hpp"
     },
     "TextFunction": {
-      "note": "写入三个选项，取值上限依次为 1、2、2。",
-      "source": "engine/display.hpp"
+      "note": "三个参数依次控制外字、注音和停顿。注音及停顿的模式 1 只解析标记，模式 2 执行。",
+      "source": "engine/typeset.hpp"
     },
     "TextOutSize": {
       "note": "正文描边 0 到 12，注音描边 0 到 8。",
@@ -599,8 +603,12 @@
       "source": "engine/display.hpp"
     },
     "TextPrint": {
-      "note": "取得字节串并检查长度，模拟首次读取标志。排版和像素绘制未实现。",
-      "source": "engine/vm.hpp"
+      "note": "按字节解读字符串，保存当前格式，解析注音、等待与外字，排版、生成显示队列并按需挂起线程。",
+      "source": "engine/typeset.hpp"
+    },
+    "TextRepaint": {
+      "note": "按槽号从小到大重排活动槽，保留格式与暂停位，整幅回传。",
+      "source": "engine/typeset.hpp"
     },
     "TextShadowDist": {
       "note": "距离限制在 0 到 12。非整数归零。",
@@ -611,16 +619,16 @@
       "source": "engine/display.hpp"
     },
     "TextSkip": {
-      "note": "接受 0 到 3。",
-      "source": "engine/display.hpp"
+      "note": "低位允许左键或回车跳过，次低位允许右键或 Esc 跳过。",
+      "source": "engine/typeset.hpp"
     },
     "TextSpace": {
       "note": "两个方向的间距范围均为 −32 到 32。",
       "source": "engine/display.hpp"
     },
     "TextSpeed": {
-      "note": "接受 −1 到 300000。",
-      "source": "engine/display.hpp"
+      "note": "0 表示立刻显示。−1 读取首个易失整数并乘 700，正值影响每帧推进的像素列数。",
+      "source": "engine/typeset.hpp"
     },
     "TextSuspendChr": {
       "note": "将文字槽的一段字符串拆成单字节或双字节字符，双字节按高字节在前保存。",

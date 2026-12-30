@@ -18,7 +18,7 @@
 
 ## 可运行的原版引擎模型
 
-从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、部分文字逻辑和字形合成。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
+从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待和字形合成。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
 
 | 想做什么 | 入口 |
 | --- | --- |
@@ -28,9 +28,9 @@
 | 看脚本如何从调用进入原版处理函数 | [单步解释器](engine/vm.hpp) · [原创示例](tests/demo.fvas) · [执行轨迹格式](db/trace.json) |
 | 查一个地址、结构字段或调用编号 | [查询工具](tools/read.py) · [函数](db/functions.json) · [指令](db/opcodes.json) · [系统调用](db/syscalls.json) |
 | 接着写 C++ 或分析工具 | [32 位布局](engine/layout.hpp) · [结构库](db/structures.json) · [全局量](db/globals.json) · [行为说明](db/semantics.json) |
-| 复查原版显示和文字处理 | [图层和文字](engine/display.hpp) · [字形计算](engine/glyph.hpp) · [字形对照测试](tests/glyphs.py) |
+| 复查原版显示和文字处理 | [文字流程](text.md) · [排版与等待](engine/typeset.hpp) · [外字](engine/gaiji.hpp) · [图层和文字](engine/display.hpp) · [字形计算](engine/glyph.hpp) · [字形对照测试](tests/glyphs.py) |
 | 追踪输入、动画、局部纹理与雪花 | [输入与计时](engine/controls.hpp) · [运动](engine/motion.hpp) · [图像](engine/graph.hpp) · [局部帧](engine/parts.hpp) · [雪花](engine/snow.hpp) |
-| 交互查看还原进度、九帧轨迹和掩模实验 | 按[构建步骤](verification.md)生成并打开 `build/FVP-Engine-Research.html` |
+| 交互查看还原进度、九帧轨迹、逐列文字显示和掩模实验 | 按[构建步骤](verification.md)生成并打开 `build/FVP-Engine-Research.html` |
 
 七个[固定构建](db/profiles.json)的 EXE 共用一套已定位入口。静态扫描覆盖 6,018,404 条脚本指令。使用原创输入对照原版 x86 指令，40 种指令均有测试。具体步数和调用名覆盖见[动态对照](progress.md)，另有 175 组字形和 162,603 条规范化渲染记录。实验记录还包括 16 组双架构显卡重放和 129 次独立副本运行。
 

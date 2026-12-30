@@ -56,6 +56,17 @@ function runtimePage(){
         <div id="stageData"></div><p id="stageNote" class="hint space"></p></div>
       </div>
     </div>
+    <div class="card"><div class="line"><h2>文字按像素列显示</h2>${pill("api/TextPrint","TextPrint")}</div>
+      <p class="note">原创脚本 ${tag("AB{1}C{}EF~G")} 把 7 号文字槽分成四个更新区域。浅色是已排版区域，青色是先前上传的部分，橙色是这一帧上传的部分。框线仅表示范围。</p>
+      <div class="runtime-grid"><div class="chart">
+        <svg id="printPlot" viewBox="0 0 360 166" role="img" aria-label="按帧查看文字纹理的上传区域"></svg>
+        <div class="tiles"><button class="btn" id="printPrev" aria-label="上一文字帧">←</button>
+        <input type="range" aria-label="文字帧号" id="printNumber" min="1" max="${db.printing.frames.length}" value="4">
+        <button class="btn" id="printNext" aria-label="下一文字帧">→</button></div></div>
+        <div><div class="line"><h3 id="printTitle"></h3><output id="printClock"></output></div>
+        <div id="printData"></div><p id="printNote" class="hint space"></p></div>
+      </div>
+    </div>
     <div class="card"><div class="line"><h2>同一段位移的五种曲线</h2>${pill("api/MotionMove","MotionMove")}</div>
       <p class="note">起点为 (−15, 117)，终点为 (502, −1390)，持续 11 个时间单位。第 12 个单位用来检查停止后的位置。</p>
       <div class="runtime-grid"><div class="chart">
@@ -74,6 +85,30 @@ function runtimePage(){
       <p class="note">0 号启动 3 号，3 号再启动 1 和 31 号。轮询从小到大，当帧会先执行新建的 31 号，1 号要等下一帧。</p>
       <div id="sweepControls" class="tiles">${sweeps}</div><div id="sweepData"></div>
     </div></div>`;
+  const printNumber = $("printNumber");
+  function printing(){
+    const i = Number(printNumber.value), {frames,regions} = db.printing, f = frames[i-1];
+    $("printPrev").disabled = i === 1;
+    $("printNext").disabled = i === frames.length;
+    const mark = ([x,y,w,h],fill)=>`<rect x="${24+x*10}" y="${16+y*5}" width="${w*10}" height="${h*5}" fill="${fill}" stroke="#fff" stroke-width="1.5"/>`;
+    $("printPlot").innerHTML = regions.map(r=>mark(r,"#d8e6e4")).join("") +
+      (f.thread ? frames.slice(0,i).map(v=>v.uploads.map(r=>mark(r.slice(1),v===f?"#bb551c":"#146451")).join("")).join("") : "") +
+      regions.map(([x,y,w,h],k)=>`<text x="${24+(x+w/2)*10}" y="${21+(y+h/2)*5}" font-size="13"
+        text-anchor="middle" stroke="white" stroke-width="3" paint-order="stroke" fill="#183138">${["AB","C","EF","G"][k]}</text>`).join("");
+    $("printTitle").textContent = "第 "+i+" / "+frames.length+" 帧";
+    $("printClock").textContent = "时间增量 "+f.ticks;
+    const phase = !f.thread ? "已结束" : f.wait===1 ? "定时等待" : f.wait===2 ? "等待点击" : f.thread&8 ? "显示中" : "可继续执行";
+    $("printData").innerHTML = table(["字段","实测状态"],[["线程 0",phase],["剩余区域",f.regions],
+      ["本帧上传列数",f.uploads.reduce((n,r)=>n+r[3],0)],["本帧按键位",f.keys]]);
+    $("printNote").textContent = !f.thread ? "主线程已重绘并清空缓冲，浅色轮廓保留原来的区域位置。" :
+      f.wait===1 ? "定时等待还剩 "+f.remaining+" 个时间单位。" :
+      f.wait===2 ? "等待左键或回车。第 11 帧收到左键按下。" :
+      f.thread&8 ? "待更新区域保存在队列里，主线程让出执行权。" : "状态位 8 已解除，主线程下一帧恢复。";
+  }
+  printNumber.oninput = printing;
+  $("printPrev").onclick = ()=>{printNumber.stepDown();printing()};
+  $("printNext").onclick = ()=>{printNumber.stepUp();printing()};
+  printing();
   const slider = $("timeSample");
   const frame = $("stageNumber");
   function stage(){

@@ -201,7 +201,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         if (vm->active().yielded) break;
     }
     check(vm->active().yielded, "script did not yield");
-    vm->host.advance(req.ticks);
+    vm->advance(req.ticks);
     draw();
 }
 
@@ -311,6 +311,33 @@ static void effect(const Vm& vm) {
         const auto& b = host.backlog;
         const auto& entry = b.lines[b.cursor];
         numbers(b.count, b.cursor, entry.fields[0].size(), entry.fields[1].size(), entry.number);
+    } else if (name == "GaijiLoad") {
+        std::cout << '[';
+        bool first = true;
+        unsigned index = 0;
+        for (const auto& group : host.gaiji.groups) {
+            std::uint32_t key = 0, position = 0;
+            for (const auto c : group.spelling) key += ++position * c;
+            for (const auto& bitmap : group.variants) {
+                std::uint32_t sum = 0, pixel = 0;
+                for (const auto v : bitmap.pixels) sum += ++pixel * v;
+                if (!std::exchange(first, false)) std::cout << ',';
+                numbers(index, group.spelling.size(), key, bitmap.size, bitmap.width, bitmap.height,
+                        bitmap.x, bitmap.y, weightedBytes(bitmap.path), sum);
+            }
+            ++index;
+        }
+        std::cout << ']';
+    } else if (name == "TextRepaint") {
+        std::cout << '[';
+        bool first = true;
+        for (unsigned slot = 0; slot < host.display.text.size(); ++slot) {
+            const auto& t = host.display.text[slot];
+            if (!t.allocated) continue;
+            if (!std::exchange(first, false)) std::cout << ',';
+            numbers(slot, t.x, t.y, t.pending, t.fast, t.pause, t.waitMode);
+        }
+        std::cout << ']';
     } else if (name == "TextFontName" || name == "TextFontSet") {
         numbers(host.display.selectedFont);
     } else if (name == "TextSuspendChr" && id >= 0 && id <= 31) {
@@ -354,6 +381,40 @@ static void effect(const Vm& vm) {
     }
 }
 
+static void textSnapshot(const Vm& vm) {
+    const auto& layout = vm.host.typeset;
+    std::cout << ",\"text\":{\"slots\":[";
+    bool first = true;
+    for (unsigned slot = 0; slot < layout.buffers.size(); ++slot) {
+        const auto& t = vm.host.display.text[slot];
+        if (!t.allocated) continue;
+        const auto& b = layout.buffers[slot];
+        std::uint32_t sum = 0, weighted = 0, index = 0;
+        for (auto pixel : b.target.pixels) {
+            sum += pixel;
+            weighted += ++index * pixel;
+        }
+        if (!std::exchange(first, false)) std::cout << ',';
+        std::cout << '[' << slot << ',' << t.x << ',' << t.y << ',' << b.owner << ','
+                  << int(t.pending) << ',' << t.skip << ',' << int(t.fast) << ',' << t.pause
+                  << ',' << t.waitMode << ',' << b.remaining << ',' << b.words << ',' << b.runs.size()
+                  << ',' << b.cursor << ',' << sum << ',' << weighted << ",[";
+        bool start = true;
+        for (const auto& q : b.queue) {
+            if (!std::exchange(start, false)) std::cout << ',';
+            numbers(q.x, q.y, q.w, q.h, q.delay);
+        }
+        std::cout << "]]";
+    }
+    std::cout << "],\"uploads\":[";
+    first = true;
+    for (const auto& row : layout.uploads) {
+        if (!std::exchange(first, false)) std::cout << ',';
+        numbers(row[0], row[1], row[2], row[3], row[4]);
+    }
+    std::cout << "]}";
+}
+
 static void value(Value v) { numbers(unsigned(v.tag), v.bits); }
 
 static void trace(const Vm& vm, Address at, unsigned frame = 0) {
@@ -383,6 +444,8 @@ static void trace(const Vm& vm, Address at, unsigned frame = 0) {
         std::cout << ",\"native\":\"" << vm.lastNative->name << "\",\"index\":"
                   << vm.lastIndex << ",\"effect\":";
         effect(vm);
+        if (vm.lastNative->api == Api::TextPrint || vm.lastNative->api == Api::TextRepaint)
+            textSnapshot(vm);
         const auto& file = vm.host.resources.last;
         if (file[3]) {
             std::cout << ",\"resource\":";
@@ -449,6 +512,9 @@ static void schedule(Vm& vm, std::istream& in) {
         const auto& fade = vm.host.display.dissolve;
         std::cout << "],\"transition\":";
         numbers(fade.kind, fade.elapsed);
+        if (std::any_of(vm.code.imports.begin(), vm.code.imports.end(), [](const Native* n) {
+                return n->api == Api::GaijiLoad || n->api == Api::TextPrint || n->api == Api::TextRepaint;
+            })) textSnapshot(vm);
         std::cout << "}\n";
     }
     check(frame != 0, "empty schedule");
@@ -593,7 +659,7 @@ int main(int argc, char** argv) {
             }
             if (t.yielded && command == "frames") {
                 const auto s = readSample(std::cin);
-                vm->host.advance(s.ticks);
+                vm->advance(s.ticks);
                 vm->host.display.dissolve.advance(vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks);
                 vm->host.input.sample(s, vm->host.display.presentation.canvas);
                 check(t.ready(s.ticks, vm->host.display.dissolve.kind), "use schedule for a blocked thread");

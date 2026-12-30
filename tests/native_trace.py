@@ -8,6 +8,10 @@ DIALOGS = {"Debmess", "SysProjFolder", "ExitDialog", "InputSetClick"}
 
 
 def effect(r, name, i):
+    if name == "GaijiLoad":
+        return r.text.gaiji()
+    if name == "TextRepaint":
+        return r.text.repaint()
     if name in DIALOGS:
         return r.system.effect(name)
     if name.startswith("Prim") and 0 <= i <= 4095:
@@ -97,6 +101,8 @@ def end_step(r, thread, h, row):
         row["effect"] = effect(r, row["native"], row["index"])
         if r.mounted and r.mounted.last:
             row["resource"], r.mounted.last = r.mounted.last, None
+        if row["native"] in ("TextPrint", "TextRepaint"):
+            row["text"] = r.text.snapshot()
 
 
 def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False,
@@ -123,6 +129,9 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     parts = any(c["name"].startswith("Parts") for c in h.calls)
     moving = any(c["name"].startswith(("Motion", "V3DMotion", "Snow")) for c in h.calls)
     r.controls = Controls(r, parts or moving)
+    if any(c["name"] in ("GaijiLoad", "TextRepaint", "TextPrint") for c in h.calls):
+        from text_oracle import TextProbe
+        r.text = TextProbe(r)
     if parts:
         from graph_oracle import PARTS, TRACKS
         require(r.cards, "Parts fixtures require test cards")
@@ -142,7 +151,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     r.resume()
     for _ in range(limit):
         row = begin_step(r, THREAD, h, fixture)
-        heavy = row.get("native", "").startswith(("Graph", "Parts", "Snow"))
+        heavy = row.get("native", "").startswith(("Graph", "Parts", "Snow", "Gaiji", "Text"))
         r.step(8000000 if heavy else 50000)
         end_step(r, THREAD, h, row)
         yield row
@@ -181,11 +190,19 @@ def scheduled(r, h, fixture, frames, limit):
 
     for site in (STEP, AFTER):
         r.cpu.hook_add(UC_HOOK_CODE, observe, begin=site, end=site)
+    # The following text loop shares this PC with our end-of-sweep stop.
+    # Once Unicorn has translated the loop, enforce the boundary explicitly.
+    def sweep_end(cpu, pc, size, _):
+        if sweeping:
+            cpu.emu_stop()
+    r.cpu.hook_add(UC_HOOK_CODE, sweep_end, begin=0x43F699, end=0x43F699)
     for frame, sample in enumerate(frames, 1):
         r.controls.poll(sample)
         output = []
         r.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
+        sweeping = True
         r.run(0x43F63B, 0x43F699, 5000000)
+        sweeping = False
         require(pending is None and r.cpu.reg_read(ESP) == STACK, "scheduler state")
         yield from output
         r.controls.advance(sample[0])
@@ -195,6 +212,9 @@ def scheduled(r, h, fixture, frames, limit):
             state, wait = r.read(t + 0x808, "<Ii")
             if state:
                 threads.append([i, state, wait, *r.read(t + 0x81C, "<3I")])
-        yield dict(frame=frame, ticks=sample[0], exit=r.read(MANAGER + 0x6A6B94, "<B")[0],
-                   threads=threads, transition=[r.word(ENGINE + 0x101010),
-                                               r.read(ENGINE + 0x10101C, "<i")[0]])
+        summary = dict(frame=frame, ticks=sample[0], exit=r.read(MANAGER + 0x6A6B94, "<B")[0],
+                       threads=threads, transition=[r.word(ENGINE + 0x101010),
+                                                   r.read(ENGINE + 0x10101C, "<i")[0]])
+        if hasattr(r, "text"):
+            summary["text"] = r.text.snapshot()
+        yield summary

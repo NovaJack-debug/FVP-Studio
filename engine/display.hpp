@@ -73,6 +73,9 @@ struct TextState {
     int skip = 0, pause = 0, speed = 0, x = 0, y = 0;
     int width = 0, height = 0, lastPrintBytes = 0;
     bool allocated = false;
+    bool pending = false, fast = false;
+    int waitMode = 0;
+    unsigned redraws = 0;
     unsigned revision = 0;
     std::vector<std::uint16_t> suspendChars;
 };
@@ -355,7 +358,7 @@ struct Display {
             const int w = a[1].is(Tag::Int) && a[1].integer() >= 0 ? a[1].integer() : 8;
             const int h = a[2].is(Tag::Int) && a[2].integer() >= 0 ? a[2].integer() : 8;
             check(w <= 1024 && h <= 1024, "TextBuff exceeds original 1024 per-axis limit");
-            // Model the successful descriptor path. No texture or pixels are allocated.
+            // Configure the slot here. Typesetting handles the CPU-side pixels.
             t.width = w;
             t.height = h;
             t.allocated = true;

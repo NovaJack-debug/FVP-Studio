@@ -527,6 +527,26 @@ static_assert(offsetof(History, count) == 0x0);
 static_assert(offsetof(History, cursor) == 0x4);
 static_assert(offsetof(History, lines) == 0x8);
 
+struct Vector32 {
+    ptr32 owner; // +0x0
+    std::uint8_t gap_4[0x8];
+    ptr32 first; // +0xc
+    ptr32 last; // +0x10
+    ptr32 limit; // +0x14
+};
+static_assert(sizeof(Vector32) == 0x18);
+static_assert(offsetof(Vector32, owner) == 0x0);
+static_assert(offsetof(Vector32, first) == 0xc);
+static_assert(offsetof(Vector32, last) == 0x10);
+static_assert(offsetof(Vector32, limit) == 0x14);
+
+struct Gaiji {
+    std::uint8_t gap_0[0x4];
+    Vector32 groups; // +0x4
+};
+static_assert(sizeof(Gaiji) == 0x1c);
+static_assert(offsetof(Gaiji, groups) == 0x4);
+
 struct Table {
     std::int32_t capacity; // +0x0
     std::int32_t lastProbe; // +0x4
@@ -605,7 +625,7 @@ struct EnginePrefix {
     std::uint32_t palette[256]; // +0x6a44c0
     std::uint8_t flags[256]; // +0x6a48c0
     History history; // +0x6a49c0
-    std::uint8_t gap_6A49CC[0x1c];
+    Gaiji gaiji; // +0x6a49cc
     std::int32_t stringsUsed; // +0x6a49e8
     ptr32 strings[128]; // +0x6a49ec
     std::int16_t stringIds[128]; // +0x6a4bec
@@ -664,6 +684,7 @@ static_assert(offsetof(EnginePrefix, threads) == 0x68dfc0);
 static_assert(offsetof(EnginePrefix, palette) == 0x6a44c0);
 static_assert(offsetof(EnginePrefix, flags) == 0x6a48c0);
 static_assert(offsetof(EnginePrefix, history) == 0x6a49c0);
+static_assert(offsetof(EnginePrefix, gaiji) == 0x6a49cc);
 static_assert(offsetof(EnginePrefix, stringsUsed) == 0x6a49e8);
 static_assert(offsetof(EnginePrefix, strings) == 0x6a49ec);
 static_assert(offsetof(EnginePrefix, stringIds) == 0x6a4bec);
@@ -833,6 +854,30 @@ static_assert(sizeof(Cell) == 0xc);
 static_assert(offsetof(Cell, value) == 0x0);
 static_assert(offsetof(Cell, key) == 0x8);
 
+struct FontStyle {
+    std::uint8_t gap_0[0x4];
+    ptr32 handle; // +0x4
+    ptr32 face; // +0x8
+    std::uint32_t edgeColor; // +0xc
+    std::uint32_t color; // +0x10
+    std::uint32_t shadowColor; // +0x14
+    std::int32_t edge; // +0x18
+    std::int32_t size; // +0x1c
+    std::int32_t shadow; // +0x20
+    std::uint8_t dirty; // +0x24
+    std::uint8_t gap_25[0x3];
+};
+static_assert(sizeof(FontStyle) == 0x28);
+static_assert(offsetof(FontStyle, handle) == 0x4);
+static_assert(offsetof(FontStyle, face) == 0x8);
+static_assert(offsetof(FontStyle, edgeColor) == 0xc);
+static_assert(offsetof(FontStyle, color) == 0x10);
+static_assert(offsetof(FontStyle, shadowColor) == 0x14);
+static_assert(offsetof(FontStyle, edge) == 0x18);
+static_assert(offsetof(FontStyle, size) == 0x1c);
+static_assert(offsetof(FontStyle, shadow) == 0x20);
+static_assert(offsetof(FontStyle, dirty) == 0x24);
+
 struct PackedText {
     std::uint8_t gap_0[0x4];
     std::uint16_t small[8]; // +0x4
@@ -844,11 +889,28 @@ static_assert(offsetof(PackedText, small) == 0x4);
 static_assert(offsetof(PackedText, length) == 0x14);
 static_assert(offsetof(PackedText, capacity) == 0x18);
 
+struct TextRegion {
+    std::int16_t x; // +0x0
+    std::int16_t y; // +0x2
+    std::int16_t width; // +0x4
+    std::int16_t height; // +0x6
+    std::int32_t delay; // +0x8
+};
+static_assert(sizeof(TextRegion) == 0xc);
+static_assert(offsetof(TextRegion, x) == 0x0);
+static_assert(offsetof(TextRegion, y) == 0x2);
+static_assert(offsetof(TextRegion, width) == 0x4);
+static_assert(offsetof(TextRegion, height) == 0x6);
+static_assert(offsetof(TextRegion, delay) == 0x8);
+
 struct Text {
     std::uint8_t gap_0[0x4];
     Graph graph; // +0x4
     ptr32 pixelBuffer; // +0x520
-    std::uint8_t gap_524[0x6c];
+    FontStyle bodyFace; // +0x524
+    FontStyle rubyFace; // +0x54c
+    Vector32 stream; // +0x574
+    std::int32_t wordCount; // +0x58c
     std::int16_t font; // +0x590
     std::uint8_t size; // +0x592
     std::int8_t rubyFont; // +0x593
@@ -865,9 +927,14 @@ struct Text {
     std::int16_t field5b0; // +0x5b0
     std::uint8_t gap_5B2[0x2];
     std::int16_t field5b4; // +0x5b4
-    std::uint8_t gap_5B6[0x21];
+    std::uint8_t gap_5B6[0x2];
+    Vector32 formats; // +0x5b8
+    std::int32_t formatCount; // +0x5d0
+    std::uint8_t active; // +0x5d4
+    std::int8_t owner; // +0x5d5
+    std::uint8_t pending; // +0x5d6
     std::uint8_t skip; // +0x5d7
-    std::uint8_t gap_5D8[0x1];
+    std::uint8_t fast; // +0x5d8
     std::uint8_t allocated; // +0x5d9
     std::uint8_t pause; // +0x5da
     std::uint8_t gap_5DB[0x1];
@@ -876,13 +943,20 @@ struct Text {
     std::uint8_t gap_5E4[0x4];
     std::int16_t position[2]; // +0x5e8
     PackedText suspendChars; // +0x5ec
-    std::uint8_t gap_608[0x28];
+    TextRegion region; // +0x608
+    Vector32 regions; // +0x614
+    std::int32_t nextColumn; // +0x62c
     std::int32_t dirty[4]; // +0x630
-    std::uint8_t gap_640[0x8];
+    std::int32_t waitMode; // +0x640
+    std::int32_t remaining; // +0x644
 };
 static_assert(sizeof(Text) == 0x648);
 static_assert(offsetof(Text, graph) == 0x4);
 static_assert(offsetof(Text, pixelBuffer) == 0x520);
+static_assert(offsetof(Text, bodyFace) == 0x524);
+static_assert(offsetof(Text, rubyFace) == 0x54c);
+static_assert(offsetof(Text, stream) == 0x574);
+static_assert(offsetof(Text, wordCount) == 0x58c);
 static_assert(offsetof(Text, font) == 0x590);
 static_assert(offsetof(Text, size) == 0x592);
 static_assert(offsetof(Text, rubyFont) == 0x593);
@@ -897,14 +971,25 @@ static_assert(offsetof(Text, field5ac) == 0x5ac);
 static_assert(offsetof(Text, field5ae) == 0x5ae);
 static_assert(offsetof(Text, field5b0) == 0x5b0);
 static_assert(offsetof(Text, field5b4) == 0x5b4);
+static_assert(offsetof(Text, formats) == 0x5b8);
+static_assert(offsetof(Text, formatCount) == 0x5d0);
+static_assert(offsetof(Text, active) == 0x5d4);
+static_assert(offsetof(Text, owner) == 0x5d5);
+static_assert(offsetof(Text, pending) == 0x5d6);
 static_assert(offsetof(Text, skip) == 0x5d7);
+static_assert(offsetof(Text, fast) == 0x5d8);
 static_assert(offsetof(Text, allocated) == 0x5d9);
 static_assert(offsetof(Text, pause) == 0x5da);
 static_assert(offsetof(Text, sizePixels) == 0x5dc);
 static_assert(offsetof(Text, speed) == 0x5e0);
 static_assert(offsetof(Text, position) == 0x5e8);
 static_assert(offsetof(Text, suspendChars) == 0x5ec);
+static_assert(offsetof(Text, region) == 0x608);
+static_assert(offsetof(Text, regions) == 0x614);
+static_assert(offsetof(Text, nextColumn) == 0x62c);
 static_assert(offsetof(Text, dirty) == 0x630);
+static_assert(offsetof(Text, waitMode) == 0x640);
+static_assert(offsetof(Text, remaining) == 0x644);
 
 struct Viewport {
     std::uint32_t x; // +0x0
@@ -1065,6 +1150,34 @@ static_assert(sizeof(BinEntry) == 0xc);
 static_assert(offsetof(BinEntry, nameOffset) == 0x0);
 static_assert(offsetof(BinEntry, offset) == 0x4);
 static_assert(offsetof(BinEntry, length) == 0x8);
+
+struct GaijiGroup {
+    PackedText key; // +0x0
+    Vector32 variants; // +0x1c
+};
+static_assert(sizeof(GaijiGroup) == 0x34);
+static_assert(offsetof(GaijiGroup, key) == 0x0);
+static_assert(offsetof(GaijiGroup, variants) == 0x1c);
+
+struct GaijiGlyph {
+    std::uint8_t gap_0[0x4];
+    std::int16_t size; // +0x4
+    std::int16_t width; // +0x6
+    std::int16_t height; // +0x8
+    std::int16_t x; // +0xa
+    std::int16_t y; // +0xc
+    std::uint8_t gap_E[0x2];
+    ptr32 path; // +0x10
+    ptr32 pixels; // +0x14
+};
+static_assert(sizeof(GaijiGlyph) == 0x18);
+static_assert(offsetof(GaijiGlyph, size) == 0x4);
+static_assert(offsetof(GaijiGlyph, width) == 0x6);
+static_assert(offsetof(GaijiGlyph, height) == 0x8);
+static_assert(offsetof(GaijiGlyph, x) == 0xa);
+static_assert(offsetof(GaijiGlyph, y) == 0xc);
+static_assert(offsetof(GaijiGlyph, path) == 0x10);
+static_assert(offsetof(GaijiGlyph, pixels) == 0x14);
 
 #pragma pack(pop)
 } // namespace fvp::layout32

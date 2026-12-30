@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "offset_unit": "HCB file byte",
   "slot": [
     "tag",
@@ -315,6 +315,27 @@
     ],
     "InputSetClick": [
       "clickOption"
+    ],
+    "GaijiLoad": [
+      "group_index",
+      "word_count",
+      "weighted_key",
+      "size",
+      "width",
+      "height",
+      "x",
+      "y",
+      "weighted_path",
+      "weighted_pixels"
+    ],
+    "TextRepaint": [
+      "slot",
+      "x",
+      "y",
+      "pending",
+      "skip_latched",
+      "pause",
+      "wait_mode"
     ]
   },
   "remarks": "Only valid selected indices produce a record. Empty effects do not assert absence of other side effects. The frame marker 7 belongs to this trace format.",
@@ -357,5 +378,39 @@
     "stored_bytes",
     "decoded_bytes",
     "cached_indices"
-  ]
+  ],
+  "text": {
+    "slots": [
+      "slot",
+      "x",
+      "y",
+      "owner",
+      "pending",
+      "skip_mask",
+      "skip_latched",
+      "pause",
+      "wait_mode",
+      "last_countdown",
+      "word_count",
+      "format_count",
+      "next_column",
+      "pixel_sum",
+      "weighted_pixels",
+      "regions"
+    ],
+    "regions": [
+      "x",
+      "y",
+      "width",
+      "height",
+      "delay"
+    ],
+    "uploads": [
+      "slot",
+      "x",
+      "y",
+      "width",
+      "height"
+    ]
+  }
 }

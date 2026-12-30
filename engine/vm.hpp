@@ -5,6 +5,8 @@
 #include "history.hpp"
 #include "system.hpp"
 #include "resources.hpp"
+#include "gaiji.hpp"
+#include "typeset.hpp"
 #include <bitset>
 #include <set>
 #include <utility>
@@ -36,6 +38,8 @@ struct Host {
     Fonts fonts;
     Platform platform;
     Resources resources;
+    Gaiji gaiji;
+    Typesetter typeset;
 
     void mountImage(Images& bank, int id, Value path, Values& values, bool sheet) {
         if (!resources.enabled()) return;
@@ -82,6 +86,12 @@ struct Host {
             break;
         case Api::HistoryGet: return backlog.read(a, values);
         case Api::HistorySet: backlog.write(a, values); break;
+        case Api::GaijiLoad:
+            gaiji.load(a, values, resources, platform.projectFolder);
+            break;
+        case Api::TextRepaint:
+            // Vm supplies speed defaults and the caller's thread number.
+            break;
         case Api::TextFontName:
             if (within(a[0], 0, display.fontCount - 1)) return values.makeString(fonts.names[a[0].bits]);
             break;
@@ -242,7 +252,7 @@ struct Host {
 // One cooperative HCB context. A frame and a value share a logical index.
 // Keeping them in separate arrays avoids type punning and native pointers.
 struct Thread {
-    enum : unsigned { Running = 1, Waiting = 2, Sleeping = 4, Transition = 16 };
+    enum : unsigned { Running = 1, Waiting = 2, Sleeping = 4, Printing = 8, Transition = 16 };
     std::array<Value, 256> stack{};
     std::array<Frame, 256> frames{};
     std::bitset<256> isFrame;
@@ -419,6 +429,22 @@ struct Vm {
         start(0, program.entry);
     }
     Thread& active() { return threads[current]; }
+    int textSpeed(const TextState& t) const {
+        if (t.speed >= 0) return t.speed;
+        if (!code.transient || !globals[code.globals].is(Tag::Int)) return 0;
+        return Value{Tag::Int, globals[code.globals].bits * 700u}.integer();
+    }
+    bool forceText() const { return (host.input.state & 2) || host.clock.pulse; }
+    void advance(int ticks) {
+        auto& layout = host.typeset;
+        layout.uploads.clear();
+        for (int i = 0; i < 32; ++i) {
+            auto& slot = host.display.text[i];
+            int owner = layout.advance(i, slot, textSpeed(slot), ticks, host.input, forceText());
+            if (owner >= 0) threads.at(unsigned(owner)).state &= ~Thread::Printing;
+        }
+        host.advance(ticks);
+    }
     const Thread& active() const { return threads[current]; }
     void step() { active().step(*this); }
     Value& globalSlot(int index) {
@@ -481,6 +507,29 @@ struct Vm {
         if (fn.api == Api::ExitMode && within(a[0], 3, 3)) exitThread = current;
         const bool allowMove = code.transient > 15 && within(globals[code.globals + 15], 1, 1);
         Value answer = host.invoke(fn, a, t.yielded, values, allowMove);
+        auto& layout = host.typeset;
+        if (fn.api == Api::TextRepaint) {
+            layout.uploads.clear();
+            for (int i = 0; i < 32; ++i) {
+                auto& slot = host.display.text[i];
+                if (slot.allocated) layout.repaint(i, slot, host.gaiji, textSpeed(slot), forceText());
+            }
+        } else if ((fn.api == Api::TextBuff || fn.api == Api::TextClear || fn.api == Api::TextPrint)
+                   && within(a[0], 0, 31)) {
+            const int id = a[0].integer();
+            auto& slot = host.display.text[id];
+            if (fn.api != Api::TextPrint) {
+                if (slot.allocated) layout.clear(id, slot, true);
+            } else if (a[1].text()) {
+                layout.uploads.clear();
+                layout.print(id, slot, host.gaiji, values.text(a[1]), int(current),
+                             textSpeed(slot), forceText());
+                if (slot.pending) {
+                    t.yielded = true;
+                    t.state |= Thread::Printing;
+                }
+            }
+        }
         if (fn.api == Api::DissolveWait && t.yielded) t.state |= Thread::Transition;
         return answer;
     }
@@ -504,7 +553,7 @@ struct Vm {
                 after(*this, before);
             }
         }
-        host.advance(s.ticks);
+        advance(s.ticks);
         // Drawing advances the transition between the two layer roots.
         if (!renderNext)
             host.display.dissolve.advance(host.exitOverlay ? 0 : host.clock.animationTicks);

@@ -249,8 +249,7 @@ class Reference:
         self.heap = HEAP
         self.print_lengths = [0] * 32
 
-        # Stop at actual GPU allocation, pixel storage and character layout.
-        # Descriptor initialisation, width checks and read flags run as x86.
+        # TextProbe opts into real layout and a small in-memory pixel buffer.
         skips = {0x430EDB: 12, 0x430F35: 8, 0x430D66: 0, 0x430DD6: 20,
                  0x430E1C: 20, 0x430E62: 20, 0x42CE5D: 12, 0x430F11: 0,
                  0x43CB01: 4, 0x43CB51: 4}
@@ -261,13 +260,18 @@ class Reference:
             sp = cpu.reg_read(ESP)
             if pc == 0x430F11:
                 require(self.word(sp) <= 1024 * 1024 * 4, "unexpected buffer request")
-                cpu.reg_write(EAX, 0)  # no pixel pointer, skip clearing its memory
+                cpu.reg_write(EAX, self.text.allocate(self.word(sp)) if hasattr(self, "text") else 0)
+            elif pc in (0x430DD6, 0x430E1C, 0x430E62) and hasattr(self, "text"):
+                vec = cpu.reg_read(ECX)
+                self.pack(vec+16, "<I", self.word(vec+12))
             elif pc == 0x43CB01:
                 cpu.reg_write(EAX, len(self.cstring(self.word(sp))))
             elif pc == 0x43CB51:
                 i, off = divmod(cpu.reg_read(ECX) - TEXT, 0x648)
                 require(not off and 0 <= i < 32, "unexpected text destination")
                 self.print_lengths[i] = len(self.cstring(self.word(sp)))
+                if hasattr(self, "text"):
+                    return
             cpu.reg_write(ESP, sp + skips[pc])
             cpu.reg_write(EIP, pc + size)
 

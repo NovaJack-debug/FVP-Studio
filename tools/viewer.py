@@ -9,7 +9,7 @@ from progress import report
 from read import lift, pseudocode
 
 sys.path.insert(0, str(ROOT / "tests"))
-from fixtures import demo, motion_curves, thread_order, FRAMES  # noqa: E402
+from fixtures import demo, motion_curves, thread_order, text_wait, FRAMES  # noqa: E402
 from support import DEFAULT_MODEL, trace, digest  # noqa: E402
 from render_cases import predictions, summary  # noqa: E402
 
@@ -69,6 +69,16 @@ def main():
                 row["calls"] = [[r["thread"], r["native"], r["index"]] for r in steps if "native" in r]
                 row["order"] = list(dict.fromkeys(r["thread"] for r in steps))
                 db["sweeps"].append(row)
+    rows = trace(args.model.resolve(), text_wait(), frames=FRAMES["text_wait"], schedule=True)
+    require(digest(rows) == db["verification"]["tests"]["text_wait"]["trace_sha256"], "text drift")
+    first = next(row for row in rows if row.get("native") == "TextPrint")
+    db["printing"] = {"regions": first["text"]["slots"][0][-1], "frames": []}
+    for row in (r for r in rows if "threads" in r):
+        slot = row["text"]["slots"][0]
+        db["printing"]["frames"].append(dict(frame=row["frame"], ticks=row["ticks"], wait=slot[8],
+            remaining=slot[9], cursor=slot[12], regions=len(slot[-1]), uploads=row["text"]["uploads"],
+            thread=row["threads"][0][1] if row["threads"] else 0,
+            keys=FRAMES["text_wait"][row["frame"]-1][1]))
     frames = predictions(args.model.resolve())
     require(summary(frames)["tests"] == db["renderer"]["tests"], "different renderer results")
     db["stage"] = []

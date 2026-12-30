@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 57,
+  "estimated_completion": 61,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -11,8 +11,8 @@
     {
       "name": "线程与主循环",
       "weight": 10,
-      "assessment": 65,
-      "done": "32 槽顺序轮询、启动、退出、计时等待、信号睡眠、唤醒和转场等待",
+      "assessment": 70,
+      "done": "32 槽轮询、启动退出、计时与信号、文字及转场等待",
       "todo": "真实时钟、存档恢复后的线程、复杂引用和异常重入"
     },
     {
@@ -32,9 +32,9 @@
     {
       "name": "文字",
       "weight": 10,
-      "assessment": 45,
-      "done": "字体选择、文字设置、双字节字符列表、100 条历史和字形掩模合成",
-      "todo": "完整排版、逐字重绘、外字、真实字体和注音显示"
+      "assessment": 75,
+      "done": "字形掩模、描边阴影、外字、注音、换行、重绘、逐列显示与等待、历史",
+      "todo": "真实字体与区域编码、长段落与异常标记、真实显示和高清文字接入"
     },
     {
       "name": "输入与计时",
@@ -46,8 +46,8 @@
     {
       "name": "资源加载",
       "weight": 10,
-      "assessment": 70,
-      "done": "散文件、16 组 BIN 索引、备用目录、hzc1 解压、NVSG 类型 0 到 2 载入、调色与分块",
+      "assessment": 75,
+      "done": "散文件、16 组 BIN 索引、备用目录、hzc1 解压、NVSG 类型 0 到 2 及外字类型 4、调色与分块",
       "todo": "其他资源类型、区域编码、长时间资源回收、其他发行版本"
     },
     {
@@ -68,64 +68,64 @@
   "opcodes": 40,
   "registered": 149,
   "api": {
-    "done": 123,
-    "remaining": 26,
+    "done": 125,
+    "remaining": 24,
     "total": 149,
-    "percent": 82.6
+    "percent": 83.9
   },
   "sites": {
-    "done": 40193,
-    "remaining": 1657,
+    "done": 40207,
+    "remaining": 1643,
     "total": 41850,
-    "percent": 96.0
+    "percent": 96.1
   },
-  "functions": 384,
-  "layouts": 46,
+  "functions": 411,
+  "layouts": 52,
   "profiles": {
     "iroseka": {
-      "done": 4829,
-      "remaining": 235,
+      "done": 4831,
+      "remaining": 233,
       "total": 5064,
       "percent": 95.4
     },
     "irohika": {
-      "done": 5327,
-      "remaining": 238,
+      "done": 5329,
+      "remaining": 236,
       "total": 5565,
-      "percent": 95.7
+      "percent": 95.8
     },
     "akaseka": {
-      "done": 4640,
-      "remaining": 233,
+      "done": 4642,
+      "remaining": 231,
       "total": 4873,
-      "percent": 95.2
+      "percent": 95.3
     },
     "hoshi": {
-      "done": 4748,
-      "remaining": 235,
+      "done": 4750,
+      "remaining": 233,
       "total": 4983,
       "percent": 95.3
     },
     "hoshi-eh": {
-      "done": 4609,
-      "remaining": 233,
+      "done": 4611,
+      "remaining": 231,
       "total": 4842,
       "percent": 95.2
     },
     "astral": {
-      "done": 7365,
-      "remaining": 239,
+      "done": 7367,
+      "remaining": 237,
       "total": 7604,
       "percent": 96.9
     },
     "finale": {
-      "done": 8675,
-      "remaining": 244,
+      "done": 8677,
+      "remaining": 242,
       "total": 8919,
       "percent": 97.3
     }
   },
-  "steps": 116788,
+  "steps": 120883,
   "families": [
     {
       "name": "图层与命中",
@@ -270,18 +270,19 @@
     {
       "name": "文字和历史",
       "api": {
-        "done": 23,
-        "remaining": 2,
+        "done": 25,
+        "remaining": 0,
         "total": 25,
-        "percent": 92.0
+        "percent": 100.0
       },
       "sites": {
-        "done": 2109,
-        "remaining": 14,
+        "done": 2123,
+        "remaining": 0,
         "total": 2123,
-        "percent": 99.3
+        "percent": 100.0
       },
       "covered": [
+        "GaijiLoad",
         "HistoryGet",
         "HistorySet",
         "TextBuff",
@@ -298,6 +299,7 @@
         "TextPause",
         "TextPos",
         "TextPrint",
+        "TextRepaint",
         "TextShadowDist",
         "TextSize",
         "TextSkip",
@@ -306,10 +308,7 @@
         "TextSuspendChr",
         "TextTest"
       ],
-      "pending": [
-        "GaijiLoad",
-        "TextRepaint"
-      ]
+      "pending": []
     },
     {
       "name": "线程",
@@ -499,8 +498,6 @@
     "SoundMasterVol": 21,
     "SoundVol": 21,
     "AudioSilentOn": 7,
-    "GaijiLoad": 7,
-    "TextRepaint": 7,
     "LipAnim": 0,
     "LipSync": 0,
     "SoundSilentOn": 0

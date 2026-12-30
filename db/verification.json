@@ -32,6 +32,44 @@
       "steps": 191,
       "trace_sha256": "df6d493d32c74c3cdabdc74b46917c64e9fda07b2e40a1bfefd599c8b192d7f2"
     },
+    "text_edges": {
+      "steps": 134,
+      "trace_sha256": "9b87156a0734d80cd521a097b9695a47981d093e242093900ab75fd1fbebf0aa"
+    },
+    "text_clips": {
+      "steps": 81,
+      "trace_sha256": "599bf6882b4788b779ba329ade47a846eef923ae36d5332640226d31149a90f2"
+    },
+    "layout_lines": {
+      "steps": 55,
+      "trace_sha256": "d8126167e8cab60c829be59ed8ac66693e6fccbacbf68448e58a2c97cf467584"
+    },
+    "ruby_lines": {
+      "steps": 51,
+      "trace_sha256": "3f68c44f50113dcd38512946f43958aab7c7a7c42f595e0ec7e6d2f1834f76d4"
+    },
+    "gaiji_print": {
+      "steps": 77,
+      "trace_sha256": "5442003932ce7949b1888b074e3baf9dde998886043c8d6aebcc10596fb9c5fc"
+    },
+    "text_wait": {
+      "steps": 27,
+      "trace_sha256": "c70aeeca03ded25206594d02d9d137006974a5c9ceba3d733ccf87d48ccac227",
+      "sweeps": 16
+    },
+    "text_pulse": {
+      "steps": 34,
+      "trace_sha256": "cc636026b4f584c499434075d41e8091314f74ad7c67e9a0974cccb92107b7e1",
+      "sweeps": 9
+    },
+    "gaiji": {
+      "steps": 54,
+      "trace_sha256": "c80fdf217dee2dda7402394036c7885be72559cc21d90a06d7e64d062f31a8bd"
+    },
+    "repaint": {
+      "steps": 72,
+      "trace_sha256": "d570b837af07c6f9eaf00be1738261911dccc0518295622a0ae8e458aa884c43"
+    },
     "switch_folder": {
       "steps": 10,
       "trace_sha256": "64158b5a40f99c69422f9b390ee5c288fe7e94f6c693ec44d2ac7e52b657efcf"
@@ -231,7 +269,7 @@
     },
     "textflow": {
       "steps": 40,
-      "trace_sha256": "d61dc20f1a65058cef797155a7ee5a2cbf67027717ca89e36fa9e3ac49515f09"
+      "trace_sha256": "f77dc8d9573c2654cb6f0e46d7f5acb32fb71401b3b936b268b783414aa807a9"
     },
     "entry_args": {
       "steps": 5,
@@ -274,35 +312,35 @@
       "trace_sha256": "8f40e86aacda46944b6d0ef991c60d017d95eeec2644938ada1cedcbb27b1526"
     }
   },
-  "steps_per_image": 16684,
+  "steps_per_image": 17269,
   "opcode_steps": {
     "nop": 1,
-    "init": 83,
+    "init": 93,
     "call": 4,
-    "sys": 3735,
-    "ret": 66,
+    "sys": 3898,
+    "ret": 76,
     "retv": 11,
     "jmp": 8,
     "jz": 8,
-    "nil": 1094,
+    "nil": 1104,
     "true": 377,
-    "i32": 5641,
+    "i32": 5972,
     "i16": 8,
     "i8": 20,
     "f32": 1114,
-    "str": 230,
+    "str": 288,
     "global": 85,
     "local": 10,
     "gtable": 285,
     "ltable": 12,
     "dup": 2,
     "result": 228,
-    "setglobal": 2071,
+    "setglobal": 2072,
     "setlocal": 3,
     "setgtable": 50,
     "setltable": 6,
     "neg": 11,
-    "add": 122,
+    "add": 124,
     "sub": 102,
     "mul": 101,
     "div": 81,
@@ -319,9 +357,9 @@
   },
   "syscall_steps": {
     "BREAKPOINT": 1,
-    "ColorSet": 11,
+    "ColorSet": 15,
     "ControlMask": 6,
-    "ControlPulse": 13,
+    "ControlPulse": 14,
     "CursorChange": 19,
     "CursorMove": 21,
     "CursorShow": 8,
@@ -333,6 +371,7 @@
     "FlagGet": 22,
     "FlagSet": 22,
     "FloatToInt": 6,
+    "GaijiLoad": 15,
     "GraphLoad": 60,
     "GraphRGB": 15,
     "HistoryGet": 36,
@@ -404,32 +443,33 @@
     "SnowStop": 5,
     "SysAtSkipName": 1,
     "SysProjFolder": 8,
-    "TextBuff": 12,
-    "TextClear": 6,
-    "TextColor": 11,
+    "TextBuff": 22,
+    "TextClear": 30,
+    "TextColor": 14,
     "TextFont": 15,
     "TextFontCount": 1,
     "TextFontGet": 14,
     "TextFontName": 13,
     "TextFontSet": 13,
-    "TextFormat": 10,
-    "TextFunction": 10,
-    "TextOutSize": 10,
-    "TextPause": 15,
-    "TextPos": 10,
-    "TextPrint": 4,
-    "TextShadowDist": 10,
-    "TextSize": 27,
-    "TextSkip": 10,
+    "TextFormat": 16,
+    "TextFunction": 22,
+    "TextOutSize": 15,
+    "TextPause": 19,
+    "TextPos": 20,
+    "TextPrint": 30,
+    "TextRepaint": 13,
+    "TextShadowDist": 15,
+    "TextSize": 43,
+    "TextSkip": 11,
     "TextSpace": 10,
-    "TextSpeed": 15,
-    "TextSuspendChr": 9,
+    "TextSpeed": 17,
+    "TextSuspendChr": 11,
     "TextTest": 2,
     "ThreadExit": 6,
-    "ThreadNext": 423,
+    "ThreadNext": 426,
     "ThreadRaise": 5,
     "ThreadSleep": 5,
-    "ThreadStart": 17,
+    "ThreadStart": 18,
     "ThreadWait": 11,
     "TimerGet": 175,
     "TimerSet": 14,

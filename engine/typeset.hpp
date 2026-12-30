@@ -1,0 +1,234 @@
+#pragma once
+#include "gaiji.hpp"
+#include "controls.hpp"
+#include <deque>
+
+namespace fvp {
+// The window-system rasterizer is a fixture. The packed text stream,
+// styling, layout, dirty rectangles, timing and waits are engine state.
+struct TextRun {
+    std::vector<std::uint16_t> words;
+    glyph::Style style;
+    int margin, reserve, gaiji, delay;
+    glyph::Palette palette;
+    glyph::Metrics body, rubyFace;
+
+    static TextRun capture(const TextState& t, std::string_view bytes) {
+        auto words = packedCharacters(bytes);
+        words.push_back('~');
+        return {std::move(words), {t.size, t.rubySize, t.featureB, t.spaceX, t.spaceY,
+                t.field5b0, t.field5b4}, t.field5ac, t.field5ae, t.featureA, t.featureC,
+                {0, t.color, t.edgeColor, t.shadowColor}, {t.size, t.outline, t.shadow},
+                {t.rubySize, t.rubyOutline, t.shadow}};
+    }
+
+    int measure(unsigned word, bool ruby = false) const {
+        return (ruby ? rubyFace : body).width(word);
+    }
+
+    glyph::Glyph testGlyph(unsigned word, bool ruby) const {
+        return glyph::synthetic(word, ruby ? rubyFace : body, palette);
+    }
+};
+
+struct Typesetter {
+    struct Region { int x, y, w, h, delay; };
+    struct Buffer {
+        std::vector<TextRun> runs;
+        glyph::Target target{};
+        std::deque<Region> queue;
+        int owner = -1, cursor = 0, remaining = 0;
+        unsigned words = 0;
+    };
+    std::array<Buffer, 32> buffers{};
+    std::vector<std::array<int, 5>> uploads;
+
+    void clear(int slot, TextState& t, bool history) {
+        auto& b = buffers[slot];
+        if (history) {
+            b.runs.clear();
+            b.words = 0;
+        }
+        t.x = t.field5ac;
+        t.y = t.waitMode = 0;
+        t.fast = t.pending = false;
+        b.queue.clear();
+        b.target = {t.width, t.height, t.x, t.y, {t.width,t.height,0,0}, {}};
+        b.target.pixels.resize(std::size_t(t.width) * t.height);
+    }
+
+    static void flush(Buffer& b, int delay = 0) {
+        auto& r = b.target.dirty;
+        if (b.queue.empty()) b.cursor = r.left;
+        if (r.right > r.left && r.bottom > r.top)
+            b.queue.push_back({r.left, r.top, r.right-r.left, r.bottom-r.top, delay});
+        r = {b.target.width,b.target.height,0,0};
+    }
+
+    static bool line(Buffer& b, const TextRun& run) {
+        flush(b);
+        const auto& s = run.style;
+        b.target.x = run.margin;
+        b.target.y = signed16(unsigned(b.target.y + s.body + s.bodyBottom +
+                                      (s.mode == 2 ? s.ruby + s.rubyBottom : 0)));
+        return b.target.y >= b.target.height;
+    }
+
+    static void layout(Buffer& b, TextState& t, const Gaiji& external) {
+        auto& dst = b.target;
+        dst.x = t.x;
+        dst.y = t.y;
+        std::vector<std::uint16_t> stream;
+        stream.reserve(b.words);
+        for (const auto& run : b.runs) {
+            stream.push_back(1);
+            stream.insert(stream.end(), run.words.begin(), run.words.end());
+        }
+        unsigned index = 0;
+        const TextRun* active = nullptr;
+        for (std::size_t pos = 0; pos < stream.size();) {
+            const auto ch = stream[pos++];
+            if (ch == 1) {
+                check(index < b.runs.size(), "unexpected text format marker");
+                active = &b.runs[index++];
+                dst.dirty = {dst.width,dst.height,0,0};
+                continue;
+            }
+            check(active != nullptr, "missing text format");
+            const auto& run = *active;
+            const auto& style = run.style;
+            auto wrap = [&](int width, int test) {
+                const auto& list = t.suspendChars;
+                const bool allowed = std::find(list.begin(), list.end(), test) != list.end();
+                return dst.x + width > dst.width - (allowed ? 0 : run.reserve) && line(b, run);
+            };
+            auto put = [&](unsigned value, bool ruby = false) {
+                glyph::compose(dst, style, run.testGlyph(value, ruby), ruby);
+            };
+            if (ch == '[' && style.mode) {
+                const auto rubyFirst = pos;
+                int rubyWidth = 0, bodyWidth = 0;
+                while (pos < stream.size() && stream[pos] != '|')
+                    rubyWidth += run.measure(stream[pos++], true) + style.rubySpacing;
+                if (pos == stream.size() || ++pos == stream.size()) break;
+                if (rubyWidth) rubyWidth -= style.rubySpacing;
+                const auto bodyFirst = pos;
+                while (pos < stream.size() && stream[pos] != ']')
+                    bodyWidth += run.measure(stream[pos++]) + style.bodySpacing;
+                if (pos == stream.size() || ++pos == stream.size()) break;
+                if (bodyWidth) bodyWidth -= style.bodySpacing;
+                if (style.mode == 2) {
+                    if (dst.x + bodyWidth > dst.width - run.reserve && line(b, run)) break;
+                    const int saved = dst.x;
+                    dst.x = signed16(unsigned(saved + (bodyWidth - rubyWidth)/2));
+                    for (auto j = rubyFirst; j + 1 < bodyFirst; ++j) put(stream[j], true);
+                    dst.x = saved;
+                }
+                for (auto j = bodyFirst; j + 1 < pos; ++j) {
+                    if (style.mode == 1 && wrap(run.measure(stream[j]), '[')) break;
+                    put(stream[j]);
+                }
+            } else if (ch == '{' && run.delay) {
+                std::uint32_t amount = 0;
+                while (pos < stream.size() && stream[pos] != '}') {
+                    auto digit = stream[pos++];
+                    if (digit >= '0' && digit <= '9') amount = amount*10 + digit - '0';
+                }
+                if (pos == stream.size() || ++pos == stream.size()) break;
+                if (run.delay == 2) {
+                    amount *= 100;
+                    flush(b, amount ? Value{Tag::Int,amount}.integer() : -1);
+                }
+            } else if (ch == '<' && run.gaiji) {
+                std::vector<std::uint16_t> key;
+                while (pos < stream.size() && stream[pos] != '>') key.push_back(stream[pos++]);
+                if (pos == stream.size() || ++pos == stream.size()) break;
+                glyph::compose(dst, style, external.raster(key, style.body, run.palette), false);
+            } else if (ch == '~') {
+                if (line(b, run)) break;
+            } else {
+                if (wrap(run.measure(ch), ch)) break;
+                put(ch);
+            }
+        }
+        if (!stream.empty()) flush(b);
+        t.x = dst.x;
+        t.y = dst.y;
+    }
+
+    void upload(int slot, TextState& t, int speed, int ticks, bool forced) {
+        auto& b = buffers[slot];
+        while (!b.queue.empty()) {
+            const auto q = b.queue.front();
+            const int from = speed ? b.cursor : q.x;
+            int amount = q.x + q.w - from;
+            if (speed) {
+                int advance = std::max(1, int(std::int64_t(ticks)*1000/speed));
+                if (advance < amount) {
+                    uploads.push_back({slot,from,q.y,advance,q.h});
+                    b.cursor += advance;
+                    return;
+                }
+            }
+            uploads.push_back({slot,from,q.y,amount,q.h});
+            b.queue.pop_front();
+            if (!b.queue.empty()) b.cursor = b.queue.front().x;
+            else if (speed) b.cursor = 0;
+            if (!speed) continue;
+            if (!forced && !b.queue.empty() && q.delay) {
+                t.waitMode = q.delay == -1 ? 2 : 1;
+                if (t.waitMode == 1) b.remaining = q.delay;
+                t.fast = false;
+            }
+            break;
+        }
+        if (b.queue.empty()) t.pending = false;
+    }
+
+    void print(int slot, TextState& t, const Gaiji& external, std::string_view text,
+               int owner, int speed, bool forced) {
+        check(t.allocated && t.width && t.height, "TextPrint requires a text buffer");
+        auto& b = buffers[slot];
+        auto run = TextRun::capture(t, text);
+        b.words += unsigned(run.words.size()+1);
+        check(b.words <= 16384, "text history budget exceeded");
+        b.runs.push_back(std::move(run));
+        layout(b, t, external);
+        if (!speed || forced || t.fast) {
+            upload(slot, t, 0, 0, forced);
+            t.pending = false;
+        } else {
+            t.pending = true;
+            b.owner = owner;
+        }
+    }
+
+    void repaint(int slot, TextState& t, const Gaiji& external, int speed, bool forced) {
+        clear(slot, t, false);
+        layout(buffers[slot], t, external);
+        if (!speed || forced) upload(slot, t, 0, 0, forced);
+        uploads.push_back({slot,0,0,t.width,t.height});
+        buffers[slot].queue.clear();
+        ++t.redraws;
+    }
+
+    int advance(int slot, TextState& t, int speed, int ticks, const Input& input, bool forced) {
+        if (!t.pending || t.pause) return -1;
+        auto& b = buffers[slot];
+        const unsigned skip = ((t.skip & 1) ? 0x90 : 0) | ((t.skip & 2) ? 0x60 : 0);
+        if (input.down & skip) t.fast = true;
+        if (forced) t.waitMode = 0;
+        if (t.waitMode == 1) {
+            if (ticks >= b.remaining) t.waitMode = 0;
+            else b.remaining -= ticks;
+            if (t.fast) t.waitMode = 0;
+        } else if (t.waitMode == 2 && t.fast) {
+            t.waitMode = 0;
+            t.fast = false;
+        }
+        if (t.waitMode) return -1;
+        upload(slot, t, t.fast || forced ? 0 : speed, ticks, forced);
+        return t.pending ? -1 : b.owner;
+    }
+};
+} // namespace fvp
