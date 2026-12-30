@@ -1,0 +1,450 @@
+// Replay only built-in synthetic cases on a hidden, windowed Direct3D 9 HAL.
+// No changes to the screen mode, no game process and no external input files.
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <d3d9.h>
+#include "renderer.hpp"
+#include "studio_present.h"
+#include "../tests/card.h"
+#include <iomanip>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+namespace {
+using namespace fvp::render;
+using fvp::Size;
+using fvp::check;
+
+template<class T>
+struct Com {
+    T* p = nullptr;
+    Com() = default;
+    Com(const Com&) = delete;
+    Com& operator=(const Com&) = delete;
+    T* operator->() const { return p; }
+    void reset() {
+        if (p) p->Release();
+        p = nullptr;
+    }
+    ~Com() { reset(); }
+};
+void ok(HRESULT hr, const char* op) {
+    if (FAILED(hr)) {
+        std::cerr << op << " returned 0x" << std::hex << U32(hr) << std::dec << '\n';
+        throw std::runtime_error("D3D9 call failed");
+    }
+}
+struct Window {
+    HWND w;
+    explicit Window(Size s)
+        : w(CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"FVP D3D9 probe",
+                            WS_POPUP, 0, 0, s.width, s.height, nullptr, nullptr, nullptr, nullptr)) {
+        check(w != nullptr, "hidden window creation failed");
+    }
+    ~Window() { DestroyWindow(w); }
+};
+struct TextureFactory {
+    using Fn = HRESULT(WINAPI*)(IDirect3DDevice9*, UINT, UINT, UINT, DWORD, D3DFORMAT,
+                               D3DPOOL, IDirect3DTexture9**);
+    HMODULE library = LoadLibraryExW(L"d3dx9_31.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    Fn d3dx = library ? reinterpret_cast<Fn>(GetProcAddress(library, "D3DXCreateTexture")) : nullptr;
+    ~TextureFactory() { if (library) FreeLibrary(library); }
+    void create(IDirect3DDevice9* dev, UINT w, UINT h, DWORD usage, D3DPOOL pool,
+                IDirect3DTexture9** out) const {
+        const auto fmt = D3DFMT_A8R8G8B8;
+        if (d3dx) ok(d3dx(dev, w, h, 1, usage, fmt, pool, out), "D3DXCreateTexture");
+        else ok(dev->CreateTexture(w, h, 1, usage, fmt, pool, out, nullptr), "CreateTexture");
+        D3DSURFACE_DESC d{};
+        ok((*out)->GetLevelDesc(0, &d), "GetLevelDesc");
+        check(d.Width == w && d.Height == h && d.Format == fmt && d.Pool == pool &&
+              d.Usage == usage, "driver altered a texture request");
+    }
+};
+
+Plan overlayPlan(const Request& req) {
+    // Inputs of tests/pattern.py --overlay. The emulator independently
+    // executes the equivalent script through the engine's syscall handlers.
+    using fvp::Api;
+    fvp::Display display;
+    auto call = [&](Api op, std::initializer_list<int> values) {
+        std::array<fvp::Value, 6> args{};
+        unsigned i = 0;
+        for (auto v : values) args.at(i++) = fvp::Value::integer(v);
+        if (op == Api::PrimGroupIn) display.group(op, args.data());
+        else if (op == Api::ColorSet) display.colorSet(args.data());
+        else display.setPrimitive(op, args.data());
+    };
+    call(Api::PrimSetSprt, {21, 21, 0, 0});
+    call(Api::PrimGroupIn, {21, 0});
+    call(Api::PrimSetSprt, {22, 22, 101, 99});
+    call(Api::PrimGroupIn, {22, 20});
+    call(Api::ColorSet, {35, 26, 148, 207, 255});
+    call(Api::PrimSetTile, {23, 35, 390, 210, 330, 130});
+    call(Api::PrimGroupIn, {23, 20});
+    call(Api::PrimGroupIn, {20, 0});
+    call(Api::PrimSetXY, {20, 2876, 1644});
+    return Builder(req).layers(display, {{21, req.canvas}, {22, {513, 257}}});
+}
+// Reproduce the final pass for an HD script composed at the output resolution.
+// The preceding native-size tiles are identical after Studio's XY adjustment
+// (checked for all 540 vertices of the UHD image in test_model.py). The HD
+// engine still selects a quad at the end because its logical canvas is smaller.
+Plan composedPlan(const Request& req, bool align) {
+    Plan result = build(req);
+    Request old;
+    old.canvas = {1920, 1080};
+    old.monitor = req.monitor;
+    const Plan legacy = build(old);
+    check(result.scene == legacy.scene && result.history == legacy.history &&
+          equal(result.output, legacy.output) && equal(req.canvas, result.output), "wrong final pass");
+    auto pass = [](const Command& c) { return c.op == Op::Target && !c.args[0]; };
+    const auto a = std::find_if(result.calls.begin(), result.calls.end(), pass);
+    const auto b = std::find_if(legacy.calls.begin(), legacy.calls.end(), pass);
+    check(a != result.calls.end() && b != legacy.calls.end(), "missing final pass");
+    result.calls.erase(a, result.calls.end());
+    unsigned draws = 0;
+    for (auto it = b; it != legacy.calls.end(); ++it) {
+        auto& c = result.calls.emplace_back(*it);
+        if (c.op != Op::Draw) continue;
+        ++draws;
+        for (auto& v : c.vertices) {
+            const float factor = float(req.canvas.width) / 1920.f * .5f;
+            v.u *= factor;
+            v.v *= factor;
+        }
+        if (align) {
+            auto& q = c.vertices;
+            Quad fixed{};
+            check(fvp_align_quad(q.data(), req.canvas.width, req.canvas.height, fixed.data()),
+                  "unrecognised presentation quad");
+            check(!fvp_align_quad(fixed.data(), req.canvas.width, req.canvas.height, q.data()),
+                  "already corrected quad was changed");
+            q = fixed;
+        }
+    }
+    check(draws == 1, "presentation should use one quad");
+    return result;
+}
+struct Counts {
+    U32 exact = 0, stripes = 0, seamErrors = 0, edgeErrors = 0;
+    U32 checksum = 2166136261u;
+    void measure(IDirect3DSurface9* readback, Size area, int layout) {
+        D3DLOCKED_RECT lock{};
+        ok(readback->LockRect(&lock, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
+        for (int y = 0; y < area.height; ++y) {
+            const auto* line = reinterpret_cast<const U32*>(
+                static_cast<const BYTE*>(lock.pBits) + y * lock.Pitch);
+            for (int x = 0; x < area.width; ++x) {
+                const auto diff = line[x] ^ expected_rgb(x, y, layout);
+                checksum = fold_rgb(checksum, line[x]);
+                if (!(diff & 0xffff00)) ++stripes;
+                if (!(diff & 0xffffff)) {
+                    ++exact;
+                    continue;
+                }
+                if (x % 256 == 255 || x % 256 == 0 || y % 256 == 255 || y % 256 == 0) ++seamErrors;
+                if (!x || !y || x + 1 == area.width || y + 1 == area.height) ++edgeErrors;
+            }
+        }
+        ok(readback->UnlockRect(), "UnlockRect(readback)");
+    }
+};
+struct Texture {
+    Com<IDirect3DTexture9> tex;
+    Com<IDirect3DSurface9> surf;
+    void reset() { surf.reset(); tex.reset(); }
+};
+struct Probe {
+    const Request& req;
+    const bool overlay;
+    const Plan plan;
+    Window window;
+    const TextureFactory& factory;
+    IDirect3D9* d3d;
+    Com<IDirect3DDevice9> dev;
+    std::array<Texture, 272> items{};
+    Com<IDirect3DSurface9> back;
+    D3DSURFACE_DESC bb{}, rt{};
+    Counts image{}, screen{};
+    unsigned quads = 0, reads = 0, presents = 0, views = 0;
+    bool masked = false;
+    unsigned maskReads = 0;
+
+    Probe(const Request& r, const TextureFactory& f, IDirect3D9* d, bool layers, int legacy = 0)
+        : req(r), overlay(layers), plan(legacy ? composedPlan(req, legacy == 2) :
+                                      overlay ? overlayPlan(req) : build(req)),
+          window(plan.output), factory(f), d3d(d) {}
+
+    void device(bool reset) {
+        D3DPRESENT_PARAMETERS pp{};
+        pp.Windowed = TRUE;
+        pp.hDeviceWindow = window.w;
+        pp.BackBufferCount = 1;
+        pp.BackBufferFormat = D3DFMT_UNKNOWN;
+        pp.SwapEffect = D3DSWAPEFFECT_COPY;
+        pp.AutoDepthStencilFormat = D3DFMT_D16;
+        if (!reset) {
+            ok(d3d->CreateDevice(0, D3DDEVTYPE_HAL, window.w,
+                                 D3DCREATE_MULTITHREADED | D3DCREATE_SOFTWARE_VERTEXPROCESSING,
+                                 &pp, &dev.p), "CreateDevice");
+        } else {
+            back.reset();
+            for (int i = 3; i <= 5; ++i) items[i].reset();
+            pp.BackBufferWidth = plan.output.width;
+            pp.BackBufferHeight = plan.output.height;
+            ok(dev->Reset(&pp), "Reset");
+        }
+        ok(dev->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back.p), "GetBackBuffer");
+        ok(back->GetDesc(&bb), "back buffer GetDesc");
+        check(bb.Width == UINT(plan.output.width) && bb.Height == UINT(plan.output.height),
+              "unexpected back buffer size");
+        check(bb.Format == D3DFMT_X8R8G8B8 || bb.Format == D3DFMT_A8R8G8B8,
+              "expected an 8-bit RGB back buffer");
+    }
+    IDirect3DSurface9* surface(U32 id) const { return id ? items.at(id).surf.p : back.p; }
+
+    void allocate(const Command& c) {
+        auto [id, w, h, use, pool] = c.args;
+        auto& t = items.at(id);
+        factory.create(dev.p, w, h, use, D3DPOOL(pool), &t.tex.p);
+        ok(t.tex->GetSurfaceLevel(0, &t.surf.p), "GetSurfaceLevel");
+        if (id == plan.scene) ok(t.surf->GetDesc(&rt), "scene GetDesc");
+        if (pool != D3DPOOL_MANAGED) return;
+        const U32 bgTiles = ((req.image.size.width + w - 1) / w) * ((req.image.size.height + h - 1) / h);
+        const bool front = overlay && id >= plan.firstImage + bgTiles;
+        const Size size = front ? Size{513, 257} : req.image.size;
+        const U32 cols = (size.width + w - 1) / w, k = id - plan.firstImage - (front ? bgTiles : 0);
+        D3DLOCKED_RECT lock{};
+        ok(t.tex->LockRect(0, &lock, nullptr, 0), "LockRect(pattern)");
+        for (U32 y = 0; y < h; ++y) {
+            auto* line = reinterpret_cast<U32*>(static_cast<BYTE*>(lock.pBits) + y * lock.Pitch);
+            for (U32 x = 0; x < w; ++x) {
+                const U32 px = k % cols * w + x, py = k / cols * h + y;
+                line[x] = px < UINT(size.width) && py < UINT(size.height)
+                        ? (front ? card_overlay(px, py) : 0xff000000u | card_rgb(px, py)) : 0;
+            }
+        }
+        ok(t.tex->UnlockRect(0), "UnlockRect(pattern)");
+    }
+
+    void inspect() {
+        // After EndScene and before Present. Never sample the composited desktop.
+        ok(dev->GetRenderTargetData(surface(plan.scene), surface(1)), "read scene");
+        const int layout = masked ? CARD_MASK : overlay ? CARD_OVERLAY : CARD_BASE;
+        image.measure(surface(1), req.canvas, layout);
+        Com<IDirect3DSurface9> cpu;
+        ok(dev->CreateOffscreenPlainSurface(bb.Width, bb.Height, bb.Format, D3DPOOL_SYSTEMMEM,
+                                            &cpu.p, nullptr), "create readback");
+        ok(dev->GetRenderTargetData(back.p, cpu.p), "read back buffer");
+        screen.measure(cpu.p, plan.output, layout);
+    }
+    void applyMask(U32 cpu, U32 w, U32 h) {
+        D3DLOCKED_RECT lock{};
+        check(w == UINT(req.canvas.width) && w <= rt.Width, "mask width");
+        check(h == UINT(req.canvas.height) && h < rt.Height, "mask height");
+        ok(surface(cpu)->LockRect(&lock, nullptr, 0x8000), "mask lock");
+        for (U32 y = 0; y < h; ++y) {
+            auto* row = static_cast<BYTE*>(lock.pBits) + y * lock.Pitch;
+            for (U32 x = 0; x < w; ++x)
+                row[4*x+3] = BYTE(mask_alpha(x, y));
+        }
+        ok(surface(cpu)->UnlockRect(), "mask unlock");
+    }
+    void execute(const Command& c) {
+        const auto& a = c.args;
+        switch (c.op) {
+        case Op::Device: device(false); break;
+        case Op::Reset:
+            check(a[3] == 1, "offline test requires a windowed swap chain");
+            device(true);
+            break;
+        case Op::Window: break; // already sized
+        case Op::Alloc: allocate(c); break;
+        case Op::Begin: ok(dev->BeginScene(), "BeginScene"); break;
+        case Op::End: ok(dev->EndScene(), "EndScene"); inspect(); break;
+        case Op::Target:
+            ok(dev->SetRenderTarget(0, surface(a[0])), "SetRenderTarget");
+            break;
+        case Op::View: {
+            D3DVIEWPORT9 v{0, 0, a[0], a[1], 0.f, 1.f}, actual{};
+            ok(dev->SetViewport(&v), "SetViewport");
+            ok(dev->GetViewport(&actual), "GetViewport");
+            check(actual.Width == v.Width && actual.Height == v.Height && !actual.X && !actual.Y,
+                  "driver altered a viewport");
+            ++views;
+            break;
+        }
+        case Op::Clear: ok(dev->Clear(0, nullptr, D3DCLEAR_TARGET, a[0], 1, 0), "Clear"); break;
+        case Op::Render:
+            ok(dev->SetRenderState(D3DRENDERSTATETYPE(a[0]), a[1]), "SetRenderState"); break;
+        case Op::Sampler:
+            ok(dev->SetSamplerState(a[0], D3DSAMPLERSTATETYPE(a[1]), a[2]), "SetSamplerState"); break;
+        case Op::Stage:
+            ok(dev->SetTextureStageState(a[0], D3DTEXTURESTAGESTATETYPE(a[1]), a[2]),
+               "SetTextureStageState"); break;
+        case Op::Fvf: ok(dev->SetFVF(a[0]), "SetFVF"); break;
+        case Op::Texture: ok(dev->SetTexture(0, items.at(a[0]).tex.p), "SetTexture"); break;
+        case Op::Draw:
+            ok(dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, c.vertices.data(), sizeof(Vertex)),
+               "DrawPrimitiveUP");
+            ++quads;
+            break;
+        case Op::Solid: {
+            struct Flat { float x, y, z, rhw; U32 diffuse; };
+            static_assert(sizeof(Flat) == 20);
+            Flat flat[4]{};
+            for (unsigned i = 0; i < 4; ++i) {
+                const auto& v = c.vertices[i];
+                flat[i] = {v.x, v.y, v.z, v.rhw, v.diffuse};
+            }
+            ok(dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, flat, sizeof(Flat)), "solid quad");
+            ++quads;
+            break;
+        }
+        case Op::Copy: {
+            RECT rect{0, 0, LONG(a[2]), LONG(a[3])};
+            const RECT* area = a[2] ? &rect : nullptr;
+            ok(dev->StretchRect(surface(a[0]), area, surface(a[1]), area,
+                                D3DTEXTUREFILTERTYPE(a[4])), "StretchRect");
+            break;
+        }
+        case Op::Read:
+            ok(dev->GetRenderTargetData(surface(a[0]), surface(a[1])), "read target");
+            if (a[1] == 1) ++maskReads;
+            else ++reads;
+            break;
+        case Op::Mask:
+            applyMask(a[0], a[1], a[2]);
+            break;
+        case Op::Upload:
+            ok(dev->UpdateSurface(surface(a[0]), nullptr, surface(a[1]), nullptr), "mask upload");
+            break;
+        case Op::Present:
+            ok(dev->Present(nullptr, nullptr, a[0] ? window.w : nullptr, nullptr), "Present");
+            ++presents;
+            break;
+        }
+    }
+
+    void nextFrame(unsigned mode) {
+        check(image.exact == 8294400 && screen.exact == 8294400, "first frame differed");
+        image = Counts{};
+        screen = Counts{};
+        auto r = req;
+        fvp::Display d;
+        if (!mode) {
+            auto& sprite = d.primitives[1];
+            sprite.kind = 4;
+            sprite.draw = 1;
+            sprite.alpha = 255;
+            sprite.resource = -1;
+            fvp::Value params[] = {fvp::Value::integer(1), fvp::Value::integer(0)};
+            d.group(fvp::Api::PrimGroupIn, params);
+        } else {
+            masked = true;
+            d.dissolve.kind = int(mode);
+            d.dissolve.capture = true;
+            d.dissolve.duration = 1000;
+            r.ticks = 500;
+            r.mask = r.canvas;
+        }
+        const Plan second = Builder(r).layers(d, {});
+        check(!second.mode && second.scene == plan.scene && second.history == plan.history &&
+              second.auxiliary == plan.auxiliary, "incompatible frame plans");
+        // Keep all device resources and the history populated by the first Present.
+        bool configured = false;
+        for (const auto& command : second.calls) {
+            configured |= command.op == Op::Begin || command.op == Op::Read;
+            if (configured) execute(command);
+        }
+    }
+    void run(const char* name, int followup = -1, bool unaligned = false) {
+        for (const auto& cmd : plan.calls) execute(cmd);
+        if (followup >= 0) nextFrame(unsigned(followup));
+        std::cout << "{\"case\":\"" << name << "\",\"texture\":[" << rt.Width << ',' << rt.Height
+                  << "],\"scene\":[" << req.canvas.width << ',' << req.canvas.height
+                  << "],\"back\":[" << bb.Width << ',' << bb.Height << "],\"format\":" << bb.Format
+                  << ",\"draws\":" << quads << ",\"views\":" << views
+                  << ",\"preview_reads\":" << reads << ",\"mask_reads\":" << maskReads
+                  << ",\"presents\":" << presents
+                  << ",\"scene_exact\":" << image.exact << ",\"back_exact\":" << screen.exact
+                  << ",\"back_stripes\":" << screen.stripes << ",\"seam_errors\":" << screen.seamErrors
+                  << ",\"edge_errors\":" << screen.edgeErrors << std::hex << std::setfill('0')
+                  << ",\"scene_rgb32\":\"" << std::setw(8) << image.checksum
+                  << "\",\"back_rgb32\":\"" << std::setw(8) << screen.checksum
+                  << "\"}" << std::dec << std::setfill(' ') << std::endl;
+        check(presents == 1u + (followup >= 0) && reads == unsigned(req.preview) &&
+              maskReads == unsigned(masked), "incomplete frame");
+        check(image.exact == UINT(req.canvas.width * req.canvas.height), "scene pixel mismatch");
+        if (unaligned)
+            check(screen.exact < bb.Width * bb.Height, "unaligned control was inconclusive");
+        else if (equal(req.canvas, plan.output))
+            check(screen.exact == bb.Width * bb.Height, "same-size copy lost pixels");
+        else
+            check(screen.stripes < bb.Width * bb.Height / 2, "negative control was inconclusive");
+    }
+};
+} // namespace
+
+int main() {
+    try {
+        Com<IDirect3D9> api;
+        api.p = Direct3DCreate9(D3D_SDK_VERSION);
+        check(api.p != nullptr, "Direct3D9 unavailable");
+        D3DCAPS9 caps{};
+        D3DDISPLAYMODE dm{};
+        ok(api->GetDeviceCaps(0, D3DDEVTYPE_HAL, &caps), "GetDeviceCaps");
+        ok(api->GetAdapterDisplayMode(0, &dm), "GetAdapterDisplayMode");
+        const auto count = api->GetAdapterModeCount(0, D3DFMT_X8R8G8B8);
+        bool uhdMode = false;
+        for (UINT i = 0; i < count; ++i) {
+            D3DDISPLAYMODE mode{};
+            ok(api->EnumAdapterModes(0, D3DFMT_X8R8G8B8, i, &mode), "EnumAdapterModes");
+            if (mode.Width == 3840 && mode.Height == 2160) uhdMode = true;
+        }
+        TextureFactory factory;
+        const bool square = (caps.TextureCaps & D3DPTEXTURECAPS_SQUAREONLY) != 0;
+        std::cout << "{\"windowed\":true,\"hal\":true,\"d3dx31\":" << (factory.d3dx ? "true" : "false")
+                  << ",\"uhd_mode\":" << (uhdMode ? "true" : "false")
+                  << ",\"desktop\":[" << dm.Width << ',' << dm.Height << "],\"max_texture\":["
+                  << caps.MaxTextureWidth << ',' << caps.MaxTextureHeight << "]}" << std::endl;
+        constexpr Size hd{1920, 1080}, qhd{2560, 1440}, uhd{3840, 2160};
+        auto run = [&](const char* name, Size canvas, Size output, bool single, bool preview,
+                       bool overlay = false, int followup = -1) {
+            Request req;
+            req.canvas = req.image.size = canvas;
+            req.monitor = output;
+            req.square = square;
+            req.image.single = single;
+            req.preview = preview;
+            if (overlay || followup >= 0) req.mode = 0;
+            Probe(req, factory, api.p, overlay).run(name, followup);
+        };
+        run("hd", hd, hd, true, false);
+        run("qhd", qhd, qhd, true, false);
+        run("uhd", uhd, uhd, true, false);
+        run("uhd-tiles", uhd, uhd, false, false);
+        run("uhd-preview", uhd, uhd, false, true);
+        run("uhd-overlay", uhd, uhd, false, false, true);
+        run("uhd-to-panel", uhd, Size{2560, 1600}, false, false);
+        run("uhd-to-hd", uhd, hd, true, false);
+        run("hd-to-uhd", hd, uhd, true, false);
+        run("uhd-history", uhd, uhd, false, false, false, 0);
+        run("uhd-mask", uhd, uhd, false, false, false, 4);
+        run("uhd-mask-soft", uhd, uhd, false, false, false, 5);
+        for (Size size : {qhd, uhd}) {
+            Request req;
+            req.canvas = req.monitor = req.image.size = size;
+            req.image.single = false;
+            req.square = true; // Studio 1.00 expands the 2048-square render targets to 4096-square
+            const bool large = size.width == 3840;
+            Probe(req, factory, api.p, false, 1).run(large ? "composed-uhd" : "composed-qhd", -1, true);
+            Probe(req, factory, api.p, false, 2).run(large ? "aligned-uhd" : "aligned-qhd");
+        }
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}

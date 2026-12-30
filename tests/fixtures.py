@@ -204,6 +204,124 @@ def scene():
     return f.finish()
 
 
+def groups():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for option in (1, 2, 3, 4, None, 0, 5):
+        f.call("ExitMode", option)
+    f.call("V3DSet", 12, -6, 10).call("V3DSet", None, 0, None)
+    for i in (3, 5, 7, 9):
+        f.call("PrimSetSprt", i, 21, i, -i)
+        f.call("PrimGroupIn", i, 2)
+    f.call("GraphLoad", 21, "art/check")
+    f.call("PrimGroupIn", 2, 0).call("PrimSetXY", 2, 25, 75)
+    f.call("PrimGroupMove", 9, 3).call("PrimSetDraw", 5, 1)
+    f.call("PrimGroupMove", 9, 7).call("PrimGroupOut", 5)
+    f.call("PrimGroupIn", 5, 2).call("PrimGroupMove", 7, 12)
+    f.call("PrimExitGroup", 7).call("PrimSetDraw", 0, 1)
+    f.call("PrimGroupOut", 3).call("PrimSetNull", 2)
+    for i in (5, 7, 9):
+        f.call("PrimSetDraw", i, 0)
+    f.call("PrimExitGroup", 0).call("PrimGroupIn", 0, 8)
+    f.call("PrimGroupMove", 5, 0).call("PrimGroupIn", 5, -1)
+    f.call("GraphLoad", 21, None).call("GraphLoad", 4095, "art/last")
+    f.call("GraphLoad", 4096, "art/no").call("GraphLoad", 4095, None)
+    return f.emit("ret").finish()
+
+
+def layer_demo(overlay=False):
+    f = Fixture(mode=17).label("main").emit("init", 0, 0)
+    f.call("ExitMode", 1)
+    f.call("GraphLoad", 21, "art/check")
+    f.call("PrimSetNull", 21).call("PrimSetSprt", 21, 21, 0, 0)
+    f.call("PrimGroupIn", 21, 0).call("PrimSetDraw", 21, 1)
+    if overlay:
+        from pattern import overlay_calls
+        for name, *values in overlay_calls():
+            f.call(name, *values)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+def layer_overlay():
+    return layer_demo(True)
+
+
+def projected_card(scale=1000, depth=True):
+    f = Fixture(mode=14).label("main").emit("init", 0, 0)
+    f.call("ExitMode", 1).call("PrimSetNull", 21).call("GraphLoad", 21, "art/check")
+    f.call("PrimSetSprt", 21, 21, 0, 0)
+    if depth:
+        f.call("PrimSetOP", 21, 1920, 1080).call("PrimSetZ", 21, 2000)
+    f.call("PrimSetRS", 21, 0, scale)
+    if depth:
+        f.call("V3DSet", 0, 0, 0)
+    f.call("PrimGroupIn", 21, 0).call("PrimSetDraw", 21, 1)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+def layer_mix():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 7, "art/side")
+    f.call("GraphLoad", 12, "art/second")
+    f.call("ColorSet", 27, 120, 210, 55, 150)
+    f.call("PrimSetTile", 11, 27, 20, 70, 1127, 81)
+    f.call("PrimSetAlpha", 11, 129)
+    f.call("PrimSetSprt", 10, 7, 950, 90)
+    f.call("PrimSetUV", 10, 234, 156).call("PrimSetWH", 10, 128, 296)
+    f.call("PrimSetAlpha", 10, 132).call("PrimSetBlend", 10, 1)
+    f.call("PrimSetSprt", 20, 12, 300, -100).call("PrimSetDraw", 20, 0)
+    f.call("PrimSetSprt", 30, 12, 45, 50).call("PrimSetOP", 30, 50, 80)
+    f.call("PrimSetRS2", 30, 900, 1250, 700)
+    f.call("PrimGroupIn", 10, 5).call("PrimGroupIn", 11, 5)
+    f.call("PrimGroupIn", 20, 5).call("PrimGroupMove", 11, 20)
+    f.call("PrimGroupIn", 5, 2).call("PrimGroupIn", 2, 0)
+    f.call("PrimSetXY", 2, 100, 80).call("PrimSetXY", 5, 33, -12)
+    f.call("TextBuff", 3, 800, 180)
+    f.call("PrimSetText", 40, 3, 70, 221).call("PrimGroupIn", 40, 2)
+    f.call("PrimExitGroup", 30)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+def layer_depth():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 9, "art/near")
+    f.call("V3DSet", 45, -18, 200)
+    f.call("PrimSetSprt", 7, 9, 44, 66).call("PrimSetZ", 7, 1200)
+    f.call("PrimSetRS2", 7, 1800, 1500, 800)
+    f.call("PrimGroupIn", 7, 2).call("PrimGroupIn", 2, 0)
+    f.call("PrimSetXY", 2, 12, -4)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+def history(transformed=False):
+    f = Fixture(mode=17).label("main").emit("init", 0, 0)
+    f.call("PrimSetSprt", 14, -1, 0, 0).call("PrimGroupIn", 14, 0)
+    if transformed:
+        f.call("PrimSetUV", 14, 60, 40).call("PrimSetWH", 14, 1920, 1080)
+        f.call("PrimSetOP", 14, 101, 99).call("PrimSetXY", 14, -10, 40)
+        f.call("PrimSetRS2", 14, 600, 1300, 775).call("PrimSetAlpha", 14, 134)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+def fades():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("DissolveWait", None).emit("result").emit("setglobal", 0)
+    for duration, color in ((0, 35), (1, 35), (300000, 255), (300001, 3),
+                            (True, 1), (777, 0), (777, 256), (100, None)):
+        f.call("Dissolve", duration, color, None, None, None, None, None)
+    f.call("Dissolve", 1000, 1, None, 11, 37, 1000, 222)
+    f.call("DissolveWait", None).emit("result").emit("setglobal", 1)
+    f.call("Dissolve", 1000, None, None, None, None, None, None)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+def transition(color=1, alternate=None, mode=17):
+    f = Fixture(mode=mode).label("main").emit("init", 0, 0)
+    f.call("PrimSetTile", 7, 2, 0, 0, 600, 170).call("PrimGroupIn", 7, 0)
+    f.call("PrimSetTile", 8, 2, 173, 191, 234, 78).call("PrimExitGroup", 8)
+    f.call("Dissolve", 1000, color, alternate, None, None, None, None)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
 def typography():
     f = Fixture()
     f.label("main").emit("init", 0, 0)
@@ -280,11 +398,18 @@ def entry_args():
 
 
 CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
-         window, textflow, entry_args)
+         window, textflow, entry_args, groups, layer_demo, layer_mix, layer_depth, layer_overlay,
+         history, fades, transition)
 
 
 if __name__ == "__main__":
     output = ROOT / "build" / "demo.hcb"
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(demo())
+    (output.parent / "layers.hcb").write_bytes(layer_demo())
+    (output.parent / "projected.hcb").write_bytes(projected_card())
+    (output.parent / "mix.hcb").write_bytes(layer_mix())
+    (output.parent / "overlay.hcb").write_bytes(layer_overlay())
+    (output.parent / "history.hcb").write_bytes(history())
+    (output.parent / "wipe.hcb").write_bytes(transition("art/wipe", True))
     print("build/demo.hcb ready")

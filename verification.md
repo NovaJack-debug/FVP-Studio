@@ -4,12 +4,13 @@
 
 ## 直接看示例
 
-本地试用包的 `build` 目录包含离线页面 `FVP-Engine-Research.html`、Windows x64 程序 `fvp-model.exe`、x86 程序 `fvp-model-x86.exe` 和原创示例 `demo.hcb`。解压后可以双击页面，不需要网络、游戏或服务器。从源码检出时，按下一节生成所需文件。模型是单独编译的主机程序。
+本地研究包的 `build` 目录包含离线页面 `FVP-Engine-Research.html`、Windows x64 和 x86 模型、D3D9 显卡探针与原创 HCB 示例。解压后可以双击页面，不需要网络、游戏或服务器。从源码检出时，按下一节生成所需文件。
 
 * 在「逐步执行」里点「字号越界」。比较第 39 步和第 43 步，查看两次 TextSize 调用后的 size 和 rubySize。
 * 在「画布与全屏」里选 0x0E 和「仅 4K」，再切换到「1080p 和 4K」。观察初始化请求的变化。
 * 在「字形合成」里切换白色笔画的左右位置。每个逻辑像素只用一个平均值时，两种排列得到相同结果。
 * 在「系统调用」中输入 `PrimSetXY` 或 `0x43BFA0`。点击处理入口进入函数索引。页面只含接口、结构、汇总数据和原创示例轨迹。
+* 在「4K 渲染实测」切换原生画布、透明前景、全屏适配、上一帧、遮罩、预览和放大对照。选择图块查看坐标与 UV。下方可切换 1440p 和 4K 对比两项实验修复。
 
 ## 从源码生成
 
@@ -46,6 +47,8 @@ ctest --test-dir build -C Release --output-on-failure
 python tools/read.py lookup PrimSetXY
 python tools/read.py lookup 0x445180
 python tools/read.py lookup Thread.pc
+python tools/read.py lookup Video.sceneViewport
+python tools/read.py lookup StretchRect
 python tools/read.py script build/demo.hcb --graph
 python tools/read.py lift build/demo.hcb
 python tools/read.py lift build/demo.hcb --at 0x7C --json
@@ -54,6 +57,11 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 .\build\fvp-model.exe display 0x0E 1920x1080 3840x2160
 .\build\fvp-model.exe display 0x10 3840x2160
 .\build\fvp-model.exe glyph 1100110011001100
+.\build\fvp-model.exe render 3840x2160 2560x1600 image=3840x2160 tiles preview
+.\build\fvp-model.exe scene build/layers.hcb 2560x1600 studio 21=3840x2160
+.\build\fvp-model.exe scene build/projected.hcb 2560x1600 21=3840x2160
+.\build\fvp-model.exe scene build/overlay.hcb 2560x1600 studio 21=3840x2160 22=513x257
+.\build\fvp-model.exe scene build/wipe.hcb 2560x1600 studio ticks=500 mask=3840x2160
 ```
 
 * `lookup` 接受函数名、原生名称、结构名、结构字段、RVA 和首选 VA。`script --graph` 统计直接调用关系，尚未解析动态的线程入口。
@@ -61,6 +69,8 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 * `inspect` 解析并静态校验普通 HCB，不执行剧情。商业样本的测试止于静态检查。带有外挂跳转区的翻译脚本可能需要先用 Studio 规范化。
 * `trace` 在模型内解释脚本。每行输出一份 JSON 快照，字段见 [trace.json](db/trace.json)。示例走过 53 步，返回槽为 `[2,1500]`。遇到未支持的 API、缺失的参数、未知扩展或超过十万步时明确停止。建议用于小型自制程序。
 * `display` 接收模式字节和模拟适配器列表。返回值中的 21、22 为 D3D9 格式编号。未调用本机显示驱动。
+* `render` 接收已选定的画布、模拟显示器尺寸。默认适配全屏，可指定 `window` 或 `exclusive`。`image` 指定测试图片尺寸，`tiles` 选择分块，`preview` 生成缩略图流程，`square` 模拟方形纹理限制。模型不打开窗口。
+* `scene` 解释原创小脚本，用 `槽号=宽x高` 提供图片几何信息。`studio` 只启用 `0x10`、`0x11` 两个扩展模式。旧坐标的后续高清合成由单独的 Studio 适配层完成。`mask` 指定遮罩尺寸，`ticks` 指定转场推进量。`output` 的四项依次为宽、高、左偏移、上偏移。`views` 是预设视口列表，`calls` 才表示实际执行顺序。序列化代码在 [render_io.hpp](engine/render_io.hpp)。
 * `glyph` 接收按行排列的 16 个类别数字。0 透明，1 白色字面，2 蓝色描边，3 半透明黑色阴影。`glyph-batch` 为内部测试接口，按 [Probe.record](tests/glyphs.py) 接收数据。
 * [demo.fvas](tests/demo.fvas) 是原创输入。本次本地 Studio 1.00 的 `FvpCli asm` 与 Python 夹具都生成 254 字节，SHA-256 为 `b91a3c6c37a1e8356866c995842ce264c41557df447dfcbe54342e8d1ca05aff`。Python 夹具只读取这个示例所用的 FVAS 子集。
 
@@ -68,9 +78,10 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 12 项检查。重跑原创脚本及字形用例，与已经比对过的规范化 JSON 摘要逐项核对。 | 离线运行不读取原版 EXE。 |
+| [离线回归](tests/test_model.py) | 23 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
-| [函数索引](tools/flow.py) | 只追踪指定的 234 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [函数索引](tools/flow.py) | 追踪指定的 283 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [渲染对照](tests/render_diff.py) | 每作 69 个场景、21,723 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
 | [原版对照](tests/differential.py) | 逐作运行选定的原版 x86 片段，比较 C++ 产生的快照、像素与控制分支。 | 测试桩与未覆盖路径仍有差异。 |
 | [交互页面](tests/viewer_smoke.py) | 使用独立临时目录的无界面浏览器，检查 5 个视口宽度、检索、切换与示例。 | 不涉及游戏窗口。 |
 
@@ -83,16 +94,21 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 ```powershell
 $games = @((Read-Host '选择一个包含匹配 EXE 与 HCB 的目录'))
 python tools/audit.py @games
+python tools/cg_path.py @games
+python tools/images.py @games
 python -m pip install -r tools/requirements.txt
 python tools/flow.py @games
 python tests/differential.py @games
+python tests/render_diff.py @games
 ```
 
 静态扫描和普通离线回归只需要 Python 标准库。Capstone 用于函数索引，Unicorn 用于原版片段对照。传入全部七组目录并加 `--write` 才会更新各自负责的数据库记录。修改结构、注册或指令清单后，用 `python tools/generate.py --write` 重建头文件，再重新编译和测试。不带 `--write` 的生成器仅核对差异。
 
 [原版片段执行器](tools/oracle.py)使用隔离的 32 位内存。只将代码节映成可执行，未启动游戏进程或执行 PE 入口。登记阶段观察调用实参，代替实际分配。绑定阶段保留原版名称查找、参数比较和写表代码，用确定的 ASCII 顺序替代系统排序。文件载入从已经在内存中的原创 HCB 开始。字体目录、分配器、GPU 对象和适配器枚举由测试夹具提供。文字打印停在排版入口。两个独立的字形函数直接使用合成掩模、颜色和缓冲进行比对。
 
-每个构建对照 256 个模式字节、8 组显示列表、8 组文字缓冲边界、6 种调用表输入、12 组脚本轨迹共 7,774 步，另有 25 组字形。逐步比较 PC、SP、BP、暂停位、结果寄存器、有效栈、前 8 个全局槽及选定的调用后字段。nil 和 true 的无意义负载按 0 表示。没有逐字节比较整个引擎内存。
+每个构建对照 256 个模式字节、8 组显示列表、8 组文字缓冲边界、6 种调用表输入、20 组脚本轨迹共 8,245 步，另有 25 组字形。逐步比较 PC、SP、BP、暂停位、结果寄存器、有效栈、前 8 个全局槽及选定的调用后字段。nil 和 true 的无意义负载按 0 表示。没有逐字节比较整个引擎内存。
+
+`tools/images.py` 还需要原始图包。`tools/cg_path.py` 只做静态解析。渲染对照使用[原创输入](tests/render_cases.py)，模拟 Direct3D 接口并记录原版请求。[逐条比较](tests/render_diff.py)对 UV 按 float32 位模式核对，旋转和部分投影 XY 允许小于 1/1024 像素的误差，观测最大值 1/8192。离线摘要另将 XY 量化到 1/64 像素，便于跨编译器回归。完整复核见[显卡和副本测试](experiments.md#显卡重放与原引擎副本)。
 
 ### 可选的页面和 Studio 交叉检查
 

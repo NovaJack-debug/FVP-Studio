@@ -2,13 +2,17 @@
   {
     "name": "Manager", "size": null, "description": "全局管理器，只记录已定位字段。",
     "fields": [
+      {"offset":12,"type":"HWND*","name":"parentWindow","note":"顶层窗口，用于查询所在显示器","evidence_rva":268679},
+      {"offset":16,"type":"HWND*","name":"renderWindow","note":"移动与呈现使用的子窗口","evidence_rva":268982},
       {"offset":96,"type":"i32","name":"canvasWidth","note":"GameMode 的宽度","evidence_rva":233508},
       {"offset":100,"type":"i32","name":"canvasHeight","note":"GameMode 的高度","evidence_rva":233532},
-      {"offset":104,"type":"i32","name":"initialWidthCopy","note":"加载时复制的宽","evidence_rva":233551},
-      {"offset":108,"type":"i32","name":"initialHeightCopy","note":"加载时复制的高","evidence_rva":233563},
-      {"offset":112,"type":"i32","name":"initialZero70","note":"加载时清零","evidence_rva":233571},
-      {"offset":116,"type":"i32","name":"initialZero74","note":"加载时清零","evidence_rva":233580},
+      {"offset":104,"type":"i32","name":"outputWidth","note":"初值取画布宽，适配时按比例计算","evidence_rva":268902},
+      {"offset":108,"type":"i32","name":"outputHeight","note":"初值取画布高，适配时按比例计算","evidence_rva":268923},
+      {"offset":112,"type":"i32","name":"outputX","note":"子窗口相对左边的留白","evidence_rva":268963},
+      {"offset":116,"type":"i32","name":"outputY","note":"子窗口相对上边的留白","evidence_rva":268926},
+      {"offset":120,"type":"i32","name":"activeWindowMode","note":"已设置的窗口模式","evidence_rva":269008},
       {"offset":128,"type":"u8","name":"windowOption","note":"WindowMode 4、5、6 操作的开关","evidence_rva":250376},
+      {"offset":129,"type":"u8","name":"exitOption","note":"ExitMode 1、2 写入的开关","evidence_rva":238086},
       {"offset":140,"type":"Video*","name":"video","note":"显示对象","evidence_rva":279591},
       {"offset":144,"type":"FontRaster*","name":"raster","note":"字形工作区对象","evidence_rva":279346},
       {"offset":148,"type":"FontList*","name":"fontList","note":"字体列表","evidence_rva":279411},
@@ -26,7 +30,21 @@
       {"offset":4052,"type":"i32","name":"thumbnailHeight","note":"存档缩略图高度","evidence_rva":246144},
       {"offset":4056,"type":"u8","name":"controlPulse","note":"ControlPulse 写 1","evidence_rva":226400},
       {"offset":4060,"type":"u32[262144]","name":"readTextBits","note":"文字起始字节的文件偏移作为位索引","evidence_rva":248716},
+      {"offset":1052636,"type":"Primitive","name":"dissolveTile","note":"转场覆盖的矩形","evidence_rva":225311},
+      {"offset":1052688,"type":"i32","name":"dissolveMode","note":"0 关闭，1 保持，2 和 3 淡入淡出，4 和 5 遮罩","evidence_rva":225217},
+      {"offset":1052692,"type":"i32","name":"dissolveColor","note":"调色板下标","evidence_rva":237690},
+      {"offset":1052696,"type":"i32","name":"dissolveDuration","note":"转场时长，取值 1 至 300000","evidence_rva":237629},
+      {"offset":1052700,"type":"i32","name":"dissolveElapsed","note":"当前进度计数","evidence_rva":225232},
+      {"offset":1052704,"type":"Primitive","name":"systemTile","note":"系统覆盖层矩形","evidence_rva":225771},
+      {"offset":1052756,"type":"u32","name":"systemColor","note":"系统覆盖层颜色","evidence_rva":225759},
+      {"offset":1052760,"type":"i32","name":"systemMode","note":"系统覆盖层状态","evidence_rva":225637},
+      {"offset":1052764,"type":"i32","name":"systemDuration","note":"系统覆盖时长","evidence_rva":225615},
+      {"offset":1052768,"type":"i32","name":"systemElapsed","note":"系统覆盖进度","evidence_rva":225599},
+      {"offset":1052772,"type":"Graph[4096]","name":"graphs","note":"图片槽数组，步长 0x51C","evidence_rva":232298},
       {"offset":6413668,"type":"Primitive[4096]","name":"primitives","note":"编号 × 0x34","evidence_rva":245695},
+      {"offset":6626660,"type":"i32","name":"exitGroup","note":"非零时最后绘制的额外根图层编号","evidence_rva":244087},
+      {"offset":6626664,"type":"u8","name":"exitOverlay","note":"ExitMode 3 写入，影响额外绘制参数","evidence_rva":238133},
+      {"offset":6626668,"type":"i32","name":"exitThread","note":"ExitMode 3 记录当前线程","evidence_rva":238145},
       {"offset":6873004,"type":"Reader","name":"script","note":"HCB 内存读取器","evidence_rva":233283},
       {"offset":6873020,"type":"Value*","name":"globals","note":"两类全局值的连续存储","evidence_rva":233453},
       {"offset":6873024,"type":"Thread[32]","name":"threads","note":"启动时循环初始化，步长 0xB28","evidence_rva":266047},
@@ -40,6 +58,7 @@
       {"offset":6966768,"type":"Table[256]","name":"tables","note":"按 20 字节步长取表","evidence_rva":287475},
       {"offset":6971888,"type":"i16[256]","name":"tableIds","note":"表空闲编号栈","evidence_rva":265961},
       {"offset":6972400,"type":"i16[256]","name":"tableRefs","note":"总引用计数","evidence_rva":231981},
+      {"offset":6972912,"type":"i32[3]","name":"camera","note":"V3DSet 设置的投影参考位置","evidence_rva":228638},
       {"offset":6973124,"type":"i32","name":"selectedFont","note":"启动时先设为 -1，随后由字体选择程序调整","evidence_rva":266027},
       {"offset":6973128,"type":"i32","name":"globalCount","note":"HCB 中为有符号 16 位","evidence_rva":233352},
       {"offset":6973132,"type":"i32","name":"volatileCount","note":"HCB 中为有符号 16 位","evidence_rva":233381},
@@ -135,7 +154,10 @@
       {"offset":6,"type":"u8","name":"flags","note":"0x40 为更新标记","evidence_rva":245726},
       {"offset":7,"type":"u8","name":"alpha","note":"0 到 255","evidence_rva":227728},
       {"offset":8,"type":"u8","name":"blend","note":"混合开关","evidence_rva":244256},
+      {"offset":10,"type":"i16","name":"parent","note":"所在组，−1 表示没有父组","evidence_rva":251512},
       {"offset":12,"type":"i16","name":"link0c","note":"切换类型时写 -1","evidence_rva":236645},
+      {"offset":14,"type":"i16","name":"previous","note":"同组前驱","evidence_rva":251554},
+      {"offset":16,"type":"i16","name":"next","note":"同组后继","evidence_rva":251520},
       {"offset":18,"type":"i16","name":"z","note":"整数限制在 100 到 10000","evidence_rva":245806},
       {"offset":20,"type":"i16","name":"x","note":"PrimSetXY 第 2 参低 16 位","evidence_rva":245708},
       {"offset":22,"type":"i16","name":"y","note":"PrimSetXY 第 3 参低 16 位","evidence_rva":245722},
@@ -144,6 +166,8 @@
       {"offset":32,"type":"i16[2]","name":"op","note":"原点参数","evidence_rva":244368},
       {"offset":36,"type":"i16","name":"angle","note":"按 3600 取非负余数","evidence_rva":244464},
       {"offset":38,"type":"i16[2]","name":"scale","note":"默认 1000，整数范围 100 到 10000","evidence_rva":244608},
+      {"offset":42,"type":"i16","name":"first","note":"组内首个子节点","evidence_rva":251532},
+      {"offset":44,"type":"i16","name":"last","note":"组内最后一个子节点","evidence_rva":251536},
       {"offset":46,"type":"i16","name":"resource","note":"图片或雪效果编号","evidence_rva":244992},
       {"offset":48,"type":"i16","name":"tile","note":"色块参数","evidence_rva":245312},
       {"offset":50,"type":"i16","name":"text","note":"文本槽编号","evidence_rva":245184}
@@ -152,6 +176,7 @@
   {
     "name": "Text", "size": 1608, "description": "文本槽对象。下列字段不构成完整渲染器。",
     "fields": [
+      {"offset":4,"type":"Graph","name":"graph","note":"上传文字像素后交给图片绘制函数","evidence_rva":232552},
       {"offset":1312,"type":"u8*","name":"pixelBuffer","note":"宽 × 高 × 4 的分配路径","evidence_rva":200482},
       {"offset":1424,"type":"i16","name":"font","note":"正文的字体编号","evidence_rva":149493},
       {"offset":1426,"type":"u8","name":"size","note":"12 到 64","evidence_rva":149540},
@@ -180,12 +205,34 @@
     "name": "Video", "size": 732, "description": "D3D9 显示对象。初始化取值不等同最终呈现。",
     "fields": [
       {"offset":4,"type":"IDirect3D9*","name":"d3d","note":"适配器模式枚举","evidence_rva":182980},
+      {"offset":8,"type":"IDirect3DDevice9*","name":"device","note":"HAL 设备","evidence_rva":193032},
+      {"offset":72,"type":"u32","name":"textureCaps","note":"取 0x20 位判断正方形限制","evidence_rva":174299},
+      {"offset":316,"type":"f32[4]","name":"clearColor","note":"清屏颜色的四个归一化分量","evidence_rva":182604},
       {"offset":332,"type":"u32[14]","name":"windowed","note":"窗口模式的初始呈现参数","evidence_rva":182842},
       {"offset":444,"type":"u32[14]","name":"fullscreen","note":"枚举匹配后填写全屏参数","evidence_rva":183093},
+      {"offset":500,"type":"D3DPRESENT_PARAMETERS*","name":"selected","note":"重置时使用的呈现参数","evidence_rva":192661},
+      {"offset":504,"type":"i32","name":"active","note":"生效的设备模式","evidence_rva":193004},
       {"offset":508,"type":"i32","name":"request","note":"WindowMode 使用的内部请求值","evidence_rva":250305},
       {"offset":513,"type":"u8","name":"matched","note":"适配器有尺寸完全相同的模式","evidence_rva":183224},
+      {"offset":516,"type":"IDirect3DTexture9*","name":"sceneTexture","note":"场景目标纹理","evidence_rva":187955},
+      {"offset":520,"type":"IDirect3DSurface9*","name":"sceneSurface","note":"场景纹理第 0 级表面","evidence_rva":187976},
+      {"offset":524,"type":"Viewport","name":"sceneViewport","note":"有效画布区域","evidence_rva":173811},
+      {"offset":548,"type":"IDirect3DTexture9*","name":"historyTexture","note":"上一帧纹理，资源编号 −1","evidence_rva":188055},
+      {"offset":552,"type":"IDirect3DSurface9*","name":"historySurface","note":"呈现后复制的目的表面","evidence_rva":188076},
+      {"offset":556,"type":"IDirect3DTexture9*","name":"auxTexture","note":"辅助目标纹理","evidence_rva":188101},
+      {"offset":560,"type":"IDirect3DSurface9*","name":"auxSurface","note":"辅助目标表面","evidence_rva":188122},
+      {"offset":564,"type":"IDirect3DTexture9*","name":"readbackTexture","note":"系统内存全尺寸纹理","evidence_rva":188466},
+      {"offset":568,"type":"IDirect3DSurface9*","name":"readbackSurface","note":"全尺寸读回表面","evidence_rva":188487},
+      {"offset":572,"type":"IDirect3DTexture9*","name":"thumbnailTexture","note":"系统内存缩略图纹理","evidence_rva":188513},
+      {"offset":576,"type":"Viewport","name":"full","note":"辅助全尺寸视口","evidence_rva":188173},
+      {"offset":600,"type":"Viewport","name":"half","note":"二分之一宽高","evidence_rva":188221},
+      {"offset":624,"type":"Viewport","name":"quarter","note":"四分之一宽高","evidence_rva":188278},
+      {"offset":648,"type":"Viewport","name":"eighth","note":"八分之一宽高","evidence_rva":188350},
+      {"offset":672,"type":"Viewport","name":"preview","note":"缩略图视口","evidence_rva":188407},
       {"offset":696,"type":"i32[2]","name":"canvas","note":"构造时复制逻辑宽高","evidence_rva":279553},
-      {"offset":704,"type":"i32[2]","name":"thumbnail","note":"存档缩略图参数","evidence_rva":183858}
+      {"offset":704,"type":"i32[2]","name":"thumbnail","note":"存档缩略图参数","evidence_rva":183858},
+      {"offset":720,"type":"u8*","name":"mask","note":"与画布同尺寸的遮罩数据","evidence_rva":183381},
+      {"offset":724,"type":"Media*","name":"media","note":"媒体播放对象","evidence_rva":193226}
     ]
   },
   {
@@ -220,6 +267,33 @@
       {"offset":26,"type":"i16","name":"bodyBottom","note":"正文下边界增量","evidence_rva":149093},
       {"offset":32,"type":"i16","name":"rubySpacing","note":"注音横向附加间距","evidence_rva":149435},
       {"offset":36,"type":"i16","name":"rubyBottom","note":"注音下边界增量和正文偏移的一部分","evidence_rva":148886}
+    ]
+  },
+  {
+    "name": "Graph", "size": 1308, "description": "图片和文本共用的纹理记录，分块上限为 16 × 16。",
+    "fields": [
+      {"offset":4,"type":"IDirect3DTexture9*[256]","name":"textures","note":"纹理指针表","evidence_rva":177810},
+      {"offset":1031,"type":"u8","name":"single","note":"分配时的单纹理标志","evidence_rva":166798},
+      {"offset":1032,"type":"u32[16]","name":"columnWidths","note":"各列分配宽度","evidence_rva":166507},
+      {"offset":1096,"type":"u32[16]","name":"rowHeights","note":"各行分配高度","evidence_rva":166552},
+      {"offset":1160,"type":"u32[16]","name":"validColumnWidths","note":"各列有效像素宽度","evidence_rva":166460},
+      {"offset":1224,"type":"u32[16]","name":"validRowHeights","note":"各行有效像素高度","evidence_rva":166421},
+      {"offset":1288,"type":"u8","name":"ready","note":"纹理已分配","evidence_rva":166827},
+      {"offset":1292,"type":"char*","name":"path","note":"载入时复制的资源名","evidence_rva":166877},
+      {"offset":1296,"type":"i16[2]","name":"size","note":"图片像素宽高","evidence_rva":166767},
+      {"offset":1300,"type":"i16[2]","name":"origin","note":"NVSG 给出的显示偏移","evidence_rva":167029},
+      {"offset":1304,"type":"i16[2]","name":"pivot","note":"无图层覆盖时的变换基点","evidence_rva":167051}
+    ]
+  },
+  {
+    "name": "Viewport", "size": 24, "description": "D3DVIEWPORT9。以主视口初始化为例。",
+    "fields": [
+      {"offset":0,"type":"u32","name":"x","note":"左边","evidence_rva":188023},
+      {"offset":4,"type":"u32","name":"y","note":"上边","evidence_rva":188029},
+      {"offset":8,"type":"u32","name":"width","note":"有效宽度","evidence_rva":188011},
+      {"offset":12,"type":"u32","name":"height","note":"有效高度","evidence_rva":188035},
+      {"offset":16,"type":"f32","name":"minZ","note":"最小深度","evidence_rva":188003},
+      {"offset":20,"type":"f32","name":"maxZ","note":"最大深度","evidence_rva":188017}
     ]
   }
 ]

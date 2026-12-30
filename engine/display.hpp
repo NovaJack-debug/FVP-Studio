@@ -54,10 +54,10 @@ private:
 struct Primitive {
     std::uint32_t unknown00 = 0;
     Byte kind = 0, draw = 0, flags = 0, alpha = 0, blend = 0, unknown09 = 0;
-    std::int16_t unknown0a = 0, link0c = 0, unknown0e = 0, unknown10 = 0;
+    std::int16_t parent = -1, link0c = -1, previous = 0, next = 0;
     std::int16_t z = 0, x = 0, y = 0, width = 0, height = 0;
-    std::int16_t u = 0, v = 0, opX = 0, opY = 0, angle = 0, scaleX = 0, scaleY = 0;
-    std::int16_t unknown2a = 0, unknown2c = 0, resource = 0, tile = 0, text = 0;
+    std::int16_t u = 0, v = 0, opX = 0, opY = 0, angle = 0, scaleX = 1000, scaleY = 1000;
+    std::int16_t first = 0, last = 0, resource = 0, tile = 0, text = 0;
 };
 static_assert(sizeof(Primitive) == 0x34 && offsetof(Primitive, x) == 0x14 &&
               offsetof(Primitive, resource) == 0x2e && offsetof(Primitive, text) == 0x32);
@@ -81,8 +81,45 @@ inline void assignIf(int& target, Value source, int low, int high) {
     if (within(source, low, high)) target = source.integer();
 }
 
+// Engine+0x100FDC. Model a single frame after a scripted Dissolve.
+// A text argument represents a caller-supplied, matching type-3 mask.
+struct Dissolve {
+    int kind = 0, color = 1, duration = 0, elapsed = 0;
+    int x = 0, y = 0, width = 0, height = 0;
+    bool rectangle = false, capture = false;
+    void start(const Value* a, Size s) {
+        if (!within(a[0], 1, 300000)) return;
+        duration = a[0].integer();
+        elapsed = 0;
+        if (within(a[1], 1, 255)) {
+            kind = 3;
+            color = a[1].integer();
+            rectangle = true;
+            x = y = 0;
+            width = s.width;
+            height = s.height;
+            // RVAs 0x3A0BC and 0x3A0CC both store X, in that order.
+            if (a[3].is(Tag::Int)) x = signed16(a[3].bits);
+            if (a[4].is(Tag::Int)) x = signed16(a[4].bits);
+            if (a[5].is(Tag::Int)) width = signed16(a[5].bits);
+            if (a[6].is(Tag::Int)) height = signed16(a[6].bits);
+        } else if (a[1].text()) {
+            kind = a[2].is(Tag::True) ? 5 : 4;
+            capture = true;
+        } else {
+            kind = 2;
+        }
+    }
+    void advance(int ticks) {
+        check(ticks >= 0 && ticks <= 300000, "unsupported frame delta");
+        if (kind <= 1) return;
+        elapsed += ticks;
+        if (elapsed >= duration) kind = kind == 3 ? 1 : 0;
+    }
+};
+
 struct Display {
-    // The test scene starts blank. The native startup defaults are separate.
+    // Constructor fields plus the group and palette part of Engine::InitLayers.
     std::array<Primitive, 4096> primitives{};
     std::array<TextState, 32> text{};
     std::array<std::uint32_t, 256> palette{};
@@ -90,6 +127,17 @@ struct Display {
     int selectedFont = 0;
     Presentation presentation;
     Size thumbnail{};
+    std::vector<Size> thumbnailRequests;
+    int exitGroup = 0;
+    std::array<int, 3> camera{};
+    Dissolve dissolve{};
+
+    Display() {
+        palette[1] = 0xff000000u;
+        palette[2] = 0xffffffffu;
+        changeKind(primitives[0], 1);
+        primitives[0].next = -1;
+    }
 
     void colorSet(const Value* a) {
         if (!within(a[0], 0, 255)) return;
@@ -102,14 +150,106 @@ struct Display {
         }
     }
 
-    static void changeKind(Primitive& p, Byte kind) {
-        check(p.kind != 1, "group unlink not modelled");
+    Primitive& node(int id) {
+        check(id >= 0 && id < int(primitives.size()), "invalid primitive index");
+        return primitives[unsigned(id)];
+    }
+    void unlink(int id) {
+        auto& child = node(id);
+        if (child.parent == -1) return;
+        auto& group = node(child.parent);
+        if (child.previous == -1) group.first = child.next;
+        else node(child.previous).next = child.next;
+        if (child.next == -1) group.last = child.previous;
+        else node(child.next).previous = child.previous;
+        // The native unlink leaves the old sibling indices in the detached record.
+        child.flags |= 0x40;
+        child.parent = -1;
+    }
+    void changeKind(Primitive& p, Byte kind) {
         if (p.kind != kind) {
+            if (p.kind == 1) {
+                int n = 0;
+                for (int id = p.first; id != -1; id = node(id).next) {
+                    check(++n <= 4096, "group chain cycle");
+                    unlink(id);
+                }
+            }
             p.kind = kind;
             p.draw = 1;
+            if (kind == 1) {
+                p.first = p.last = -1;
+                p.x = p.y = 0;
+            }
         }
         p.flags |= 0x40;
         p.link0c = -1;
+    }
+    void group(Api api, const Value* a) {
+        if (api == Api::PrimExitGroup) {
+            if (within(a[0], 0, 4095)) exitGroup = a[0].integer();
+            return;
+        }
+        if (!within(a[0], 1, 4095)) return;
+        const auto id = std::int16_t(a[0].bits);
+        if (api == Api::PrimGroupOut) return unlink(id);
+        const bool append = api == Api::PrimGroupIn;
+        if (!within(a[1], append ? 0 : 1, 4095)) return;
+        const auto anchor = std::int16_t(a[1].bits);
+        auto& other = node(anchor);
+        auto& child = node(id);
+        if (append) changeKind(other, 1);
+        unlink(id);
+        if (append) {
+            child.parent = anchor;
+            child.next = -1;
+            child.previous = other.first == -1 ? -1 : other.last;
+            if (other.first == -1) other.first = id;
+            else node(other.last).next = id;
+            other.last = id;
+        } else {
+            if (other.parent == -1) return;
+            child.parent = other.parent;
+            child.previous = anchor;
+            child.next = other.next;
+            other.next = id;
+            if (child.next == -1) node(other.parent).last = id;
+            // A middle insertion at RVA 0x38e8c leaves successor.previous unchanged.
+        }
+        child.flags |= 0x40;
+    }
+
+    // Engine::DrawLayers traverses the normal root and an optional second root.
+    // Bounded work, including linked redirects, for malformed input graphs.
+    template<class Draw, class Between>
+    void walk(Draw&& draw, Between&& between) {
+        int budget = 32768;
+        auto visit = [&](auto&& self, int id, int x, int y, unsigned depth) -> void {
+            check(depth < 128, "too many nested groups");
+            Primitive* p = &node(id);
+            while (p->draw) {
+                check(--budget >= 0, "primitive traversal limit");
+                if (p->link0c == -1) break;
+                id = p->link0c;
+                auto& redirect = node(id);
+                redirect.x = p->x;
+                redirect.y = p->y;
+                redirect.alpha = p->alpha;
+                p = &redirect;
+            }
+            if (!p->draw) return;
+            if (p->kind == 1) {
+                for (int i = p->first; i != -1; i = node(i).next) {
+                    check(--budget >= 0, "sibling traversal limit");
+                    self(self, i, x + p->x, y + p->y, depth + 1);
+                }
+            } else if (p->kind == 2 || p->kind == 4 || p->kind == 5 || p->kind == 7) {
+                draw(id, *p, x, y);
+            }
+        };
+        visit(visit, 0, 0, 0, 0);
+        between();
+        if (exitGroup) visit(visit, exitGroup, 0, 0, 0);
     }
     static void setPair(std::int16_t& x, std::int16_t& y, const Value* a) {
         if (a[0].is(Tag::Int)) x = std::int16_t(signed16(a[0].bits));

@@ -13,6 +13,7 @@ const nav = [
   ["home","研究概览","Overview","M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"],
   ["trace","逐步执行","Trace","M5 4v16l11-8zM20 4v16"],
   ["display","画布与全屏","Display","M3 4h18v13H3zM8 21h8M12 17v4"],
+  ["render","4K 渲染实测","D3D9 renderer","M3 3h18v18H3zM3 10h18M11 3v18M15 14l3 3M15 17l3-3"],
   ["glyph","字形合成","Glyph coverage","M4 20 11 4h2l7 16M7 14h10M2 20h5M17 20h5"],
   ["api","系统调用","Native API","M8 6H4v12h4M16 6h4v12h-4M9 12h6"],
   ["op","虚拟机指令","Bytecode","M7 5 2 12l5 7M17 5l5 7-5 7M14 4l-4 16"],
@@ -22,6 +23,8 @@ const nav = [
 let profile = db.profiles[0].id;
 const sample = () => db.samples[profile];
 const addressMap = new Map(db.functions.map(f => [f.rva, f]));
+const graphics = new Map(db.renderer.callsites.map(c => [c.rva, c]));
+const graphicsName = c => c.interface+"::"+c.method;
 const verified = db.verification;
 const totalSteps = verified.steps_per_image * verified.verified_profiles.length;
 const nativeCount = Object.keys(verified.syscall_steps).length;
@@ -46,7 +49,7 @@ function home(){
        <button data-go="fn/${0x38eb0}"><code>01 / HCB</code><b>载入脚本</b><span>入口与画布尺寸</span></button>
        <button data-go="api/PrimSetXY"><code>02 / BIND</code><b>按名称绑定</b><span>脚本编号与参数</span></button>
        <button data-go="op/jz"><code>03 / VM</code><b>执行指令</b><span>取指、分派、退栈</span></button>
-       <button data-go="display"><code>04 / D3D9</code><b>准备全屏参数</b><span>模式与后缓冲</span></button>
+       <button data-go="render"><code>04 / D3D9</code><b>检查 4K 渲染</b><span>图层、视口与后缓冲</span></button>
       </div>
     </div>
     <div class="stats">
@@ -63,7 +66,7 @@ function home(){
       </div>
       <div class="card"><div class="line"><h2>图层与文本调用</h2>${tag("静态计数")}</div>${bars}<p class="hint space">统计脚本中出现的位置数。循环和分支会影响实际执行次数。</p></div>
     </div>
-    <p class="hint">七作共扫描 ${fmt(total)} 条指令。动态验证只执行原创片段，使用模拟的内存、字符串比较和显示设备。图像细节、实机呈现和完整剧情运行不在本次验证范围内。</p>
+    <p class="hint">七作共扫描 ${fmt(total)} 条指令。渲染研究包含原版 x86 指令对照、D3D9 显卡重放和 ${db.hardware.player_runs} 次独立副本测试。使用原创测试卡，未运行完整剧情。</p>
   </div>`;
 }
 
@@ -77,7 +80,7 @@ function entryData(page){
     tags:`${hex(x.handler_rva+0x400000)} ${db.semantics.opcodes[x.name].note}`,data:x}));
   if(page==="fn")return db.functions.map(x=>({id:String(x.rva),title:x.names[0],
     sub:`${hex(x.rva,5)} · ${x.edges.length} edges`,label:{core:"核心",opcode:"指令",native:"原生"}[x.kind],
-    tags:`${x.names.join(" ")} ${hex(x.rva+0x400000)} ${db.core.find(c=>c.rva===x.rva)?.note||""}`,data:x}));
+    tags:`${x.names.join(" ")} ${hex(x.rva+0x400000)} ${db.core.find(c=>c.rva===x.rva)?.note||""} ${x.edges.filter(e=>graphics.has(e.at)).map(e=>graphicsName(graphics.get(e.at))+" "+hex(e.at)+" "+hex(e.at+0x400000)).join(" ")}`,data:x}));
   return [...db.structures.map(x=>({id:x.name,title:x.name,sub:x.size?hex(x.size)+" bytes":"prefix",label:x.fields.length+" 字段",tags:x.description+" "+x.fields.map(f=>f.name+" "+f.note+" "+hex(f.offset)).join(" "),data:x})),
     {id:"globals",title:"Globals",sub:"image RVA",label:db.globals.length+" 项",tags:db.globals.map(v=>v.name+" "+hex(v.rva)).join(" ")}];
 }
@@ -105,7 +108,12 @@ function functions(x){
   const core=db.core.find(v=>v.rva===x.rva);
   const callers=db.functions.flatMap(f=>f.edges.filter(e=>e.to===x.rva).map(edge=>[pointer(edge.at),fnLink(f.rva)]));
   const keys=x.names.map(name=>name.split("::")[1]);
-  const edges=x.edges.map(e=>[pointer(e.at),({direct:"调用",branch:"分支",import:"导入",indirect_call:"间接调用",indirect_jump:"间接跳转"})[e.kind],e.to!==undefined?fnLink(e.to):(e.symbol?`<code>${escapeText(e.symbol)}</code>`:"待确认")]);
+  const edges=x.edges.map(e=>{
+    const c=graphics.get(e.at);
+    if(c)return [pointer(e.at),"D3D9",`<code>${escapeText(graphicsName(c))}</code><br><small>虚表 +${hex(c.offset)}</small>`];
+    if(e.cases)return [pointer(e.at),"分派表",e.cases.map((at,i)=>`#${i+1}　${pointer(at)}`).join("<br>")];
+    return [pointer(e.at),({direct:"调用",branch:"分支",import:"导入",indirect_call:"间接调用",indirect_jump:"间接跳转"})[e.kind],e.to!==undefined?fnLink(e.to):(e.symbol?`<code>${escapeText(e.symbol)}</code>`:"待确认")];
+  });
   return `<div class="card detail">
     <h2 class="mono">${escapeText(x.names[0])}</h2><div class="tiles space">${tag("RVA "+hex(x.rva,5))}${tag("VA "+hex(x.rva+0x400000,8))}${core?tag(core.evidence==="trace"?"执行过部分路径":"静态观察","good"):""}</div>
     ${core?`<p class="note">${escapeText(core.note)}</p>`:`<div class="tiles space">${keys.map(k=>pill((x.kind==="opcode"?"op/":"api/")+k,"查看 "+k,"btn")).join("")}</div>`}
@@ -113,7 +121,7 @@ function functions(x){
     ${callers.length?table(["位置 RVA","来源"],callers):'<p class="hint">当前索引没有直接引用。虚拟机按函数指针间接分派。</p>'}
     <h3 class="panel-title">调用与跨函数分支</h3>
     ${edges.length?table(["位置 RVA","类型","目标"],edges):'<p class="hint">所追踪路径上未记录其他调用。</p>'}
-    <p class="hint space">仅整理已定位入口的静态路径。间接目标和未知地址未自动命名。</p>
+    <p class="hint space">D3D9 名称来自原版指令对照中观测到的接收对象和虚表偏移。其他间接目标只列出有证据的分派表。</p>
   </div>`;
 }
 function layout(record){
@@ -243,7 +251,7 @@ function display(){
        <div class="line space"><h2>准备全屏</h2>${matched?tag("找到匹配模式","good"):tag("无同尺寸模式","warn")}</div>
        ${pairs([["输入字节",hex(byte)],["实际索引",hex(n)],["全屏后缓冲请求",matched?title:"未填入"],["窗口初始宽高","0 × 0"]])}
        <p class="note">${n!==byte?"该字节回落到索引 0。":""}${matched?"枚举匹配后填入逻辑宽高。更大的可用分辨率不会自动覆盖它。":"本段初始化未匹配到宽高。后续窗口处理和实际呈现需要另行验证。"}</p>
-       ${pill("fn/"+0x2c910,"追踪显示对象初始化 →")}`;
+       <div class="tiles">${pill("fn/"+0x2c910,"追踪显示对象初始化 →")}${pill("render/panel_tiles","检查实机全屏输出 →")}</div>`;
   }
   $("mode").onchange=draw;boxes.forEach(b=>b.onchange=draw);
   $("only4k").onclick=()=>{boxes.forEach((c,i)=>c.checked=i===5);draw()};
@@ -308,6 +316,7 @@ function render(){
   if(page==="home")home();
   else if(page==="glyph")glyph();
   else if(page==="display")display();
+  else if(page==="render")rendererPage(id);
   else if(page==="trace")trajectory(id);
   else browser(page,id);
 }

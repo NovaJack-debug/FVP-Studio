@@ -1,0 +1,2166 @@
+{
+  "device": {
+    "hal": true,
+    "windowed": true,
+    "d3dx31": true,
+    "uhd_mode": false,
+    "desktop": [
+      2560,
+      1600
+    ],
+    "max_texture": [
+      16384,
+      16384
+    ]
+  },
+  "probe_architectures": [
+    "x86",
+    "x64"
+  ],
+  "probe": {
+    "hd": {
+      "texture": [
+        2048,
+        2048
+      ],
+      "scene": [
+        1920,
+        1080
+      ],
+      "back": [
+        1920,
+        1080
+      ],
+      "format": 22,
+      "draws": 1,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 2073600,
+      "back_exact": 2073600,
+      "back_stripes": 2073600,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "6d01afc5",
+      "back_rgb32": "6d01afc5"
+    },
+    "qhd": {
+      "texture": [
+        4096,
+        2048
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "back": [
+        2560,
+        1440
+      ],
+      "format": 22,
+      "draws": 1,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 3686400,
+      "back_exact": 3686400,
+      "back_stripes": 3686400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "c0414845",
+      "back_rgb32": "c0414845"
+    },
+    "uhd": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 1,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "03c21ac5"
+    },
+    "uhd-tiles": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 135,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "03c21ac5"
+    },
+    "uhd-preview": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 139,
+      "views": 7,
+      "preview_reads": 1,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "03c21ac5"
+    },
+    "uhd-overlay": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 142,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "4d546f87",
+      "back_rgb32": "4d546f87"
+    },
+    "uhd-to-panel": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        2560,
+        1440
+      ],
+      "format": 22,
+      "draws": 136,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 0,
+      "back_stripes": 13,
+      "seam_errors": 56740,
+      "edge_errors": 7996,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "5dae9b0e"
+    },
+    "uhd-to-hd": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        1920,
+        1080
+      ],
+      "format": 22,
+      "draws": 2,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 0,
+      "back_stripes": 8,
+      "seam_errors": 33345,
+      "edge_errors": 5996,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "43065a1f"
+    },
+    "hd-to-uhd": {
+      "texture": [
+        2048,
+        2048
+      ],
+      "scene": [
+        1920,
+        1080
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 2,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 2073600,
+      "back_exact": 2,
+      "back_stripes": 55,
+      "seam_errors": 129569,
+      "edge_errors": 11995,
+      "scene_rgb32": "6d01afc5",
+      "back_rgb32": "ac556d50"
+    },
+    "uhd-history": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 136,
+      "views": 4,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 2,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "03c21ac5"
+    },
+    "uhd-mask": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 136,
+      "views": 4,
+      "preview_reads": 0,
+      "mask_reads": 1,
+      "presents": 2,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "dce19b65",
+      "back_rgb32": "dce19b65"
+    },
+    "uhd-mask-soft": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 136,
+      "views": 4,
+      "preview_reads": 0,
+      "mask_reads": 1,
+      "presents": 2,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "dce19b65",
+      "back_rgb32": "dce19b65"
+    },
+    "composed-qhd": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "back": [
+        2560,
+        1440
+      ],
+      "format": 22,
+      "draws": 61,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 3686400,
+      "back_exact": 60,
+      "back_stripes": 60,
+      "seam_errors": 56725,
+      "edge_errors": 7981,
+      "scene_rgb32": "c0414845",
+      "back_rgb32": "a655a66b"
+    },
+    "aligned-qhd": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "back": [
+        2560,
+        1440
+      ],
+      "format": 22,
+      "draws": 61,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 3686400,
+      "back_exact": 3686400,
+      "back_stripes": 3686400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "c0414845",
+      "back_rgb32": "c0414845"
+    },
+    "composed-uhd": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 136,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 120,
+      "back_stripes": 120,
+      "seam_errors": 129548,
+      "edge_errors": 11974,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "abe8f15a"
+    },
+    "aligned-uhd": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "format": 22,
+      "draws": 136,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "03c21ac5"
+    }
+  },
+  "player_runs": 129,
+  "player": {
+    "aligned-qhd": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 1,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        2560,
+        1440
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 61,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 3686400,
+        "back_exact": 3686400,
+        "back_stripes": 3686400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "c0414845",
+        "back_rgb32": "c0414845"
+      },
+      "frame_15": {
+        "draws": 61,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 3686400,
+        "back_exact": 3686400,
+        "back_stripes": 3686400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "c0414845",
+        "back_rgb32": "c0414845"
+      }
+    },
+    "aligned-qhd-mask": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 1,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        2560,
+        1440
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 61,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 3686400,
+        "back_exact": 3686400,
+        "back_stripes": 3686400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "c0414845",
+        "back_rgb32": "c0414845"
+      },
+      "frame_15": {
+        "draws": 2,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 1844955,
+        "back_exact": 1844955,
+        "back_stripes": 2304000,
+        "edge_errors": 3998,
+        "seam_errors": 28356,
+        "reference_exact": 3686400,
+        "scene_quadrants": [
+          460351,
+          460348,
+          460346,
+          460353
+        ],
+        "back_quadrants": [
+          460351,
+          460348,
+          460346,
+          460353
+        ],
+        "scene_rgb32": "01b980c5",
+        "back_rgb32": "01b980c5"
+      }
+    },
+    "cg-composed": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 2031,
+        "back_stripes": 518400,
+        "edge_errors": 5991,
+        "seam_errors": 33315,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "7bc60245"
+      },
+      "frame_15": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 2031,
+        "back_stripes": 518400,
+        "edge_errors": 5991,
+        "seam_errors": 33315,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "7bc60245"
+      }
+    },
+    "cg-depth-composed": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 2031,
+        "back_stripes": 518400,
+        "edge_errors": 5991,
+        "seam_errors": 33315,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "7bc60245"
+      },
+      "frame_15": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 2031,
+        "back_stripes": 518400,
+        "edge_errors": 5991,
+        "seam_errors": 33315,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "7bc60245"
+      }
+    },
+    "cg-depth-hd": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        1920,
+        1080
+      ],
+      "texture": [
+        2048,
+        2048
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 0,
+        "back_exact": 0,
+        "back_stripes": 0,
+        "edge_errors": 5996,
+        "seam_errors": 33345,
+        "scene_rgb32": "7d19b745",
+        "back_rgb32": "7d19b745"
+      },
+      "frame_15": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 0,
+        "back_exact": 0,
+        "back_stripes": 0,
+        "edge_errors": 5996,
+        "seam_errors": 33345,
+        "scene_rgb32": "7d19b745",
+        "back_rgb32": "7d19b745"
+      }
+    },
+    "cg-hd": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        1920,
+        1080
+      ],
+      "texture": [
+        2048,
+        2048
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 0,
+        "back_exact": 0,
+        "back_stripes": 0,
+        "edge_errors": 5996,
+        "seam_errors": 33345,
+        "scene_rgb32": "7d19b745",
+        "back_rgb32": "7d19b745"
+      },
+      "frame_15": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 0,
+        "back_exact": 0,
+        "back_stripes": 0,
+        "edge_errors": 5996,
+        "seam_errors": 33345,
+        "scene_rgb32": "7d19b745",
+        "back_rgb32": "7d19b745"
+      }
+    },
+    "cg-mask-repaired": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 2031,
+        "back_stripes": 518400,
+        "edge_errors": 5991,
+        "seam_errors": 33315,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "7bc60245"
+      },
+      "frame_15": {
+        "draws": 1,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 4151257,
+        "back_exact": 1037745,
+        "back_stripes": 1278720,
+        "edge_errors": 2997,
+        "seam_errors": 16658,
+        "reference_exact": 8294400,
+        "scene_quadrants": [
+          1035797,
+          1035791,
+          1035788,
+          1035794
+        ],
+        "back_quadrants": [
+          259200,
+          259200,
+          259200,
+          259200
+        ],
+        "scene_rgb32": "e5383905",
+        "back_rgb32": "f9499c05"
+      }
+    },
+    "cg-panel": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 1,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 136,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 0,
+        "back_stripes": 13,
+        "edge_errors": 7996,
+        "seam_errors": 56740,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "5dae9b0e"
+      },
+      "frame_15": {
+        "draws": 136,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 0,
+        "back_stripes": 13,
+        "edge_errors": 7996,
+        "seam_errors": 56740,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "5dae9b0e"
+      }
+    },
+    "cg-panel-adapter": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 1,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 136,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 0,
+        "back_stripes": 13,
+        "edge_errors": 7996,
+        "seam_errors": 56740,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "5dae9b0e"
+      },
+      "frame_15": {
+        "draws": 136,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 0,
+        "back_stripes": 13,
+        "edge_errors": 7996,
+        "seam_errors": 56740,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "5dae9b0e"
+      }
+    },
+    "compose": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 2,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 40,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 1,
+        "back_exact": 28,
+        "back_stripes": 28,
+        "edge_errors": 5996,
+        "seam_errors": 33317,
+        "scene_rgb32": "de08c24d",
+        "back_rgb32": "1d650d73"
+      },
+      "frame_15": {
+        "draws": 40,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 1,
+        "back_exact": 28,
+        "back_stripes": 28,
+        "edge_errors": 5996,
+        "seam_errors": 33317,
+        "scene_rgb32": "de08c24d",
+        "back_rgb32": "1d650d73"
+      }
+    },
+    "compose-1440-baseline": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 40,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 1,
+        "back_exact": 40,
+        "back_stripes": 40,
+        "edge_errors": 5984,
+        "seam_errors": 33305,
+        "scene_rgb32": "3da3fef4",
+        "back_rgb32": "f4af990d"
+      },
+      "frame_15": {
+        "draws": 1,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 1843936,
+        "back_exact": 748034,
+        "back_stripes": 922319,
+        "edge_errors": 3613,
+        "seam_errors": 21595,
+        "reference_exact": 1324824,
+        "scene_quadrants": [
+          460800,
+          230400,
+          230401,
+          115200
+        ],
+        "back_quadrants": [
+          257292,
+          128628,
+          128647,
+          64314
+        ],
+        "scene_rgb32": "cecc6e1e",
+        "back_rgb32": "2e11584e"
+      }
+    },
+    "compose-1440-repaired": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 40,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 1,
+        "back_exact": 40,
+        "back_stripes": 40,
+        "edge_errors": 5984,
+        "seam_errors": 33305,
+        "scene_rgb32": "3da3fef4",
+        "back_rgb32": "f4af990d"
+      },
+      "frame_15": {
+        "draws": 1,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 922415,
+        "back_exact": 1036819,
+        "back_stripes": 1036819,
+        "edge_errors": 2990,
+        "seam_errors": 16653,
+        "reference_exact": 3686400,
+        "scene_quadrants": [
+          460800,
+          460800,
+          460800,
+          460800
+        ],
+        "back_quadrants": [
+          259200,
+          259200,
+          259200,
+          259200
+        ],
+        "scene_rgb32": "52f72c46",
+        "back_rgb32": "136ac9ad"
+      }
+    },
+    "compose-2160-baseline": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 40,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 1,
+        "back_exact": 28,
+        "back_stripes": 28,
+        "edge_errors": 5996,
+        "seam_errors": 33317,
+        "scene_rgb32": "de08c24d",
+        "back_rgb32": "1d650d73"
+      },
+      "frame_15": {
+        "draws": 1,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 4150034,
+        "back_exact": 916673,
+        "back_stripes": 1131840,
+        "edge_errors": 3479,
+        "seam_errors": 19009,
+        "reference_exact": 3629618,
+        "scene_quadrants": [
+          1036800,
+          0,
+          1,
+          0
+        ],
+        "back_quadrants": [
+          241920,
+          0,
+          0,
+          0
+        ],
+        "scene_rgb32": "863977ee",
+        "back_rgb32": "3e266afe"
+      }
+    },
+    "compose-2160-panel-baseline": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 1,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 41,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 1,
+        "back_exact": 0,
+        "back_stripes": 0,
+        "edge_errors": 7996,
+        "seam_errors": 56740,
+        "scene_rgb32": "de08c24d",
+        "back_rgb32": "1b34c7f7"
+      },
+      "frame_15": {
+        "draws": 2,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 4150034,
+        "back_exact": 1538789,
+        "back_stripes": 1887820,
+        "edge_errors": 4616,
+        "seam_errors": 33038,
+        "reference_exact": 3629618,
+        "scene_quadrants": [
+          1036800,
+          0,
+          1,
+          0
+        ],
+        "back_quadrants": [
+          611959,
+          429,
+          735,
+          0
+        ],
+        "scene_rgb32": "863977ee",
+        "back_rgb32": "1c19b7cb"
+      }
+    },
+    "compose-2160-panel-repaired": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 1,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 41,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 1,
+        "back_exact": 0,
+        "back_stripes": 0,
+        "edge_errors": 7996,
+        "seam_errors": 56740,
+        "scene_rgb32": "de08c24d",
+        "back_rgb32": "1b34c7f7"
+      },
+      "frame_15": {
+        "draws": 2,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 2075501,
+        "back_exact": 696337,
+        "back_stripes": 826788,
+        "edge_errors": 6281,
+        "seam_errors": 46847,
+        "reference_exact": 8294400,
+        "scene_quadrants": [
+          1036800,
+          1036800,
+          1036800,
+          1036800
+        ],
+        "back_quadrants": [
+          540091,
+          610067,
+          540714,
+          610560
+        ],
+        "scene_rgb32": "aae3d174",
+        "back_rgb32": "003a7868"
+      }
+    },
+    "compose-2160-repaired": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 40,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 1,
+        "back_exact": 28,
+        "back_stripes": 28,
+        "edge_errors": 5996,
+        "seam_errors": 33317,
+        "scene_rgb32": "de08c24d",
+        "back_rgb32": "1d650d73"
+      },
+      "frame_15": {
+        "draws": 1,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 2075501,
+        "back_exact": 1036814,
+        "back_stripes": 1036814,
+        "edge_errors": 2998,
+        "seam_errors": 16658,
+        "reference_exact": 8294400,
+        "scene_quadrants": [
+          1036800,
+          1036800,
+          1036800,
+          1036800
+        ],
+        "back_quadrants": [
+          259200,
+          259200,
+          259200,
+          259200
+        ],
+        "scene_rgb32": "aae3d174",
+        "back_rgb32": "056a6aac"
+      }
+    },
+    "composed-qhd": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 1,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        2560,
+        1440
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 61,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 3686400,
+        "back_exact": 60,
+        "back_stripes": 60,
+        "edge_errors": 7981,
+        "seam_errors": 56725,
+        "scene_rgb32": "c0414845",
+        "back_rgb32": "a655a66b"
+      },
+      "frame_15": {
+        "draws": 61,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 3686400,
+        "back_exact": 60,
+        "back_stripes": 60,
+        "edge_errors": 7981,
+        "seam_errors": 56725,
+        "scene_rgb32": "c0414845",
+        "back_rgb32": "a655a66b"
+      }
+    },
+    "hd": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 2,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "scene": [
+        1920,
+        1080
+      ],
+      "texture": [
+        2048,
+        2048
+      ],
+      "frame_2": {
+        "draws": 40,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 2073600,
+        "back_exact": 2073600,
+        "back_stripes": 2073600,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "6d01afc5",
+        "back_rgb32": "6d01afc5"
+      },
+      "frame_15": {
+        "draws": 40,
+        "back": [
+          1920,
+          1080
+        ],
+        "scene_exact": 2073600,
+        "back_exact": 2073600,
+        "back_stripes": 2073600,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "6d01afc5",
+        "back_rgb32": "6d01afc5"
+      }
+    },
+    "qhd": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 2,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        2560,
+        1440
+      ],
+      "canvas": [
+        2560,
+        1440
+      ],
+      "scene": [
+        2560,
+        1440
+      ],
+      "texture": [
+        4096,
+        2048
+      ],
+      "frame_2": {
+        "draws": 60,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 3686400,
+        "back_exact": 3686400,
+        "back_stripes": 3686400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "c0414845",
+        "back_rgb32": "c0414845"
+      },
+      "frame_15": {
+        "draws": 60,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 3686400,
+        "back_exact": 3686400,
+        "back_stripes": 3686400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "c0414845",
+        "back_rgb32": "c0414845"
+      }
+    },
+    "uhd-adapter": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 1,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        3840,
+        2160
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      },
+      "frame_15": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      }
+    },
+    "uhd-history": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        3840,
+        2160
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      },
+      "frame_15": {
+        "draws": 1,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      }
+    },
+    "uhd-mask": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        3840,
+        2160
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      },
+      "frame_15": {
+        "draws": 1,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "dce19b65",
+        "back_rgb32": "dce19b65"
+      }
+    },
+    "uhd-mask-passthrough": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        3840,
+        2160
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      },
+      "frame_15": {
+        "draws": 1,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "dce19b65",
+        "back_rgb32": "dce19b65"
+      }
+    },
+    "uhd-overlay": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 7,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        3840,
+        2160
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 142,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "4d546f87",
+        "back_rgb32": "4d546f87"
+      },
+      "frame_15": {
+        "draws": 142,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "4d546f87",
+        "back_rgb32": "4d546f87"
+      }
+    },
+    "uhd-rgba": {
+      "profiles": [
+        "iroseka"
+      ],
+      "runs": 2,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        3840,
+        2160
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      },
+      "frame_15": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      }
+    },
+    "uhd-tiles": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 14,
+      "rgb_profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        3840,
+        2160
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      },
+      "frame_15": {
+        "draws": 135,
+        "back": [
+          3840,
+          2160
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 8294400,
+        "back_stripes": 8294400,
+        "edge_errors": 0,
+        "seam_errors": 0,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "03c21ac5"
+      }
+    },
+    "uhd-to-panel": {
+      "profiles": [
+        "iroseka",
+        "irohika",
+        "akaseka",
+        "hoshi",
+        "hoshi-eh",
+        "astral",
+        "finale"
+      ],
+      "runs": 8,
+      "rgb_profiles": [
+        "iroseka"
+      ],
+      "image": [
+        3840,
+        2160
+      ],
+      "canvas": [
+        3840,
+        2160
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "texture": [
+        4096,
+        4096
+      ],
+      "frame_2": {
+        "draws": 136,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 0,
+        "back_stripes": 13,
+        "edge_errors": 7996,
+        "seam_errors": 56740,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "5dae9b0e"
+      },
+      "frame_15": {
+        "draws": 136,
+        "back": [
+          2560,
+          1440
+        ],
+        "scene_exact": 8294400,
+        "back_exact": 0,
+        "back_stripes": 13,
+        "edge_errors": 7996,
+        "seam_errors": 56740,
+        "scene_rgb32": "03c21ac5",
+        "back_rgb32": "5dae9b0e"
+      }
+    }
+  }
+}

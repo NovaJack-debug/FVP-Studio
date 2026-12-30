@@ -234,6 +234,34 @@
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
       "source": "engine/vm.hpp"
     },
+    "ExitMode": {
+      "note": "1 和 2 写管理器 +0x81，3 和 4 切换退出叠层。模型限无关闭事件的单线程，未处理关闭消息。",
+      "source": "engine/vm.hpp"
+    },
+    "GraphLoad": {
+      "note": "图片编号 0 至 4095。nil 释放，字符串请求按 256 像素分块并标记引用图层。测试用合成描述代替文件加载。",
+      "source": "engine/vm.hpp"
+    },
+    "PrimExitGroup": {
+      "note": "选择正常图层之后额外绘制的根。编号 0 关闭额外绘制。",
+      "source": "engine/display.hpp"
+    },
+    "PrimGroupIn": {
+      "note": "把第 2 参切换为组，摘下第 1 参后追加到组尾。父组允许为 0。",
+      "source": "engine/display.hpp"
+    },
+    "PrimGroupMove": {
+      "note": "先摘下第 1 参。若第 2 参有父组，插入它后面。中间插入保留后继原来的前驱字段。",
+      "source": "engine/display.hpp"
+    },
+    "PrimGroupOut": {
+      "note": "从父组移除，更新相邻节点和头尾。被移除节点的父编号改成 -1，保留旧兄弟编号。",
+      "source": "engine/display.hpp"
+    },
+    "V3DSet": {
+      "note": "三个整数参数分别覆盖观察点坐标。非整数保持原值。",
+      "source": "engine/vm.hpp"
+    },
     "PrimSetAlpha": {
       "note": "图层 1 到 4095，仅接受 0 到 255 的整数。",
       "source": "engine/display.hpp"
@@ -385,6 +413,14 @@
     "WindowMode": {
       "note": "处理 −1 到 6 的请求或查询。−1 分支依赖是否找到同尺寸显示模式。",
       "source": "engine/display.hpp"
+    },
+    "Dissolve": {
+      "note": "时长 1 至 300000。调色板编号、空值、字符串分别选择色块覆盖、撤去覆盖和同尺寸遮罩。第 4 和第 5 参都写 X。",
+      "source": "engine/display.hpp"
+    },
+    "DissolveWait": {
+      "note": "空参查询是否活动。非空参在活动时挂起当前线程，尚未模拟系统调度器恢复。",
+      "source": "engine/vm.hpp"
     }
   }
 }

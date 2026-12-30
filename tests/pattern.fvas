@@ -1,0 +1,44 @@
+.fvas 1
+.encoding 932
+.entry start
+.globals 16 16
+.mode 17 0
+.title "FVP pixel test"
+.tail 0000
+.api ExitMode 1
+.api GraphLoad 2
+.api PrimGroupIn 2
+.api PrimSetDraw 2
+.api PrimSetNull 1
+.api PrimSetSprt 4
+.api ThreadExit 1
+.api ThreadNext 0
+.api ThreadWait 1
+.api WindowMode 1
+.code
+start:
+  init 0 0
+  i8 1
+  sys ExitMode
+  i8 21
+  sys PrimSetNull
+  i8 21
+  str "art/check"
+  sys GraphLoad
+  i8 21
+  i8 21
+  i8 0
+  i8 0
+  sys PrimSetSprt
+  i8 21
+  i8 0
+  sys PrimGroupIn
+  i8 21
+  i8 1
+  sys PrimSetDraw
+  sys ThreadNext
+  i16 1200
+  sys ThreadWait
+  i8 0
+  sys ThreadExit
+  ret

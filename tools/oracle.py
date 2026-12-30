@@ -165,7 +165,7 @@ class Reference:
 
         self.cpu.hook_add(UC_HOOK_CODE, alloc_globals, begin=0x438FBE, end=0x438FBE)
 
-    def setup_display(self):
+    def setup_display(self, *, stub_enumeration=True):
         self.pack(VIDEO + 4, "<I", ADAPTER)
         self.pack(ADAPTER, "<I", ADAPTER + 0x100)
         self.display_modes = []
@@ -197,8 +197,9 @@ class Reference:
             cpu.mem_write(dest, bytes(count))
             cpu.reg_write(EIP, pc + size)
 
-        for site in (0x42CACF, 0x42CAF4):
-            self.cpu.hook_add(UC_HOOK_CODE, enum, begin=site, end=site)
+        if stub_enumeration:
+            for site in (0x42CACF, 0x42CAF4):
+                self.cpu.hook_add(UC_HOOK_CODE, enum, begin=site, end=site)
         self.cpu.hook_add(UC_HOOK_CODE, zero, begin=0x42CB3D, end=0x42CB3D)
 
     def display(self, raw, available):
@@ -231,7 +232,7 @@ class Reference:
         finally:
             self.cpu.hook_del(hook)
 
-    def setup_storage(self):
+    def setup_storage(self, stub_thumbnail=True):
         # Small, isolated pools. Substitute allocation and raw copies only.
         # The engine still handles table search, insertion, concatenation and tags.
         self.heap = HEAP
@@ -242,6 +243,8 @@ class Reference:
         skips = {0x430EDB: 12, 0x430F35: 8, 0x430D66: 0, 0x430DD6: 20,
                  0x430E1C: 20, 0x430E62: 20, 0x42CE5D: 12, 0x430F11: 0,
                  0x43CB01: 4, 0x43CB51: 4}
+        if not stub_thumbnail:
+            del skips[0x42CE5D]
 
         def output(cpu, pc, size, _):
             sp = cpu.reg_read(ESP)
@@ -319,6 +322,35 @@ class Reference:
         require([self.native_names[self.word(BOUND + i * 4)] for i in range(count)]
                 == [row["name"] for row in h.calls], "script bindings")
 
+    def init_layers(self):
+        """Use a zero-backed instance to capture constructor fields, then initialize the roots."""
+        first = ENGINE + 0x61DD64
+        self.cpu.mem_write(first, bytes(52))
+        self.pack(STACK, "<I", 0x41A550)
+        self.regs([(ESP, STACK), (ECX, first)])
+        self.run(0x441BB0, 0x41A550)
+        self.cpu.mem_write(first, bytes(self.cpu.mem_read(first, 52)) * 4096)
+        self.pack(ENGINE + 0x651D64, "<I", 0)
+        self.regs([(ESP, STACK), (ECX, ENGINE)])
+        self.run(0x43D520, 0x41A550, 30000)
+        require(self.read(first + 4, "<BB") == (1, 1), "layer root")
+
+    def graph_source(self, prepare=None):
+        """Replace only GraphLoad's file-taking call in the synthetic fixtures."""
+        def load(cpu, pc, size, _):
+            graph = cpu.reg_read(ECX)
+            index, extra = divmod(graph - ENGINE - 0x101064, 0x51C)
+            sp = cpu.reg_read(ESP)
+            name, single = self.read(sp, "<II")
+            require(0 <= index < 4096 and extra == 0 and single == 0, "graph arguments")
+            require(self.cstring(name).startswith(b"art/"), "test card path")
+            if prepare is None:
+                self.pack(graph + 0x508, "<B", 1)
+            else:
+                prepare(graph, index)
+            self.regs([(EAX, 1), (ESP, sp + 8), (EIP, pc + size)])
+        self.cpu.hook_add(UC_HOOK_CODE, load, begin=0x43A3AA, end=0x43A3AA)
+
     def reset(self):
         self.cpu.mem_write(THREAD, bytes(0xB28))
 
@@ -333,9 +365,9 @@ class Reference:
         self.regs([(ECX, THREAD), (ESP, STACK)])
         self.run(0x445440, STEP)
 
-    def step(self):
+    def step(self, limit=50000):
         self.regs([(ESI, THREAD), (ESP, STACK)])
-        self.run(STEP, AFTER, 50000)
+        self.run(STEP, AFTER, limit)
         require(self.cpu.reg_read(ESP) == STACK, "unexpected native stack depth")
 
     def slot(self, at):

@@ -7,7 +7,17 @@ def effect(r, name, i):
     if name.startswith("Prim") and 0 <= i <= 4095:
         addr = ENGINE + 0x61DD64 + 0x34 * i
         return [*r.read(addr + 4, "<5B"), *r.read(addr + 12, "<h"),
-                *r.read(addr + 18, "<12h"), *r.read(addr + 46, "<3h")]
+                *r.read(addr + 18, "<12h"), *r.read(addr + 46, "<3h"),
+                *r.read(addr + 10, "<h"), *r.read(addr + 14, "<2h"), *r.read(addr + 42, "<2h"),
+                r.word(ENGINE + 0x651D64)]
+    if name == "GraphLoad" and 0 <= i <= 4095:
+        return list(r.read(ENGINE + 0x101064 + i * 0x51C + 0x508, "<B"))
+    if name == "ExitMode":
+        return [*r.read(MANAGER + 0x81, "<B"), *r.read(ENGINE + 0x651D68, "<B")]
+    if name in ("Dissolve", "DissolveWait"):
+        return [*r.read(ENGINE + 0x101010, "<4i"), *r.read(ENGINE + 0x100FF0, "<4h")]
+    if name == "V3DSet":
+        return list(r.read(ENGINE + 0x6A65F0, "<3i"))
     if name.startswith("Text") and 0 <= i < 32:
         addr = TEXT + i * 0x648
         return [*r.read(addr + 0x590, "<hBbBBBBIII"), r.read(addr + 0x5A5, "<B")[0],
@@ -36,6 +46,8 @@ def native_trace(image, fixture, available=(), limit=20000):
     r = Reference(image)
     r.display(h.mode, available)
     r.load_fixture(fixture, h)
+    r.init_layers()
+    r.graph_source()
     r.start_thread(h.entry)
     r.resume()
     for _ in range(limit):

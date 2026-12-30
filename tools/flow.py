@@ -12,6 +12,15 @@ import capstone as cs
 from capstone.x86_const import X86_OP_IMM, X86_OP_MEM
 from layout import BASE, DB, read_json, require, select_games
 
+# Exact guarded, in-function jump tables in the pinned builds. DrawPrimitive
+# uses kind-1 in [0,6] and DrawDissolve uses kind-1 in [0,5].
+SWITCHES = {
+    (0x438AB0, 0x438B08): (0x438C9C, (0x438B0F, 0x438BE1, 0x438C94, 0x438B54,
+                                     0x438C54, 0x438C94, 0x438C83)),
+    (0x436FC0, 0x437003): (0x437118, (0x43700A, 0x43703E, 0x437082,
+                                     0x4370A0, 0x4370C8, 0x4370EF)),
+}
+
 
 def symbols():
     entries = defaultdict(list)
@@ -58,6 +67,14 @@ def read_function(md, image, names, start, visited):
                 edge.update(kind="import", symbol=image.import_name(arg.mem.disp))
             else:
                 edge.update(kind="indirect_jump" if branch else "indirect_call")
+                if (start, pc) in SWITCHES:
+                    table, expected = SWITCHES[start, pc]
+                    require(branch and arg.type == X86_OP_MEM and arg.mem.scale == 4
+                            and arg.mem.disp == table, "unexpected dispatch")
+                    cases = image.unpack(table, f"<{len(expected)}I")
+                    require(cases == expected, "changed jump table")
+                    edge["cases"] = [va - BASE for va in cases]
+                    todo.extend(cases)
             if "kind" in edge:
                 outgoing[pc] = edge
             if instr.mnemonic == "jmp":

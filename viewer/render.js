@@ -1,0 +1,161 @@
+function rendererPage(requested) {
+  const hw = db.hardware, stats = db.renderer;
+  const sizes = value => value.slice(0, 2).join(" × ");
+  const cases = [
+    ["hcb_card", "原生 4K", "uhd-tiles", "原版渲染器逐块绘制，再按有效矩形等尺寸复制到 4K 窗口后缓冲。窗口超出实测桌面，面板无法完整显示。"],
+    ["panel_tiles", "全屏适配", "uhd-to-panel", "绘制完主场景，再用一个四边形缩放到渲染子窗口。实测桌面为 2560 × 1600，上下各留 80 像素。"],
+    ["hcb_overlay", "透明叠图", "uhd-overlay", "背景上叠加 513 × 257 透明前景和纯色矩形。分组偏移后，前景左上角位于 (2977, 1743)。"],
+    ["history", "上一帧", "uhd-history", "编号 −1 读取上一帧场景纹理。切换到历史画面后，只需绘制一块完整的 4K 四边形。"],
+    ["mask_test", "遮罩转场", "uhd-mask", "全尺寸读回后，CPU 把同尺寸遮罩写入透明度通道。辅助纹理携带原来的颜色，转场时用一次绘制提交。"],
+    ["uhd_preview", "存档缩略图", "uhd-preview", "保存预览会使用较小视口。主画面提交前恢复 3840 × 2160，缩略图只用于读回。"],
+    ["up", "1080p 放大", "hd-to-uhd", "这组反例从 1080p 场景放大到 4K 后缓冲。单像素条纹已经改变，可通过逐像素比较识别。"]
+  ];
+  const [key, title, record, note] = cases.find(c=>c[0]===requested) || cases[0];
+  const player = hw.player[record], gpu = hw.probe[record], measured = player?.frame_15 || gpu;
+  const plan = db.plans[key], [w,h] = plan.view, [ow,oh,ox,oy] = plan.output;
+  const scaled = w!==ow || h!==oh, tied = player?.profiles.includes(profile);
+  const quads = plan.quads, count = quads.length;
+  const start = key==="hcb_overlay" ? 135 : count-1;
+  const modelDraws = stats.tests[key].draws;
+  const caseButton = cases.map(([name,label])=>`<button class="btn ${name===key?"active":""}" aria-pressed="${name===key}" data-go="render/${name}">${label}</button>`).join("");
+  const rects = quads.map(([,tex,x,y,width,height],i)=>{
+    const overlay = key==="hcb_overlay" && i>=135;
+    return `<rect data-quad="${i}" x="${x}" y="${y}" width="${width}" height="${height}" class="${!tex?"flat":overlay?"front":"base"}"/>`;
+  }).join("");
+  const refText = player ? `${player.profiles.length} 作实测 · ${tied ? "含当前样本" : "不含当前样本"}` : "显卡重放 · 隐藏窗口";
+  const panel = key==="panel_tiles";
+  const explanation = panel ? "主场景保留完整 4K 细节。缩放后，实测后缓冲与同尺寸显卡重放的 RGB 校验值相同。" :
+    scaled ? "按输出坐标与原生测试卡比较。放大无法复原原先缺失的细条纹。" : "逐像素核对颜色，边缘与分块交界均无差异。";
+  const cg = db.cg_path[profile], archive = db.images[profile].archives.vis;
+  const projected = hw.player["cg-depth-composed"];
+  const sampleTitle = escapeText(db.profiles.find(p=>p.id===profile).title);
+  const eventNames = {window:"渲染窗口", reset:"重置设备", begin:"开始场景", view:"设置视口", draw:"绘制纹理", solid:"绘制色块",
+    mask:"写入透明度", read:"回读表面", upload:"上传表面", copy:"复制矩形", end:"结束场景", present:"提交画面"};
+  function args(op, a) {
+    const id = n=>n?"纹理 "+n:"后缓冲";
+    if (op==="view" || op==="reset") return sizes(a);
+    if (op==="window") return sizes(a.slice(2))+"　("+a.slice(0,2).join(", ")+")";
+    if (op==="draw" || op==="solid") return id(a[0])+"　·　"+a[1]+" 次";
+    if (op==="read" || op==="upload") return id(a[0])+" → "+id(a[1]);
+    if (op==="mask") return sizes(a.slice(1));
+    if (op==="copy") return `${id(a[0])} → ${id(a[2])}　·　${a[1].length ? sizes(a[1].slice(2)) : "完整表面"}`;
+    if (op==="present") return "Present";
+    return "—";
+  }
+  const rows = plan.events.map(([i,op,...a])=>[i+1,eventNames[op],args(op,a)]);
+  const chain = [
+    ["01　逻辑画布",sizes(plan.view),0x38eb0],
+    ["02　场景纹理",sizes(plan.texture),0x2de20],
+    ["03　有效视口",sizes(plan.view),0x2a6c0],
+    ["04　后缓冲",sizes(plan.output),0x2c4b0]
+  ];
+  $("view").innerHTML=`<div class="stack renderlab">
+    <div class="card">
+      <div class="line"><h2>这一帧经过哪些尺寸？</h2>${tag(refText,player?"good":"")}</div>
+      <div class="tiles space">${caseButton}</div>
+      <div class="flow">${chain.map(([name,dim,at])=>`<button data-go="fn/${at}"><small>${name}</small><b class="mono">${dim}</b><code>${hex(at,5)}</code></button>`).join("")}</div>
+      <p class="space" id="pathNote">${note}</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="line"><h2>主场景图块</h2>${tag(count+" 块")}</div>
+        <svg viewBox="0 0 ${w} ${h}" class="tilemap" id="tilemap" aria-label="主场景几何示意，使用下方滑块选择图块">${rects}<rect id="selectedQuad" /></svg>
+        <div class="tracebar"><button class="btn" id="tilePrev" aria-label="上一块">←</button><input id="tileIndex" aria-label="图块序号" type="range" min="0" max="${count-1}"><button class="btn" id="tileNext" aria-label="下一块">→</button><span id="tileCount" class="mono"></span></div>
+        <div id="tileDetail" aria-live="polite"></div>
+        <p class="hint space">图形显示主视口内的几何范围。坐标已还原半像素偏移，色彩区分图层。</p>
+      </div>
+      <div class="card">
+        <div class="line"><h2>实机像素核对</h2>${tag(scaled?"发生缩放":"等尺寸",scaled?"warn":"good")}</div>
+        <div class="pixel-result"><strong id="backCount">${fmt(panel?measured.scene_exact:measured.back_exact)}</strong> / ${fmt(panel?w*h:ow*oh)}<small>${panel?"缩放前主场景":"后缓冲"}中与同坐标参考图相同的 RGB 像素</small></div>
+        ${pairs([panel?["缩放后实测校验值", measured.back_rgb32]:["场景匹配像素",`${fmt(measured.scene_exact)} / ${fmt(w*h)}`],
+          ["该帧绘制次数",modelDraws],["渲染区偏移",`(${ox}, ${oy})`],
+          ["提交路径",scaled?"DrawPrimitiveUP":"StretchRect"],
+          ["显卡重放校验值",`${gpu.scene_rgb32} → ${gpu.back_rgb32}`]])}
+        <p class="note">${explanation}</p>
+        <div class="tiles">${pill("fn/"+0x38da0,"追踪整帧","btn")}${pill("fn/"+0x2c4b0,"查看 Present","btn")}${pill("struct/Video","Video 字段","btn")}</div>
+      </div>
+    </div>
+    <div class="card" id="cgProof">
+      <div class="line"><h2>1080p 剧本能保留 4K 细节吗？</h2>${tag(sampleTitle)}</div>
+      <div class="grid space">
+        <div>
+          <h3>当前样本 · 文件和脚本</h3>
+          ${pairs([["VIS 中的 4K 图头",`${fmt(archive.uhd)} / ${fmt(archive.entries)}`],
+            ["投影函数 · HCB 偏移",hex(cg.hcb_offset,5)],["静态调用点",fmt(cg.direct_call_sites)],
+            ["支点换算",`${sizes(cg.pivot_units)} → ${sizes(cg.pivot_pixels)}`],
+            ["图层 / 缩放 / 深度",`${cg.layer} / 1000 / ${cg.depth_literal}`]])}
+        </div>
+        <div>
+          <h3>原创测试卡 · 七作逐像素对照</h3>
+          <div class="pixel-result"><strong>${fmt(projected.frame_2.scene_exact)}</strong> / ${fmt(projected.image[0]*projected.image[1])}<small>高清合成后的场景与 4K 原图相同</small></div>
+          ${pairs([["普通场景校验值",hw.player["cg-depth-hd"].frame_2.scene_rgb32],
+            ["高清场景校验值",projected.frame_2.scene_rgb32],["原生参考图校验值",hw.probe.uhd.scene_rgb32]])}
+        </div>
+      </div>
+      <p class="hint space">相机归零时，投影倍率为 1000 ÷ 2000。4K 原图正好占满 1080p 画布，合成时再将顶点放大两倍。实际剧情可能使用其他分支。文件尺寸不能证明原画细节。</p>
+    </div>
+    <div class="card">
+      <div class="line"><h2>最后半个像素的影响</h2><select id="alignmentSize" aria-label="像素对齐测试尺寸"><option value="uhd">3840 × 2160</option><option value="qhd">2560 × 1440</option></select></div>
+      <p class="space">旧剧本把高清场景送往同尺寸后缓冲时，最后一块四边形的右边和下边各超出半个像素。下表使用单像素条纹，逐点核对 RGB。</p>
+      <div id="alignment" class="space"></div>
+      <p class="hint space">计数反映完全同色的像素数量，不能直接换算成肉眼清晰度。校正只用于旧剧本的等尺寸输出。</p>
+    </div>
+    <div class="card">
+      <div class="line"><h2>旧剧本的遮罩修复</h2><select id="maskHeight" aria-label="旧剧本合成高度"><option value="2160">3840 × 2160</option><option value="1440">2560 × 1440</option></select></div>
+      <p class="space">同一个 1080p 原创脚本，按四个象限统计转场后保留的非黑像素。数字越大，着色越深。参考图由转场前的高清场景和二值遮罩生成。</p>
+      <div class="grid space" id="maskCompare"></div>
+      <p class="hint space">实验适配保留高清颜色，仅放大透明度。此处单独测试 Studio 1.00 的合成路径，不影响上面的原生场景。</p>
+    </div>
+    <div class="card"><details><summary>展开「${title}」的关键命令 · C++ 模型</summary>
+      <p class="hint space">序号从 1 开始。连续同目标绘制合并显示，省略状态参数。纹理编号只在本例有效。</p>
+      ${table(["序号","操作","目标或尺寸"],rows)}
+    </details></div>
+    <p class="hint">七作共对照 ${fmt(stats.records_per_image*stats.verified_profiles.length)} 条规范化记录。实测桌面 ${sizes(hw.device.desktop)}，设备未枚举到 4K 独占模式。4K 后缓冲通过驱动读回，物理 4K 屏待复核。</p>
+  </div>`;
+  const range = $("tileIndex");
+  range.disabled = count===1;
+  function select(n) {
+    const index = Math.max(0,Math.min(count-1,n));
+    const [command,tex,x,y,width,height,u,v] = quads[index];
+    for(const [key,val] of Object.entries({x,y,width,height})) $("selectedQuad").setAttribute(key,val);
+    range.value=index;
+    $("tilePrev").disabled = index===0;
+    $("tileNext").disabled = index===count-1;
+    $("tileCount").textContent=`${index+1} / ${count}`;
+    $("tileDetail").innerHTML=pairs([["绘制命令",`#${command+1}　${tex?"纹理 "+tex:"纯色"}`],
+      ["左上角",`(${x}, ${y})`],["绘制尺寸",`${width} × ${height}`],["右下角 UV",tex?`(${u}, ${v})`:"—"]]);
+  }
+  $("tilemap").onclick=e=>{if(e.target.hasAttribute("data-quad")) select(+e.target.dataset.quad)};
+  $("tilePrev").onclick=()=>select(+range.value-1);
+  $("tileNext").onclick=()=>select(+range.value+1);
+  range.oninput=()=>select(+range.value);
+  select(start);
+  function alignment() {
+    const size = $("alignmentSize").value;
+    const rows = ["composed","aligned"].map((mode,i)=>{
+      const row = hw.probe[mode+"-"+size];
+      return [i?"校正后":"原坐标",fmt(row.scene_exact),fmt(row.back_exact),row.back_rgb32];
+    });
+    const note = size==="uhd" ? "4K 使用隐藏窗口显卡重放，两种架构结果一致。尚未验证实体 4K 显示器。" :
+      "1440p 同时用《五彩斑斓的世界 HD》独立副本全屏复核，结果与显卡重放一致。";
+    $("alignment").innerHTML = table(["最后一帧绘制","场景匹配","后缓冲匹配","输出校验值"],rows)
+      + `<p class="note">${note}</p>`;
+  }
+  $("alignmentSize").onchange = alignment;
+  alignment();
+  function compare() {
+    const height = $("maskHeight").value;
+    $("maskCompare").innerHTML = ["baseline","repaired"].map((variant,i)=>{
+      const item = hw.player[`compose-${height}-${variant}`], test = item.frame_15;
+      const total = item.scene[0] * item.scene[1];
+      const bins = test.scene_quadrants.map(n=>{
+        const density=Math.max(0,Math.min(1,n*8/total));
+        return `<div style="--fill:${density}">${fmt(n)}</div>`;
+      }).join("");
+      return `<section class="maskcase"><div class="line"><h3>${i?"实验修复":"Studio 1.00"}</h3>${tag(item.profiles.length+" 作",i?"good":"warn")}</div><div class="heatmap">${bins}</div>
+        <small>与转场参考图一致的像素</small><div class="mono">${fmt(test.reference_exact)} / ${fmt(total)}</div></section>`;
+    }).join("");
+  }
+  $("maskHeight").onchange = compare;
+  compare();
+}

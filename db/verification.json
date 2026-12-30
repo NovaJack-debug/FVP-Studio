@@ -2,7 +2,7 @@
   "tests": {
     "demo": {
       "steps": 53,
-      "trace_sha256": "19199cd1d0080aacafcea269e402afd00d99fa3fc78dfa6401573aafc78912c7"
+      "trace_sha256": "1bc1afa633c823854236b63a78aadfa7551d2f7b6af0c72ad311b8faae47eb24"
     },
     "control": {
       "steps": 38,
@@ -22,11 +22,11 @@
     },
     "scene": {
       "steps": 626,
-      "trace_sha256": "931636d6ed63e7946d690037000f3d7184305b5eb46bf090bc4453b0655a920d"
+      "trace_sha256": "e705bf1ac8521b24eea9e8cd1d5ea3ee78b1dd103db7a209177dfabf969f4ecd"
     },
     "typography": {
       "steps": 710,
-      "trace_sha256": "3593f6003e98c7d320d6d168406ea55868ba8a624e58b0b208c59cc2e933250b"
+      "trace_sha256": "ea3c199ac3623989fbf841a3f19d04a4e7bbe6e9e3ad93a1bd7e49ab6ed2c4e8"
     },
     "utility": {
       "steps": 191,
@@ -38,41 +38,73 @@
     },
     "textflow": {
       "steps": 40,
-      "trace_sha256": "31dca509e7e3daf1bba75a8a2ec357e113675045cf1f944fd8e5a7af7e93d56a"
+      "trace_sha256": "d61dc20f1a65058cef797155a7ee5a2cbf67027717ca89e36fa9e3ac49515f09"
     },
     "entry_args": {
       "steps": 5,
       "trace_sha256": "cd4520f0f112cb2e230663790fb72a1ef1dacf2b241dd52988cb26d3ee5b13e3"
+    },
+    "groups": {
+      "steps": 124,
+      "trace_sha256": "7cc1985b7b3e54f139d86cb4244e989a23d7791755868ee5238a969d1c32ef29"
+    },
+    "layer_demo": {
+      "steps": 21,
+      "trace_sha256": "ac2f8b328979c3d8213828ec6ffc7244572984ca2bc023b3e2db906f0044b42d"
+    },
+    "layer_mix": {
+      "steps": 106,
+      "trace_sha256": "479c13385595d438e9880eb2846325e8057c18901334f336b7d75be882512a36"
+    },
+    "layer_depth": {
+      "steps": 33,
+      "trace_sha256": "ada260749d4e0072338a804987a020632083ed77e558a043690b255770317a88"
+    },
+    "layer_overlay": {
+      "steps": 55,
+      "trace_sha256": "615e69ed17f05c38aa9b48ffc4f051f091b00b7f6f62afd952b42c825fd2a886"
+    },
+    "history": {
+      "steps": 11,
+      "trace_sha256": "7883fa0330a9028d7eee1fe2b1253108f7bae94aa3baebd2f78ee3fd02b5a176"
+    },
+    "fades": {
+      "steps": 91,
+      "trace_sha256": "f1c8400fbe2df7b3bad67e974f9e59729f1c815f3c1c89ac92c9fe1d7df70714"
+    },
+    "transition": {
+      "steps": 30,
+      "trace_sha256": "191fb181cb2b0ead55d5f1c8ef599ff775ffd89a3574956691a7a10e38572e92"
     },
     "window_matched": {
       "steps": 80,
       "trace_sha256": "8f40e86aacda46944b6d0ef991c60d017d95eeec2644938ada1cedcbb27b1526"
     }
   },
-  "steps_per_image": 7774,
+  "steps_per_image": 8245,
   "opcode_steps": {
     "nop": 1,
-    "init": 16,
+    "init": 24,
     "call": 4,
-    "sys": 455,
-    "ret": 7,
+    "sys": 577,
+    "ret": 15,
     "retv": 9,
     "jmp": 1,
     "jz": 8,
-    "nil": 448,
-    "true": 319,
-    "i32": 2103,
+    "nil": 508,
+    "true": 320,
+    "i32": 2362,
     "i16": 8,
     "i8": 20,
     "f32": 1096,
-    "str": 67,
+    "str": 76,
     "global": 79,
     "local": 9,
     "gtable": 13,
     "ltable": 12,
     "dup": 2,
-    "result": 67,
-    "setglobal": 1550,
+    "result": 69,
+    "setglobal": 1552,
     "setlocal": 2,
     "setgtable": 6,
     "setltable": 5,
@@ -94,31 +126,39 @@
   },
   "syscall_steps": {
     "BREAKPOINT": 1,
-    "ColorSet": 9,
+    "ColorSet": 11,
     "ControlMask": 3,
     "ControlPulse": 3,
+    "Dissolve": 11,
+    "DissolveWait": 2,
+    "ExitMode": 9,
     "FlagGet": 22,
     "FlagSet": 22,
     "FloatToInt": 6,
+    "GraphLoad": 11,
     "MenuMessSkip": 1,
-    "PrimSetAlpha": 18,
-    "PrimSetBlend": 12,
-    "PrimSetDraw": 12,
-    "PrimSetNull": 6,
-    "PrimSetOP": 12,
+    "PrimExitGroup": 4,
+    "PrimGroupIn": 23,
+    "PrimGroupMove": 5,
+    "PrimGroupOut": 2,
+    "PrimSetAlpha": 20,
+    "PrimSetBlend": 13,
+    "PrimSetDraw": 20,
+    "PrimSetNull": 9,
+    "PrimSetOP": 13,
     "PrimSetRS": 6,
-    "PrimSetRS2": 6,
+    "PrimSetRS2": 8,
     "PrimSetSnow": 6,
-    "PrimSetSprt": 13,
-    "PrimSetText": 12,
-    "PrimSetTile": 6,
-    "PrimSetUV": 12,
-    "PrimSetWH": 6,
-    "PrimSetXY": 13,
-    "PrimSetZ": 24,
+    "PrimSetSprt": 25,
+    "PrimSetText": 13,
+    "PrimSetTile": 10,
+    "PrimSetUV": 13,
+    "PrimSetWH": 7,
+    "PrimSetXY": 18,
+    "PrimSetZ": 25,
     "SaveThumbSize": 12,
     "SysAtSkipName": 1,
-    "TextBuff": 11,
+    "TextBuff": 12,
     "TextClear": 6,
     "TextColor": 11,
     "TextFont": 15,
@@ -136,8 +176,9 @@
     "TextSpace": 10,
     "TextSpeed": 15,
     "TextTest": 2,
-    "ThreadNext": 2,
+    "ThreadNext": 9,
     "TitleMenu": 1,
+    "V3DSet": 3,
     "WindowMode": 30
   },
   "glyph_checks_per_image": 25,

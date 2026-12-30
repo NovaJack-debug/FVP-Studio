@@ -1,6 +1,9 @@
 [
   {"rva":382892,"name":"adapterFormat","type":"u32","note":"枚举格式为 22（X8R8G8B8）。"},
   {"rva":383824,"name":"gameModes","type":"i16[16][2]","note":"按编号索引 16 组宽、高。"},
+  {"rva":520224,"name":"pixelCenterX","type":"f32","note":"横向顶点偏移，初值 −0.5，校准后可能清零。"},
+  {"rva":520228,"name":"pixelCenterY","type":"f32","note":"纵向顶点偏移，初值 −0.5，校准后可能清零。"},
+  {"rva":529248,"name":"device","type":"IDirect3DDevice9*","note":"设备创建时写入，图片分配时读取。"},
   {"rva":529252,"name":"emptyString","type":"char","note":"空字符串哨兵。"},
   {"rva":529256,"name":"manager","type":"Manager*","note":"全局管理器指针，不等于 Engine 的起点。"},
   {"rva":529288,"name":"lessMatrix","type":"fn*[7][7]","note":"lt 判断与 ge 取反共用。"},

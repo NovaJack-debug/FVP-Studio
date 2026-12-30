@@ -25,7 +25,10 @@ frame.onload = () => {
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
       for (const slug of ['home', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
-                          'struct/Thread', 'struct/globals', 'glyph', 'display']) page(slug);
+                          'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
+                          'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
+                          'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
+                          'render/history', 'render/panel_tiles', 'display']) page(slug);
       results.push(width);
     }
     get('only4k').click();
@@ -35,6 +38,38 @@ frame.onload = () => {
     get('mode').value = 16;
     get('mode').onchange();
     check(get('displayResult').innerText.includes("640 × 480"), 'fallback');
+    page("render");
+    check(get("tileCount").textContent === "135 / 135", "tile count");
+    check(get("tileDetail").innerText.includes("256 × 112"), "last partial row");
+    check(get("backCount").textContent === "8,294,400", "native pixels");
+    check(get("cgProof").innerText.includes("781 / 781"), "CG inventory");
+    check(get("alignment").innerText.includes("120"), "subpixel control");
+    get("alignmentSize").value = "qhd";
+    get("alignmentSize").onchange();
+    check(get("alignment").innerText.includes("3,686,400") &&
+          get("alignment").innerText.includes("1440p"), "QHD alignment");
+    get("tilePrev").click();
+    check(get("tileCount").textContent === "134 / 135", "tile back");
+    const rect = d.querySelector('[data-quad="0"]');
+    rect.dispatchEvent(new w.MouseEvent("click", {bubbles:true}));
+    check(get("tileCount").textContent === "1 / 135", "pick tile");
+    get("tileNext").click();
+    check(get("tileDetail").innerText.includes("(256, 0)"), "tile next");
+    page("render/hcb_overlay");
+    check(get("tileDetail").innerText.includes("(2977, 1743)"), "foreground origin");
+    check(get("maskCompare").innerText.includes("3,629,618"), "mask baseline");
+    get("maskHeight").value = "1440";
+    get("maskHeight").onchange();
+    check(get("maskCompare").innerText.includes("3,686,400 / 3,686,400"), "mask repair");
+    page("render/panel_tiles");
+    check(get("view").innerText.includes("(0, 80)") && get("view").innerText.includes("2560 × 1440"), "fit");
+    page("render/up");
+    check(get("backCount").textContent === "2", "upscale control");
+    page("fn/"+0x2c4b0);
+    check(get("selected").innerText.includes("IDirect3DDevice9::Present"), "COM call name");
+    get("search").value = "StretchRect";
+    get("search").oninput();
+    check(get("selected").innerText.includes("Video::PresentFrame"), "COM lookup");
     page("glyph");
     check(get("stock").innerText === "127", "left average");
     check(get("sharp").firstElementChild.innerText === "167", "left sample");
@@ -47,6 +82,8 @@ frame.onload = () => {
     get("profile").value = "finale";
     get("profile").onchange();
     check(get("view").innerText.includes("692,846"), 'sample switch');
+    page("render");
+    check(get("cgProof").innerText.includes("550 / 550"), "CG sample switch");
     page("api/TextSize");
     get("search").value = "PrimSetXY";
     get("search").oninput();

@@ -19,6 +19,8 @@ struct Host {
     std::bitset<2048> flags;
     std::set<Address> readOffsets;
     bool inputMask = false, pulse = false;
+    bool exitPrompt = false, exitOverlay = false;
+    std::bitset<4096> graphs;
 
     Value markLiteral(Value value) {
         if (value.is(Tag::Literal) && value.bits < 0x800000)
@@ -28,6 +30,39 @@ struct Host {
 
     Value invoke(const Native& fn, const Value* a, bool& pause, const Values& values) {
         switch (fn.api) {
+        case Api::Dissolve:
+            display.dissolve.start(a, display.presentation.canvas);
+            break;
+        case Api::DissolveWait:
+            if (display.dissolve.kind && a[0].is(Tag::Nil)) return Value::boolean(true);
+            if (display.dissolve.kind) pause = true; // no rescheduling of this wait
+            break;
+        case Api::PrimGroupIn: case Api::PrimGroupOut:
+        case Api::PrimGroupMove: case Api::PrimExitGroup:
+            display.group(fn.api, a);
+            break;
+        case Api::V3DSet:
+            for (int i = 0; i < 3; ++i)
+                if (a[i].is(Tag::Int)) display.camera[i] = a[i].integer();
+            break;
+        case Api::ExitMode:
+            if (within(a[0], 1, 2)) exitPrompt = a[0].bits == 1;
+            if (within(a[0], 3, 4)) exitOverlay = a[0].bits == 3;
+            break; // no pending OS close event in the synthetic host
+        case Api::GraphLoad:
+            if (within(a[0], 0, 4095)) {
+                const auto id = a[0].bits;
+                if (a[1].is(Tag::Nil)) graphs.reset(id);
+                else if (a[1].text()) {
+                    // Metadata only. A separate draw request supplies synthetic dimensions.
+                    graphs.set(id);
+                    for (unsigned i = 1; i < display.primitives.size(); ++i) {
+                        auto& p = display.primitives[i];
+                        if (p.kind == 4 && p.resource == int(id)) p.flags |= 0x40;
+                    }
+                }
+            }
+            break;
         case Api::PrimSetAlpha: case Api::PrimSetBlend: case Api::PrimSetDraw:
         case Api::PrimSetNull: case Api::PrimSetOP: case Api::PrimSetRS:
         case Api::PrimSetRS2: case Api::PrimSetSnow: case Api::PrimSetSprt:
@@ -53,8 +88,10 @@ struct Host {
         case Api::TextTest: return markLiteral(a[0]);
         case Api::WindowMode: return display.presentation.windowMode(a[0]);
         case Api::SaveThumbSize:
-            if (within(a[0], 20, 200) && within(a[1], 15, 150))
+            if (within(a[0], 20, 200) && within(a[1], 15, 150)) {
                 display.thumbnail = {a[0].integer(), a[1].integer()};
+                display.thumbnailRequests.push_back(display.thumbnail);
+            }
             break;
         case Api::ColorSet:
             display.colorSet(a);

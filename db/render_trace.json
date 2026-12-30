@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "mode": {"0": "window", "1": "fit", "2": "exclusive"},
+  "output": ["width", "height", "left", "top"],
+  "views": ["scene", "full", "half", "quarter", "eighth", "preview"],
+  "size": ["width", "height"],
+  "rect": ["left", "top", "right", "bottom"],
+  "vertices": {
+    "draw": ["x", "y", "z", "rhw", "diffuse_argb", "u", "v"],
+    "solid": ["x", "y", "z", "rhw", "diffuse_argb"]
+  },
+  "arguments": {
+    "device": ["width", "height", "format", "windowed"],
+    "reset": ["width", "height", "format", "windowed"],
+    "window": ["left", "top", "width", "height"],
+    "alloc": ["id", "width", "height", "usage", "pool"],
+    "begin": [],
+    "end": [],
+    "target": ["surface"],
+    "view": ["width", "height"],
+    "clear": ["argb"],
+    "render": ["state", "value"],
+    "sampler": ["sampler", "state", "value"],
+    "stage": ["stage", "state", "value"],
+    "fvf": ["format"],
+    "texture": ["id"],
+    "draw": ["v0", "v1", "v2", "v3"],
+    "solid": ["v0", "v1", "v2", "v3"],
+    "copy": ["from", "source_rect", "to", "destination_rect", "filter"],
+    "read": ["from", "to"],
+    "mask": ["system_memory", "width", "height"],
+    "upload": ["from", "to"],
+    "present": ["window_override"]
+  },
+  "semantics": [
+    "A frame is one JSON object. Each calls entry begins with an operation name followed by the arguments above.",
+    "matched describes the supplied adapter modes. success records the modeled Present outcome.",
+    "views contains size presets. Only view events change the active viewport.",
+    "Resource identifiers start at 1 and are local to the plan. Zero means back buffer for target or copy and unbound for texture.",
+    "Device and reset report requested parameters. A zero windowed size lets the device select the initial client dimensions.",
+    "Rectangles have exclusive right and bottom boundaries. An empty array means a null rectangle for the full surface.",
+    "Render, sampler, stage, pool, filter, usage, format and FVF codes are D3D9 values. alloc represents a one-level A8R8G8B8 texture.",
+    "Draw and solid use a 4-vertex triangle strip. Coordinates include the pixel-centre offset. UV values are normalized to the backing texture.",
+    "The mask event represents CPU alpha writes. The other events summarize selected device calls, not every COM interaction."
+  ]
+}

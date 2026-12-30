@@ -1,6 +1,7 @@
 #include "vm.hpp"
 #include "layout.hpp"
 #include "glyph.hpp"
+#include "render_io.hpp"
 #include <charconv>
 #include <filesystem>
 #include <fstream>
@@ -116,6 +117,48 @@ static Size parseResolution(const std::string& input) {
     return s;
 }
 
+static void scene(const Program& code, Size monitor, const std::vector<std::string>& args) {
+    render::Request req;
+    req.canvas = originalMode(code.mode);
+    req.monitor = monitor;
+    std::vector<render::Binding> bindings;
+    std::bitset<4096> declared;
+    for (const auto& arg : args) {
+        if (arg == "studio") {
+            if (code.mode == 16) req.canvas = {2560, 1440};
+            if (code.mode == 17) req.canvas = {3840, 2160};
+        } else if (arg == "preview") {
+            req.preview = true;
+        } else if (arg.substr(0, 6) == "ticks=") {
+            req.ticks = number(arg.substr(6));
+        } else if (arg.substr(0, 5) == "mask=") {
+            req.mask = parseResolution(arg.substr(5));
+        } else {
+            const auto split = arg.find('=');
+            check(split != std::string::npos, "expected SLOT=WIDTHxHEIGHT");
+            const int slot = number(arg.substr(0, split));
+            check(slot <= 4095 && !declared.test(slot), "invalid or duplicate Graph slot");
+            declared.set(slot);
+            bindings.push_back({slot, parseResolution(arg.substr(split + 1))});
+        }
+    }
+    auto vm = std::make_unique<Vm>(code);
+    auto& d = vm->host.display;
+    d.presentation.select(req.canvas, {monitor});
+    for (int i = 0; i < 100000; ++i) {
+        vm->step();
+        if (vm->stopped || vm->yielded) break;
+    }
+    check(vm->stopped || vm->yielded, "script did not yield");
+    check(declared == vm->host.graphs, "provide SLOT=WIDTHxHEIGHT for every loaded Graph");
+    for (int i = 0; i < int(d.text.size()); ++i)
+        if (d.text[i].allocated)
+            bindings.push_back({4096 + i, {d.text[i].width, d.text[i].height}});
+    req.mode = d.presentation.request;
+    if (vm->host.exitOverlay) req.ticks = 0;
+    render::writePlan(std::cout, render::Builder(req).layers(d, std::move(bindings)));
+}
+
 static void display(int raw, const std::vector<Size>& available) {
     check(raw <= 255, "mode out of range");
     Presentation pres;
@@ -138,7 +181,20 @@ static void effect(const Vm& vm) {
         const auto& p = host.display.primitives[unsigned(id)];
         numbers(p.kind, p.draw, p.flags, p.alpha, p.blend, p.link0c, p.z, p.x, p.y,
                 p.width, p.height, p.u, p.v, p.opX, p.opY, p.angle, p.scaleX, p.scaleY,
-                p.resource, p.tile, p.text);
+                p.resource, p.tile, p.text, p.parent, p.previous, p.next, p.first, p.last,
+                host.display.exitGroup);
+    } else if (name == "GraphLoad" && id >= 0 && id <= 4095) {
+        numbers(host.graphs[unsigned(id)]);
+    } else if (name == "Dissolve" || name == "DissolveWait") {
+        const auto& d = host.display.dissolve;
+        const auto s = host.display.presentation.canvas;
+        numbers(d.kind, d.color, d.duration, d.elapsed, d.x, d.y,
+                d.rectangle ? d.width : s.width, d.rectangle ? d.height : s.height);
+    } else if (name == "ExitMode") {
+        numbers(host.exitPrompt, host.exitOverlay);
+    } else if (name == "V3DSet") {
+        const auto& eye = host.display.camera;
+        numbers(eye[0], eye[1], eye[2]);
     } else if (name.substr(0, 4) == "Text" && id >= 0 && id <= 31) {
         const auto& t = host.display.text[unsigned(id)];
         numbers(t.font, t.size, t.rubyFont, t.rubySize, t.outline, t.rubyOutline, t.shadow,
@@ -205,6 +261,35 @@ int main(int argc, char** argv) {
             return 0;
         }
         const fs::path command = argc >= 2 ? fs::path(argv[1]) : fs::path{};
+        if (command == "scene" && argc >= 4) {
+            std::vector<std::string> args;
+            for (int i = 4; i < argc; ++i) args.push_back(fs::path(argv[i]).string());
+            scene(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()), args);
+            return 0;
+        }
+        if (command == "render" && argc >= 4) {
+            render::Request request;
+            request.canvas = parseResolution(fs::path(argv[2]).string());
+            request.monitor = parseResolution(fs::path(argv[3]).string());
+            request.image.size = request.canvas;
+            for (int i = 4; i < argc; ++i) {
+                const auto opt = fs::path(argv[i]).string();
+                if (opt == "exclusive") request.mode = 2;
+                else if (opt == "window") request.mode = 0;
+                else if (opt == "preview") request.preview = true;
+                else if (opt == "tiles") request.image.single = false;
+                else if (opt == "square") request.square = true;
+                else if (opt.substr(0, 6) == "image=") request.image.size = parseResolution(opt.substr(6));
+                else throw std::runtime_error("unknown render option");
+            }
+            render::writePlan(std::cout, render::build(request));
+            return 0;
+        }
+        if (command == "render-batch" && argc == 2) {
+            while (std::cin >> std::ws && !std::cin.eof())
+                render::writePlan(std::cout, render::build(render::readRequest(std::cin)));
+            return 0;
+        }
         if (command == "glyph" && argc == 3) {
             const auto mask = maskBytes(fs::path(argv[2]).string(), 1, 1);
             const glyph::Palette colors{0, 0xFFFFFFFF, 0xFF235889, 0x80000000};
@@ -219,7 +304,9 @@ int main(int argc, char** argv) {
         if (argc < 3 || (command != "inspect" && command != "trace" && command != "display")
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
-                         " | trace <fixture.hcb> [WxH ...] | glyph <16 mask indices>\n";
+                         " | trace <fixture.hcb> [WxH ...] | glyph <16 mask indices>"
+                         " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square]"
+                         " | scene <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [slot=WxH ...]\n";
             return 2;
         }
         std::vector<Size> available;

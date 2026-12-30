@@ -1,0 +1,381 @@
+{
+  "iroseka": {
+    "archives": {
+      "vis": {
+        "entries": 781,
+        "uhd": 781,
+        "most_common": [
+          3840,
+          2160,
+          781
+        ],
+        "over_2048": 781,
+        "over_4096": 0
+      },
+      "bs": {
+        "entries": 428,
+        "uhd": 0,
+        "most_common": [
+          262,
+          239,
+          6
+        ],
+        "over_2048": 53,
+        "over_4096": 0
+      },
+      "bg": {
+        "entries": 332,
+        "uhd": 0,
+        "most_common": [
+          2400,
+          1350,
+          321
+        ],
+        "over_2048": 331,
+        "over_4096": 0
+      },
+      "graph": {
+        "entries": 1112,
+        "uhd": 0,
+        "most_common": [
+          1920,
+          1080,
+          148
+        ],
+        "over_2048": 5,
+        "over_4096": 0
+      }
+    },
+    "type3": {
+      "1920x1080": 55
+    }
+  },
+  "irohika": {
+    "archives": {
+      "vis": {
+        "entries": 793,
+        "uhd": 793,
+        "most_common": [
+          3840,
+          2160,
+          793
+        ],
+        "over_2048": 793,
+        "over_4096": 0
+      },
+      "bs": {
+        "entries": 428,
+        "uhd": 0,
+        "most_common": [
+          262,
+          239,
+          6
+        ],
+        "over_2048": 53,
+        "over_4096": 0
+      },
+      "bg": {
+        "entries": 354,
+        "uhd": 0,
+        "most_common": [
+          2400,
+          1350,
+          340
+        ],
+        "over_2048": 350,
+        "over_4096": 0
+      },
+      "graph": {
+        "entries": 3277,
+        "uhd": 0,
+        "most_common": [
+          1920,
+          1080,
+          154
+        ],
+        "over_2048": 8,
+        "over_4096": 0
+      }
+    },
+    "type3": {
+      "1920x1080": 55
+    }
+  },
+  "akaseka": {
+    "archives": {
+      "vis": {
+        "entries": 347,
+        "uhd": 347,
+        "most_common": [
+          3840,
+          2160,
+          347
+        ],
+        "over_2048": 347,
+        "over_4096": 0
+      },
+      "bs": {
+        "entries": 268,
+        "uhd": 0,
+        "most_common": [
+          262,
+          239,
+          6
+        ],
+        "over_2048": 26,
+        "over_4096": 0
+      },
+      "bg": {
+        "entries": 366,
+        "uhd": 0,
+        "most_common": [
+          2400,
+          1350,
+          356
+        ],
+        "over_2048": 362,
+        "over_4096": 0
+      },
+      "graph": {
+        "entries": 3426,
+        "uhd": 0,
+        "most_common": [
+          476,
+          197,
+          136
+        ],
+        "over_2048": 2,
+        "over_4096": 0
+      }
+    },
+    "type3": {
+      "1920x1080": 55
+    }
+  },
+  "hoshi": {
+    "archives": {
+      "vis": {
+        "entries": 737,
+        "uhd": 734,
+        "most_common": [
+          3840,
+          2160,
+          734
+        ],
+        "over_2048": 737,
+        "over_4096": 0
+      },
+      "bs": {
+        "entries": 608,
+        "uhd": 0,
+        "most_common": [
+          300,
+          309,
+          10
+        ],
+        "over_2048": 170,
+        "over_4096": 0
+      },
+      "bg": {
+        "entries": 480,
+        "uhd": 0,
+        "most_common": [
+          2400,
+          1560,
+          242
+        ],
+        "over_2048": 256,
+        "over_4096": 0
+      },
+      "graph": {
+        "entries": 1059,
+        "uhd": 0,
+        "most_common": [
+          1920,
+          1080,
+          90
+        ],
+        "over_2048": 50,
+        "over_4096": 2
+      }
+    },
+    "type3": {
+      "1920x1080": 49
+    }
+  },
+  "hoshi-eh": {
+    "archives": {
+      "vis": {
+        "entries": 420,
+        "uhd": 420,
+        "most_common": [
+          3840,
+          2160,
+          420
+        ],
+        "over_2048": 420,
+        "over_4096": 0
+      },
+      "bs": {
+        "entries": 502,
+        "uhd": 0,
+        "most_common": [
+          172,
+          170,
+          6
+        ],
+        "over_2048": 142,
+        "over_4096": 0
+      },
+      "bg": {
+        "entries": 506,
+        "uhd": 0,
+        "most_common": [
+          2400,
+          1560,
+          264
+        ],
+        "over_2048": 282,
+        "over_4096": 0
+      },
+      "graph": {
+        "entries": 882,
+        "uhd": 0,
+        "most_common": [
+          2040,
+          1560,
+          120
+        ],
+        "over_2048": 65,
+        "over_4096": 2
+      }
+    },
+    "type3": {
+      "1920x1080": 49
+    }
+  },
+  "astral": {
+    "archives": {
+      "vis": {
+        "entries": 913,
+        "uhd": 913,
+        "most_common": [
+          3840,
+          2160,
+          913
+        ],
+        "over_2048": 913,
+        "over_4096": 0
+      },
+      "bs": {
+        "entries": 892,
+        "uhd": 0,
+        "most_common": [
+          2491,
+          2476,
+          7
+        ],
+        "over_2048": 359,
+        "over_4096": 0
+      },
+      "bg": {
+        "entries": 545,
+        "uhd": 0,
+        "most_common": [
+          2400,
+          1350,
+          510
+        ],
+        "over_2048": 528,
+        "over_4096": 0
+      },
+      "sd": {
+        "entries": 145,
+        "uhd": 145,
+        "most_common": [
+          3840,
+          2160,
+          145
+        ],
+        "over_2048": 145,
+        "over_4096": 0
+      },
+      "graph": {
+        "entries": 1577,
+        "uhd": 25,
+        "most_common": [
+          1920,
+          1080,
+          280
+        ],
+        "over_2048": 82,
+        "over_4096": 0
+      }
+    },
+    "type3": {
+      "1920x1080": 55
+    }
+  },
+  "finale": {
+    "archives": {
+      "vis": {
+        "entries": 550,
+        "uhd": 550,
+        "most_common": [
+          3840,
+          2160,
+          550
+        ],
+        "over_2048": 550,
+        "over_4096": 0
+      },
+      "bs": {
+        "entries": 641,
+        "uhd": 0,
+        "most_common": [
+          200,
+          246,
+          6
+        ],
+        "over_2048": 194,
+        "over_4096": 0
+      },
+      "bg": {
+        "entries": 659,
+        "uhd": 0,
+        "most_common": [
+          2400,
+          1350,
+          603
+        ],
+        "over_2048": 655,
+        "over_4096": 0
+      },
+      "sd": {
+        "entries": 72,
+        "uhd": 72,
+        "most_common": [
+          3840,
+          2160,
+          72
+        ],
+        "over_2048": 72,
+        "over_4096": 0
+      },
+      "graph": {
+        "entries": 1335,
+        "uhd": 25,
+        "most_common": [
+          1920,
+          1080,
+          183
+        ],
+        "over_2048": 84,
+        "over_4096": 0
+      }
+    },
+    "type3": {
+      "1920x1080": 55
+    }
+  }
+}

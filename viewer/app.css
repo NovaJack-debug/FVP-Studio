@@ -128,6 +128,31 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
 .settings label{display:flex;align-items:center;gap:7px}
 .settings label+label{margin-top:6px}
 .space{margin-top:14px}
+.renderlab .flow button{background:#f5f9f7;min-width:0}
+.renderlab .flow b{font-size:clamp(15px,1.25vw,22px);line-height:1.35;letter-spacing:-.35px}
+.renderlab .flow small{color:#325a56}
+.renderlab .flow code{font-size:12px}
+.renderlab .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tilemap{display:block;width:100%;margin-top:16px;background:#102d33;border-radius:7px;overflow:hidden}
+.tilemap rect{stroke:#84b5aa;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
+.tilemap .base{fill:#1c494e}
+.tilemap .front{fill:#36a88b;stroke:#a5ecce}
+.tilemap .flat{fill:#e9a851;stroke:#ffd089}
+.tilemap rect:hover{fill:#317276}
+#selectedQuad{pointer-events:none;fill:#ffd78744;stroke:#ffd787;stroke-width:2}
+.renderlab .tracebar{margin-block:12px}
+.renderlab .tracebar input{min-width:35px}
+.pixel-result{background:#ecf5ef;padding:18px 20px 17px;border-radius:9px;margin-top:16px;color:var(--green);font:14px var(--mono)}
+.pixel-result strong{font-size:clamp(21px,2vw,30px);letter-spacing:-.6px}
+.pixel-result small{display:block;margin-top:7px;font:12px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif}
+.maskcase{padding:14px;border-radius:10px;background:#f6f8f6;min-width:0}
+.heatmap{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:13px 0;border-radius:5px;overflow:hidden}
+.heatmap div{font:14px var(--mono);font-variant-numeric:tabular-nums;text-align:center;padding:24px 2px;color:#fff;background:color-mix(in srgb,#12373d,#08715b calc(100% * var(--fill)))}
+.maskcase:first-child .heatmap div{background:color-mix(in srgb,#24373d,#96511a calc(100% * var(--fill)))}
+.maskcase .mono{font-size:16px}
+.renderlab td{min-width:62px}
+.renderlab .wrap{margin-top:14px}
+.detail td:last-child code{white-space:normal}
 .glyph-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;text-align:center}
 .raster{display:grid;gap:2px;aspect-ratio:1;max-width:218px;margin:16px auto;border:2px solid #9cb2aa;background:#b5c4c0;overflow:hidden;border-radius:8px;font:600 24px var(--mono)}
 .raster>div{display:grid;place-items:center}
@@ -165,7 +190,7 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
   .catalog{max-height:520px}
 }
 @media(max-width:720px){
-  .grid,.tracecols,.split{grid-template-columns:minmax(0,1fr)}
+  .grid,.tracecols,.split,.renderlab .grid{grid-template-columns:minmax(0,1fr)}
   header{flex-wrap:wrap;gap:9px}
   header h1{font-size:24px}
   .sample{display:flex;gap:12px;align-items:center;max-width:100%;flex-wrap:wrap}

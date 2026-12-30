@@ -48,6 +48,54 @@ Frame 1953 display=2560x1600 client=1920x1080 buffer=1920x1080 draws=6 glyphs=64
 
 `TextHD glyphs` 是参与高清合成的字形数，`Frame glyphs` 统计底层字形查询调用，二者口径不同。`detail` 统计子像素存在差异的逻辑像素单元累计次数，不能换算成画质提升百分比。
 
+## 显卡重放与原引擎副本
+
+见[完整结果与适用范围](renderer.md)。从研究分支根目录运行以下命令，所有输出均用新的独立目录。`tests/pattern.py` 生成数学图案及无声小脚本，不需要商业图片。`fvp-d3d9-probe` 只建立隐藏窗口，使用 HAL。它优先使用系统目录里的 D3DX9_31，缺少时调用设备自己的纹理创建方法。在其他机器上请同时核对首行的 `desktop`、`uhd_mode`、`max_texture` 和 `d3dx31`。
+
+```powershell
+New-Item -ItemType Directory -Force build | Out-Null
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp -o build/fvp-d3d9-probe.exe -ld3d9 -luser32
+i686-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp -o build/fvp-d3d9-probe-x86.exe -ld3d9 -luser32
+$lab = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory $lab | Out-Null
+.\build\fvp-d3d9-probe.exe | Set-Content -Encoding utf8 "$lab\x64.jsonl"
+.\build\fvp-d3d9-probe-x86.exe | Set-Content -Encoding utf8 "$lab\x86.jsonl"
+```
+
+### 从 Studio 1.00 构建观察版
+
+需要本地 [Studio 1.00 源码与 CLI](https://github.com/NovaJack-debug/FVP-Studio/tree/1.00)、Zig 0.14.1、Node.js、Python 3.10 以上和匹配的原版样本。以下命令在同一 PowerShell 会话执行。
+
+```powershell
+$studio = (Resolve-Path ..\studio).Path
+$zig = (Get-Command zig.exe).Source
+$cli = Join-Path $studio 'build\FvpCli.exe'
+$game = Read-Host '包含匹配 EXE 与 HCB 的目录'
+$probe = 'tests/studio_probe.py'
+python $probe build $studio $zig "$lab\base"
+python $probe build $studio $zig "$lab\fixed" --repair-mask --align-present
+$base = "$lab\base\build\FvHD.dll"
+$fixed = "$lab\fixed\build\FvHD.dll"
+python $probe prepare $cli $base "$lab\direct" $game --height 2160 --run
+python $probe prepare $cli $base "$lab\panel" $game --height 2160 --fit --run
+python $probe prepare $cli $base "$lab\plain" $game --height 1080 --source-4k --depth --run
+python $probe prepare $cli $base "$lab\large" $game --height 1080 --source-4k --depth --compose --run
+python $probe prepare $cli $fixed "$lab\wipe" $game --height 1080 --source-4k --depth --compose --mask --run
+python $probe verify "$lab\wipe"
+```
+
+`prepare` 调用 Studio 的原创工程准备功能。先检查支持的 EXE、HCB 和观察版摘要，再把所需文件独立复制到每个 `live` 目录，使用单独的保存目录。检查 EXE 的 RVA 半开区间 `[0x24090, 0x38DEC)`、`[0x39080, 0x42700)` 与原版相同，覆盖渲染器、图层、绘制接口和窗口控制。模式表扩展和 Studio 的适配逻辑另行处理。没有 `--run` 时仅准备，不启动。默认窗口，`--fit` 请求无边框全屏。`verify` 只检查已有结果。**副本含有本地游戏程序，请勿发布`live`、`prepared` 目录或原始日志。**
+
+### 怎样重做关键对照
+
+* 在 2560×1600 本屏用 `--height 1080 --source-qhd --compose --target 1440 --fit`。基线和修复版分别运行，使用两个新目录。检查第 2、15 帧 `scene_rgb32` 与 `back_rgb32`。加 `--mask` 可核对两项修复同时启用。
+* 在 3840×2160 屏上用 `--height 1080 --source-4k --depth --compose --fit`。先核对 `display`、`scene`、`output` 三项。基线的末次绘制可能有半像素误差，修复版预期出现 `PixelAlign` 且后缓冲逐像素匹配。这是待复核的实屏步骤。
+* `--height 2160` 分别配合 `--overlay`、`--history`、`--mask`，检查原生大画布的前景、上一帧和转场。`--height 1080 --compose --mask` 可与 `--target 1440` 组合，观察旧坐标遮罩缺角。相同场景在两个观察版分别运行。
+* `--source-4k` 在 1080p 脚本里设置比例 500。加 `--depth` 后改为支点 (1920, 1080)、比例 1000 和深度 2000。两组的场景和输出应分别相同。`--source-qhd` 使用比例 750。
+* [汇总脚本](tests/hardware_report.py)接受 x86、x64 两份 JSONL 和一个或多个测试根目录，逐组核对匹配字段。`--write` 要求完整的参考测试组合，含 2560×1600 本屏适配和 1440p 等尺寸对照。其他屏幕建议逐目录用 `verify`。逐通道完全相同的像素计数可复核，涉及缩放的结果可能因驱动不同而异。
+
+不需要像素观测时，执行 `python $probe build $studio $zig "$lab\adapter" --repair-mask --align-present --adapter-only`。产物为新目录内的 x86 `build/FvHD.dll`。它不包含测试图读回代码。该选项只供本地实验，不能用作 `prepare` 的观察版。正式发行包保持原状。
+
 ## 下一步可以怎样证伪
 
 - 物理 4K 全屏下检查 `display`、`buffer` 和最终取样区是否同时为 3840×2160。进一步检查呈现前是否存在一条把场景缩为 1080p 后再放大的绘制路径。

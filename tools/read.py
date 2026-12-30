@@ -14,6 +14,7 @@ def query(term):
     annotations = read_json("semantics")
     samples = read_json("samples")
     globals_ = read_json("globals")
+    graphics_sites = {c["rva"]: c for c in read_json("renderer")["callsites"]}
     try:
         number = int(term, 0)
         if number >= BASE:
@@ -23,6 +24,13 @@ def query(term):
     name = term.casefold()
     output = []
     for f in functions:
+        for edge in f["edges"]:
+            site = graphics_sites.get(edge["at"])
+            if site:
+                qualified = site["interface"] + "::" + site["method"]
+                edge["symbol"] = qualified
+                if site["rva"] == number or name in (qualified.casefold(), site["method"].casefold()):
+                    output.append(dict(site, va=hex(BASE + site["rva"]), caller=f["names"][0]))
         if f["rva"] != number and not any(
                 value.casefold() == name or value.split("::")[-1].casefold() == name
                 for value in f["names"]):
@@ -193,7 +201,7 @@ def pseudocode(ir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("lookup").add_argument("symbol", help="name, structure.field, RVA or VA")
+    sub.add_parser("lookup").add_argument("symbol", help="name, structure.field, D3D9 method, RVA or VA")
     script = sub.add_parser("script")
     script.add_argument("file", type=Path)
     script.add_argument("--graph", action="store_true")

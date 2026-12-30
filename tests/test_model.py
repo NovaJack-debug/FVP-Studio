@@ -2,6 +2,7 @@
 from pathlib import Path
 import struct
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 from fixtures import ROOT, Fixture, demo, header, read_json, numeric, control, NAMES
@@ -10,6 +11,8 @@ from glyphs import glyph_cases, predictions
 from hcb import analyse, bind
 from generate import generate, generate_layout
 from read import lift, pseudocode, query
+import render_cases as rc
+from hardware_report import validate as validate_hardware
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -171,6 +174,189 @@ class OfflineTests(unittest.TestCase):
         bad = bytearray(demo())
         struct.pack_into("<I", bad, header(bad).end, 5)
         trace(MODEL, bad, expected_error="invalid entry")
+
+
+class RendererTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.frames = rc.predictions(MODEL)
+
+    def calls(self, name, *events):
+        return [op for op in self.frames[name]["calls"] if op[0] in events]
+
+    def test_all_signatures(self):
+        recorded = read_json("renderer")
+        for key, value in rc.summary(self.frames).items():
+            self.assertEqual(value, recorded[key], key)
+        self.assertEqual(recorded["verified_profiles"], read_json("verification")["verified_profiles"])
+        self.assertLess(recorded["max_xy_error_px"], recorded["xy_tolerance_px"])
+        schema = read_json("render_trace")
+        self.assertEqual(set(schema["arguments"]), set(recorded["commands"]))
+        for frame in self.frames.values():
+            self.assertIn(str(frame["mode"]), schema["mode"])
+            for key in ("output", "views"):
+                self.assertEqual(len(frame[key]), len(schema[key]))
+            for op, *args in frame["calls"]:
+                self.assertEqual(len(args), len(schema["arguments"][op]), op)
+                if op in schema["vertices"]:
+                    self.assertTrue(all(len(v) == len(schema["vertices"][op]) for v in args))
+                if op == "copy":
+                    self.assertTrue(all(len(v) in (0, len(schema["rect"])) for v in args[1:4:2]))
+
+    def test_call_sites(self):
+        sites = read_json("renderer")["callsites"]
+        edges = {e["at"] for fn in read_json("functions") for e in fn["edges"]
+                 if e["kind"] == "indirect_call"}
+        self.assertEqual(len({s["rva"] for s in sites}), len(sites))
+        self.assertTrue(all(c["rva"] in edges and c["offset"] % 4 == 0 for c in sites))
+        self.assertEqual(query("0x42c5aa")[0]["method"], "StretchRect")
+        self.assertEqual({o["rva"] for o in query("IDirect3DDevice9::Present")}, {0x2c872, 0x2c87d})
+        self.assertEqual(query("Video.sceneViewport")[0]["offset"], 0x20c)
+        self.assertEqual(query("Graph")[0]["size"], 0x51c)
+        for name, count in (("DrawPrimitive", 7), ("DrawDissolve", 6)):
+            cases, = [edge["cases"] for edge in query(name)[0]["edges"] if "cases" in edge]
+            self.assertEqual(len(cases), count)
+
+    def test_native_and_fit(self):
+        self.assertEqual(self.frames["panel_tiles"]["output"], [2560, 1440, 0, 80])
+        self.assertEqual(self.frames["no_exclusive_match"]["mode"], 0)
+        self.assertEqual(self.frames["uhd_exclusive"]["mode"], 2)
+        tiled = self.calls("hcb_card", "draw")
+        self.assertEqual(len(tiled), 135)
+        self.assertEqual(tiled[-1][-1], [3839.5, 2159.5, .5, 1, 0xffffffff, 1, 112/256])
+        copies = self.calls("hcb_card", "copy", "present")
+        self.assertEqual(copies, [["copy", 3, [0,0,3840,2160], 0, [0,0,3840,2160], 1],
+                                  ["present", 0], ["copy", 3, [], 4, [], 1]])
+        fit = self.calls("panel_tiles", "draw")
+        self.assertEqual(fit[:-1], tiled)
+        self.assertEqual(fit[-1][-1], [2560,1440,.5,1,0xffffffff,3840/4096,2160/4096])
+        self.assertEqual(len(self.calls("max_tiles", "draw")), 256)
+        for case in ("lost", "invalid_call"):
+            self.assertFalse(self.frames[case]["success"])
+            self.assertEqual(self.frames[case]["calls"][-1][0], "present")
+
+    def test_preview_restores_target(self):
+        f = self.frames["uhd_preview"]
+        self.assertEqual(f["views"], [[3840,2160],[3840,2160],[1920,1080],[960,540],[480,270],[96,72]])
+        self.assertEqual(self.calls("uhd_preview", "view")[-3:],
+                         [["view",96,72],["view",3840,2160],["view",3840,2160]])
+        self.assertEqual(self.calls("uhd_preview", "texture")[-5:],
+                         [["texture",6],["texture",144],["texture",145],["texture",145],["texture",0]])
+        self.assertEqual(self.calls("uhd_preview", "read"), [["read",147,2]])
+
+    def test_half_scale_cg(self):
+        # A UHD Graph in a 1080p script. Match the exact Studio pixel-centre transform.
+        frame = self.frames["hcb_cg_depth"]
+        self.assertEqual(frame, self.frames["hcb_cg_half"])
+        self.assertEqual(frame["output"], [1920, 1080, 0, 0])
+        half = self.calls("hcb_cg_depth", "draw")
+        self.assertEqual(len(half), 135)
+        self.assertEqual(frame["views"][0], [1920, 1080])
+        for small, full in zip(half, self.calls("hcb_card", "draw"), strict=True):
+            for a, b in zip(small[1:], full[1:], strict=True):
+                self.assertEqual([(n + .5) * 2 - .5 for n in a[:2]] + a[2:], b)
+        qhd = self.calls("hcb_cg_qhd", "draw")
+        self.assertEqual(len(qhd), 60)
+        for small, full in zip(qhd, self.calls("qhd_tiles", "draw"), strict=True):
+            for a, b in zip(small[1:], full[1:], strict=True):
+                self.assertEqual([(n + .5) * 4 / 3 - .5 for n in a[:2]] + a[2:], b)
+        hw = read_json("hardware")["player"]
+        self.assertEqual(hw["cg-composed"]["frame_15"]["scene_rgb32"],
+                         hw["uhd-tiles"]["frame_15"]["scene_rgb32"])
+        self.assertEqual(hw["cg-panel"]["frame_2"]["back_rgb32"],
+                         hw["uhd-to-panel"]["frame_2"]["back_rgb32"])
+
+    def test_archive_summary(self):
+        data = read_json("images")
+        self.assertEqual(set(data), set(read_json("verification")["verified_profiles"]))
+        vis = [v["archives"]["vis"] for v in data.values()]
+        self.assertEqual(sum(a["entries"] for a in vis), 4541)
+        self.assertEqual(sum(a["uhd"] for a in vis), 4538)
+        self.assertEqual(sum(v["type3"]["1920x1080"] for v in data.values()), 373)
+        self.assertTrue(all(list(v["type3"]) == ["1920x1080"] for v in data.values()))
+        cg = read_json("cg_path")
+        self.assertEqual(set(cg), set(data))
+        for row in cg.values():
+            self.assertEqual(row["pivot_pixels"], [1920, 1080])
+            self.assertIn(row["thumbnail_literals"], [[[200, 113]], [[160, 90]]])
+            self.assertEqual(row["depth_literal"], 2000)
+            self.assertIn(1000, row["scale_literals"])
+            for name in ("GraphLoad", "PrimSetSprt"):
+                self.assertEqual(row["direct_paths"][name][0], row["hcb_offset"])
+
+    def test_custom_thumbnail(self):
+        for case, dims, destination in (("vis", [200, 113], 6), ("stars", [160, 90], 6),
+                                        ("max", [200, 150], 7), ("restore", [96, 72], 8)):
+            name = "hcb_preview_" + case
+            frame = self.frames[name]
+            self.assertEqual(frame["views"][-1], dims)
+            self.assertEqual(self.calls(name, "read"), [["read", destination + 4, destination]])
+            self.assertEqual(self.calls(name, "view")[-2:], [["view", *frame["views"][0]]] * 2)
+            # 200x150 is taller than the one-eighth 240x135 image at 1080p.
+            source = destination + (3 if case == "max" else 2)
+            self.assertEqual(self.calls(name, "texture")[-2], ["texture", source])
+
+    def test_layer_order_and_geometry(self):
+        order = self.calls("hcb_order", "solid")
+        self.assertEqual([r[1][0] for r in order], [32.5, 65.5, 43.5])
+        self.assertEqual(order[1][1][4] >> 24, 113)
+        self.assertFalse(self.calls("hcb_detach", "solid"))
+        self.assertFalse(self.calls("hidden", "draw"))
+        self.assertFalse(self.calls("outside", "draw"))
+        self.assertEqual(self.calls("hcb_mix", "solid")[0][1][4], 0x4b78d237)
+        layers = self.calls("hcb_overlay", "draw", "solid")
+        self.assertEqual(len(layers), 142)
+        self.assertEqual(layers[135][1][:2], [2976.5,1742.5])
+        self.assertEqual(layers[-2][-1][5:], [1/256,1/256])
+        self.assertEqual(layers[-1][1], [3265.5,1853.5,.5,1,0xff1a94cf])
+
+    def test_history_and_masks(self):
+        for case in ("history", "history_transform"):
+            self.assertEqual(self.calls(case, "texture"), [["texture",4],["texture",0]])
+            self.assertEqual(self.calls(case, "draw")[0][-1][5:], [3840/4096,2160/4096])
+        self.assertEqual(self.calls("mask_test", "read", "mask", "upload"),
+                         [["read",3,1],["mask",1,3840,2160],["upload",1,5]])
+        self.assertEqual(self.calls("mask_test", "draw")[0][1][4], 0x80ffffff)
+        self.assertEqual(self.calls("fade_rect", "solid")[0][1], [36.5,-.5,.5,1,0x80000000])
+        self.assertEqual(self.calls("fade_out_500", "solid")[1][1][4], 0x7f000000)
+        self.assertEqual(self.calls("fade_in_500", "solid")[1][1][4], 0x80000000)
+        self.assertEqual(len(self.calls("fade_in_1000", "solid")), 2)
+        self.assertEqual(len(self.calls("fade_out_1000", "solid")), 3)
+        self.assertIn(["stage",0,4,10], self.calls("mask_soft_750", "stage"))
+        self.assertFalse(self.calls("mask_soft_1000", "draw"))
+
+    def test_studio_extension_and_input_guards(self):
+        with TemporaryDirectory(prefix="fvp-scene-") as tmp:
+            script = Path(tmp) / "scene.hcb"
+            script.write_bytes(rc.layer_demo())
+            args = ["scene", script, "2560x1600"]
+            old, = run(MODEL, [*args, "21=3840x2160"])
+            extended, = run(MODEL, [*args, "studio", "21=3840x2160"])
+            self.assertEqual(old["views"][0], [640,480])
+            self.assertEqual(extended, self.frames["hcb_card"])
+            run(MODEL, args, "provide SLOT")
+            run(MODEL, [*args,"21=64x64","21=1x2"], "duplicate")
+            run(MODEL, [*args,"4096=12x12"], "invalid or duplicate")
+            script.write_bytes(rc.transition("art/wipe"))
+            run(MODEL, [*args,"studio","mask=1920x1080"], "mask must match")
+            run(MODEL, [*args,"studio","mask=3840x2160","ticks=300001"], "frame delta")
+        for size in ("4097x2160", "7x32"):
+            run(MODEL, ["render",size,"3840x2160"], "canvas dimensions")
+        run(MODEL, ["render","1920x1080","1x65536"], "monitor dimensions")
+        run(MODEL, ["render","3840x2160","2560x1600","image=5000x5000"], "tile grid")
+
+    def test_recorded_hardware_matrix(self):
+        hardware = read_json("hardware")
+        validate_hardware(hardware)
+        gpu = hardware["probe"]
+        self.assertEqual(gpu["uhd-mask"]["scene_rgb32"], gpu["uhd-mask-soft"]["back_rgb32"])
+        self.assertEqual(gpu["uhd-history"]["back_rgb32"], gpu["uhd-tiles"]["scene_rgb32"])
+        self.assertEqual(gpu["uhd-preview"]["preview_reads"], 1)
+        self.assertLess(gpu["hd-to-uhd"]["back_stripes"], 8294400 // 2)
+        players = hardware["player"]
+        for k in ("uhd-overlay", "uhd-mask", "uhd-history", "uhd-to-panel"):
+            self.assertEqual(gpu[k]["back_rgb32"], players[k]["frame_15"]["back_rgb32"])
+        self.assertEqual(players["uhd-mask-passthrough"]["frame_15"], players["uhd-mask"]["frame_15"])
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "offset_unit": "HCB file byte",
   "slot": [
     "tag",
@@ -44,7 +44,25 @@
       "scaleY",
       "resource",
       "tile",
-      "text"
+      "text",
+      "parent",
+      "previous",
+      "next",
+      "first",
+      "last",
+      "exitGroup"
+    ],
+    "GraphLoad": [
+      "ready"
+    ],
+    "ExitMode": [
+      "exitPrompt",
+      "exitOverlay"
+    ],
+    "V3DSet": [
+      "x",
+      "y",
+      "z"
     ],
     "Text": [
       "font",
@@ -101,6 +119,26 @@
     "ControlPulse": [
       "mask",
       "pulse"
+    ],
+    "DissolveWait": [
+      "mode",
+      "color",
+      "duration",
+      "elapsed",
+      "x",
+      "y",
+      "width",
+      "height"
+    ],
+    "Dissolve": [
+      "mode",
+      "color",
+      "duration",
+      "elapsed",
+      "x",
+      "y",
+      "width",
+      "height"
     ]
   },
   "remarks": "Only valid selected indices produce a record. Empty effects do not assert absence of other side effects. The frame marker 7 belongs to this trace format."

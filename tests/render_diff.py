@@ -1,0 +1,85 @@
+"""Compare normalized D3D9 requests with the local, pinned engine routines."""
+import argparse
+from pathlib import Path
+from struct import pack, unpack
+
+from render_cases import HD, UHD, PANEL, probes, layer_cases, predictions, summary
+from support import DEFAULT_MODEL
+from layout import DB, json_text, read_json, require, select_games
+from render_oracle import RenderReference
+
+
+def compare(actual, model, name):
+    for key in ("mode", "matched", "output", "views", "success"):
+        require(actual[key] == model[key], f"{name} {key}: {actual[key]} vs {model[key]}")
+    left, right = actual["calls"], model["calls"]
+    require(len(left) == len(right), f"{name} record count {len(left)} vs {len(right)}")
+    worst = 0.
+    for i, (a, b) in enumerate(zip(left, right)):
+        label = f"{name} #{i} {a[0]}"
+        if a == b and a[0] not in ("draw", "solid"):
+            continue
+        require(a[0] == b[0] and a[0] in ("draw", "solid"), f"{label}: {a} != {b}")
+        require(len(a) == len(b) == 5, label + " vertex count")
+        for v, w in zip(a[1:], b[1:]):
+            require(len(v) == len(w) and v[2:5] == w[2:5], label + " z, rhw or diffuse")
+            for u1, u2 in zip(v[5:], w[5:]):
+                require(pack("<f", u1) == pack("<f", u2), label + " UV")
+            for x1, x2 in zip(v[:2], w[:2]):
+                if pack("<f", x1) != pack("<f", x2):
+                    error = abs(x1 - unpack("<f", pack("<f", x2))[0])
+                    require(name in ("angle", "pivot", "flip", "hcb_mix", "hcb_depth",
+                                     "history_transform") and
+                            error < 1 / 1024, f"{label} XY {x1} vs {x2}")
+                    worst = max(worst, error)
+    return worst
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("folders", nargs="+")
+    args = parser.parse_args()
+    outputs = predictions(args.model.resolve())
+    report = summary(outputs)
+    profiles = []
+    max_xy = 0.
+    sites = {e["at"] for fn in read_json("functions") for e in fn["edges"]
+             if e["kind"] == "indirect_call"}
+    for p, image, _ in select_games(args.folders, all_seven=args.write):
+        machine = RenderReference(image)
+        errors = []
+        for name, t in probes():
+            errors.append(compare(machine.frame(**t), outputs[name], name))
+        for name, code, size, slots, extra in layer_cases():
+            sample = RenderReference(image)
+            observed = sample.layers(code, size, PANEL, slots, **extra)
+            for address, entry in sample.sites.items():
+                require(machine.sites.setdefault(address, entry) == entry, "inconsistent COM call")
+            errors.append(compare(observed, outputs[name], name))
+        for dims, kind in ((HD, 3), ((3840, 1080), 3), (UHD, 2)):
+            RenderReference(image).rejected_mask(UHD, dims, kind)
+        report["rejected_masks_per_image"] = 3
+        max_xy = max(max_xy, max(errors))
+        require(machine.sites.keys() <= sites, "unindexed call site")
+        calls = [machine.sites[key] for key in sorted(machine.sites)]
+        require(report.setdefault("callsites", calls) == calls, "inconsistent renderer sites")
+        profiles.append(p["id"])
+        print(f"{p['id']:10} {len(outputs)} scenes, {len(calls)} sites, "
+              f"{report['records_per_image']:,} records, "
+              f"max position difference {max(errors):.10g} px", flush=True)
+    if args.write:
+        report["xy_tolerance_px"] = 1 / 1024
+        report["max_xy_error_px"] = max_xy
+        report["verified_profiles"] = profiles
+        (DB / "renderer.json").write_text(json_text(report), encoding="utf-8", newline="\n")
+    else:
+        stored = read_json("renderer")
+        require(all(stored[k] == v for k, v in report.items()), "stale renderer report")
+        require(set(profiles) <= set(stored["verified_profiles"]), "unlisted image")
+    print("Verified", len(profiles) * report["records_per_image"], "normalized renderer records")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,350 @@
+{
+  "iroseka": {
+    "hcb_offset": 255567,
+    "direct_call_sites": 948,
+    "layer": 191,
+    "depth_literal": 2000,
+    "scale_literals": [
+      1000,
+      2000
+    ],
+    "pivot_helper": 219831,
+    "pivot_units": [
+      1024,
+      640
+    ],
+    "pivot_factors_f32": [
+      1.875,
+      1.6875
+    ],
+    "pivot_pixels": [
+      1920,
+      1080
+    ],
+    "camera_helper": 221363,
+    "camera_args": [
+      0,
+      0,
+      0
+    ],
+    "thumbnail_literals": [
+      [
+        200,
+        113
+      ]
+    ],
+    "direct_paths": {
+      "GraphLoad": [
+        255567,
+        256663,
+        256848,
+        144547
+      ],
+      "PrimSetSprt": [
+        255567,
+        256663,
+        256848,
+        144613,
+        220108
+      ]
+    }
+  },
+  "irohika": {
+    "hcb_offset": 296863,
+    "direct_call_sites": 945,
+    "layer": 191,
+    "depth_literal": 2000,
+    "scale_literals": [
+      1000,
+      2000
+    ],
+    "pivot_helper": 261416,
+    "pivot_units": [
+      1024,
+      640
+    ],
+    "pivot_factors_f32": [
+      1.875,
+      1.6875
+    ],
+    "pivot_pixels": [
+      1920,
+      1080
+    ],
+    "camera_helper": 262901,
+    "camera_args": [
+      0,
+      0,
+      0
+    ],
+    "thumbnail_literals": [
+      [
+        200,
+        113
+      ]
+    ],
+    "direct_paths": {
+      "GraphLoad": [
+        296863,
+        297989,
+        298174,
+        180587
+      ],
+      "PrimSetSprt": [
+        296863,
+        297989,
+        298174,
+        180653,
+        261646
+      ]
+    }
+  },
+  "akaseka": {
+    "hcb_offset": 317369,
+    "direct_call_sites": 1398,
+    "layer": 191,
+    "depth_literal": 2000,
+    "scale_literals": [
+      1000,
+      2000
+    ],
+    "pivot_helper": 283833,
+    "pivot_units": [
+      1024,
+      640
+    ],
+    "pivot_factors_f32": [
+      1.875,
+      1.6875
+    ],
+    "pivot_pixels": [
+      1920,
+      1080
+    ],
+    "camera_helper": 285318,
+    "camera_args": [
+      0,
+      0,
+      0
+    ],
+    "thumbnail_literals": [
+      [
+        200,
+        113
+      ]
+    ],
+    "direct_paths": {
+      "GraphLoad": [
+        317369,
+        318461,
+        318646,
+        225729
+      ],
+      "PrimSetSprt": [
+        317369,
+        318461,
+        318646,
+        225795,
+        284063
+      ]
+    }
+  },
+  "hoshi": {
+    "hcb_offset": 341643,
+    "direct_call_sites": 831,
+    "layer": 191,
+    "depth_literal": 2000,
+    "scale_literals": [
+      1000
+    ],
+    "pivot_helper": 306951,
+    "pivot_units": [
+      800,
+      600
+    ],
+    "pivot_factors_f32": [
+      2.4000000953674316,
+      1.7999999523162842
+    ],
+    "pivot_pixels": [
+      1920,
+      1080
+    ],
+    "camera_helper": 308350,
+    "camera_args": [
+      0,
+      0,
+      0
+    ],
+    "thumbnail_literals": [
+      [
+        200,
+        113
+      ]
+    ],
+    "direct_paths": {
+      "GraphLoad": [
+        341643,
+        342637,
+        342822,
+        225480
+      ],
+      "PrimSetSprt": [
+        341643,
+        342637,
+        342822,
+        225540,
+        306995
+      ]
+    }
+  },
+  "hoshi-eh": {
+    "hcb_offset": 363278,
+    "direct_call_sites": 1238,
+    "layer": 191,
+    "depth_literal": 2000,
+    "scale_literals": [
+      1000
+    ],
+    "pivot_helper": 331296,
+    "pivot_units": [
+      800,
+      600
+    ],
+    "pivot_factors_f32": [
+      2.4000000953674316,
+      1.7999999523162842
+    ],
+    "pivot_pixels": [
+      1920,
+      1080
+    ],
+    "camera_helper": 332695,
+    "camera_args": [
+      0,
+      0,
+      0
+    ],
+    "thumbnail_literals": [
+      [
+        200,
+        113
+      ]
+    ],
+    "direct_paths": {
+      "GraphLoad": [
+        363278,
+        364272,
+        364457,
+        269714
+      ],
+      "PrimSetSprt": [
+        363278,
+        364272,
+        364457,
+        269774,
+        331340
+      ]
+    }
+  },
+  "astral": {
+    "hcb_offset": 395413,
+    "direct_call_sites": 1502,
+    "layer": 191,
+    "depth_literal": 2000,
+    "scale_literals": [
+      1000,
+      2000
+    ],
+    "pivot_helper": 356468,
+    "pivot_units": [
+      1024,
+      640
+    ],
+    "pivot_factors_f32": [
+      1.875,
+      1.6875
+    ],
+    "pivot_pixels": [
+      1920,
+      1080
+    ],
+    "camera_helper": 358243,
+    "camera_args": [
+      0,
+      0,
+      0
+    ],
+    "thumbnail_literals": [
+      [
+        160,
+        90
+      ]
+    ],
+    "direct_paths": {
+      "GraphLoad": [
+        395413,
+        396571,
+        396756,
+        265126
+      ],
+      "PrimSetSprt": [
+        395413,
+        396571,
+        396756,
+        265198,
+        356988
+      ]
+    }
+  },
+  "finale": {
+    "hcb_offset": 486731,
+    "direct_call_sites": 2212,
+    "layer": 191,
+    "depth_literal": 2000,
+    "scale_literals": [
+      1000,
+      2000
+    ],
+    "pivot_helper": 449232,
+    "pivot_units": [
+      1024,
+      640
+    ],
+    "pivot_factors_f32": [
+      1.875,
+      1.6875
+    ],
+    "pivot_pixels": [
+      1920,
+      1080
+    ],
+    "camera_helper": 451007,
+    "camera_args": [
+      0,
+      0,
+      0
+    ],
+    "thumbnail_literals": [
+      [
+        160,
+        90
+      ]
+    ],
+    "direct_paths": {
+      "GraphLoad": [
+        486731,
+        487889,
+        488074,
+        368176
+      ],
+      "PrimSetSprt": [
+        486731,
+        487889,
+        488074,
+        368248,
+        449752
+      ]
+    }
+  }
+}
