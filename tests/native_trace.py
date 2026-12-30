@@ -5,9 +5,21 @@ from oracle import Reference, ENGINE, MANAGER, THREAD, GLOBALS, TEXT, VIDEO
 
 
 DIALOGS = {"Debmess", "SysProjFolder", "ExitDialog", "InputSetClick"}
+LIPS = ENGINE + 0x683E74
 
 
 def effect(r, name, i):
+    if name.startswith("Movie"):
+        return r.movie.effect()
+    if name in ("LipAnim", "LipSync"):
+        tracks = [[r.read(LIPS+0x8C, "<H")[0], *r.read(LIPS+0x84, "<4H")]]
+        for n in range(4):
+            fields = r.read(LIPS+8+0x20*n, "<3Bx11h")
+            prim = ENGINE + 0x61DD64 + 0x34*fields[4]
+            tracks.append([*fields, *r.read(prim+6, "<B5xh")])
+        return tracks
+    if name.startswith(("Sound", "Audio")):
+        return r.sound.effect(name, i)
     if name == "GaijiLoad":
         return r.text.gaiji()
     if name == "TextRepaint":
@@ -106,7 +118,7 @@ def end_step(r, thread, h, row):
 
 
 def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False,
-                 confirm=False, mounts=None):
+                 confirm=False, mounts=None, movies=None):
     """Internal tests pass original synthetic programs from fixtures.py only."""
     h = header(fixture)
     r = Reference(image)
@@ -127,8 +139,16 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     else:
         r.graph_source()
     parts = any(c["name"].startswith("Parts") for c in h.calls)
-    moving = any(c["name"].startswith(("Motion", "V3DMotion", "Snow")) for c in h.calls)
+    moving = any(c["name"].startswith(("Motion", "V3DMotion", "Snow", "Lip")) for c in h.calls)
     r.controls = Controls(r, parts or moving)
+    if any(c["name"].startswith("Lip") for c in h.calls):
+        r.controls.invoke(0x424060, LIPS)
+    if any(c["name"].startswith(("Sound", "Audio", "Lip", "Movie")) for c in h.calls):
+        from sound_oracle import SoundProbe
+        r.sound = SoundProbe(r)
+    if any(c["name"].startswith("Movie") for c in h.calls):
+        from movie_oracle import MovieProbe
+        r.movie = MovieProbe(r, movies)
     if any(c["name"] in ("GaijiLoad", "TextRepaint", "TextPrint") for c in h.calls):
         from text_oracle import TextProbe
         r.text = TextProbe(r)
@@ -151,7 +171,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     r.resume()
     for _ in range(limit):
         row = begin_step(r, THREAD, h, fixture)
-        heavy = row.get("native", "").startswith(("Graph", "Parts", "Snow", "Gaiji", "Text"))
+        heavy = row.get("native", "").startswith(("Graph", "Parts", "Snow", "Gaiji", "Text", "Sound", "Audio"))
         r.step(8000000 if heavy else 50000)
         end_step(r, THREAD, h, row)
         yield row
@@ -198,6 +218,8 @@ def scheduled(r, h, fixture, frames, limit):
     r.cpu.hook_add(UC_HOOK_CODE, sweep_end, begin=0x43F699, end=0x43F699)
     for frame, sample in enumerate(frames, 1):
         r.controls.poll(sample)
+        if hasattr(r, "sound"):
+            r.sound.advance(sample[0])
         output = []
         r.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
         sweeping = True

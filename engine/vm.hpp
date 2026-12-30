@@ -7,6 +7,9 @@
 #include "resources.hpp"
 #include "gaiji.hpp"
 #include "typeset.hpp"
+#include "sound.hpp"
+#include "lips.hpp"
+#include "movie.hpp"
 #include <bitset>
 #include <set>
 #include <utility>
@@ -40,6 +43,9 @@ struct Host {
     Resources resources;
     Gaiji gaiji;
     Typesetter typeset;
+    SoundBank sound;
+    Lips lips;
+    Movie movie;
 
     void mountImage(Images& bank, int id, Value path, Values& values, bool sheet) {
         if (!resources.enabled()) return;
@@ -63,15 +69,28 @@ struct Host {
 
     void advance(int ticks) {
         clock.advance(ticks, exitOverlay, input.state);
+        movie.advance();
         if (!exitOverlay) parts.advance(display, images, clock.animationTicks);
         motion.advance(display, exitOverlay, clock.animationTicks);
+        lips.advance(display, exitOverlay, clock.animationTicks, sound);
         for (auto& s : display.snow)
             s.advance(clock.animationTicks, display.presentation.canvas, randomState);
     }
 
     Value invoke(const Native& fn, const Value* a, bool& pause, Values& values, bool allowMove) {
-        resources.last = {};
         switch (fn.api) {
+        case Api::Movie: return movie.start(a, values, sound);
+        case Api::MovieState: return movie.state(a[0]);
+        case Api::MovieStop: movie.stop(); break;
+        case Api::LipAnim: case Api::LipSync:
+            lips.invoke(display, exitOverlay, fn.api, a, sound);
+            break;
+        case Api::AudioLoad: case Api::AudioPlay: case Api::AudioSilentOn:
+        case Api::AudioState: case Api::AudioStop: case Api::AudioType: case Api::AudioVol:
+        case Api::SoundLoad: case Api::SoundPlay: case Api::SoundSilentOn:
+        case Api::SoundStop: case Api::SoundType: case Api::SoundVol:
+        case Api::SoundMasterVol: case Api::SoundTypeVol:
+            return sound.invoke(fn, a, values, resources, platform.projectFolder, (input.state & 2) != 0);
         case Api::Debmess: platform.diagnostic(a, values); break;
         case Api::SysProjFolder:
             if (a[0].text()) platform.projectFolder = values.text(a[0]);
@@ -467,6 +486,7 @@ struct Vm {
         t.sp = code.bytes[address + 1]; // declared arguments start as nil
     }
     Value invoke(const Native& fn, const Value* a) {
+        host.resources.last = {};
         auto& t = active();
         switch (fn.api) {
         case Api::InputSetClick:
@@ -540,6 +560,7 @@ struct Vm {
     void runFrame(const Sample& s, Observe after, unsigned& remaining, bool renderNext = false) {
         check(s.ticks >= 0 && s.ticks <= 300000, "scheduler ticks outside model limits");
         host.input.sample(s, host.display.presentation.canvas);
+        host.sound.advance(unsigned(s.ticks));
         for (unsigned i = 0; i < threads.size(); ++i) {
             if (host.exitOverlay && i != exitThread) continue;
             current = i;

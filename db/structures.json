@@ -25,6 +25,7 @@
       {"offset":1116,"type":"Engine","name":"engine","note":"内嵌对象，区分两种基址","evidence_rva":279500},
       {"offset":6974356,"type":"u8","name":"exitRequested","note":"ThreadExit 目标为 0 时设置","evidence_rva":228144},
       {"offset":6974360,"type":"Resources","name":"resources","note":"图像与其他资源共享的读取对象","evidence_rva":166899},
+      {"offset":6979124,"type":"SoundBank*","name":"sounds","note":"音效与声音通道共用的对象","evidence_rva":259500},
       {"offset":6979168,"type":"char*","name":"resourceRoot","note":"本地资源根目录","evidence_rva":270226},
       {"offset":6979176,"type":"char*","name":"title","note":"HCB 标题副本","evidence_rva":233628},
       {"offset":6979180,"type":"i32","name":"tickDelta","note":"等待计数扣减量，时间单位未定","evidence_rva":283731},
@@ -61,6 +62,7 @@
       {"offset":6789724,"type":"ScalarPool","name":"anglePool","note":"旋转任务池","evidence_rva":259886},
       {"offset":6803044,"type":"ScalePool","name":"scalePool","note":"缩放任务池","evidence_rva":259898},
       {"offset":6818412,"type":"ScalarPool","name":"depthPool","note":"深度任务池","evidence_rva":259910},
+      {"offset":6831732,"type":"Lips","name":"lips","note":"口型任务池","evidence_rva":259922},
       {"offset":6831876,"type":"CameraTrack","name":"cameraTrack","note":"单个相机运动记录","evidence_rva":259934},
       {"offset":6831900,"type":"Snow[2]","name":"snow","note":"两组独立雪花","evidence_rva":246990},
       {"offset":6873004,"type":"Reader","name":"script","note":"HCB 内存读取器","evidence_rva":233283},
@@ -272,7 +274,8 @@
       {"offset":696,"type":"i32[2]","name":"canvas","note":"构造时复制逻辑宽高","evidence_rva":279553},
       {"offset":704,"type":"i32[2]","name":"thumbnail","note":"存档缩略图参数","evidence_rva":183858},
       {"offset":720,"type":"u8*","name":"mask","note":"与画布同尺寸的遮罩数据","evidence_rva":183381},
-      {"offset":724,"type":"Media*","name":"media","note":"媒体播放对象","evidence_rva":193226}
+      {"offset":724,"type":"Media*","name":"media","note":"媒体播放对象","evidence_rva":193226},
+      {"offset":728,"type":"ptr32","name":"mediaTexture","note":"成功启动影片后保留渲染对象中的纹理指针","evidence_rva":242214}
     ]
   },
   {
@@ -694,6 +697,95 @@
       {"offset":12,"type":"i16","name":"y","note":"纵向偏移","evidence_rva":171126},
       {"offset":16,"type":"char*","name":"path","note":"资源名","evidence_rva":171156},
       {"offset":20,"type":"u8*","name":"pixels","note":"掩模指针","evidence_rva":171141}
+    ]
+  },
+  {
+    "name": "SoundBank", "size": 1028, "description": "256 个脚本声音槽的所有者。",
+    "fields": [
+      {"offset":0,"type":"Mixer*","name":"mixer","note":"共享混音器","evidence_rva":266936},
+      {"offset":4,"type":"SoundSlot*[256]","name":"slots","note":"编号 36 到 39 同时对应 Audio 的四个通道","evidence_rva":266938}
+    ]
+  },
+  {
+    "name": "SoundSlot", "size": 24, "description": "脚本请求、快进标志与播放对象之间的关联。",
+    "fields": [
+      {"offset":0,"type":"Mixer*","name":"mixer","note":"混音器","evidence_rva":266267},
+      {"offset":4,"type":"Voice*","name":"voice","note":"播放状态对象","evidence_rva":266276},
+      {"offset":8,"type":"u8","name":"hasDevice","note":"创建时查询设备","evidence_rva":266284},
+      {"offset":12,"type":"char*","name":"resource","note":"保存的资源名","evidence_rva":266248},
+      {"offset":16,"type":"u8","name":"loaded","note":"已指定资源名","evidence_rva":266389},
+      {"offset":17,"type":"u8","name":"requested","note":"已请求播放","evidence_rva":266526},
+      {"offset":18,"type":"u8","name":"volume","note":"脚本音量","evidence_rva":266295},
+      {"offset":19,"type":"u8","name":"type","note":"混音类型","evidence_rva":266345},
+      {"offset":20,"type":"u8","name":"silent","note":"加载与 SilentOn 置位，成功提交时清零","evidence_rva":266398},
+      {"offset":21,"type":"u8","name":"loop","note":"第二个参数非 nil","evidence_rva":266523},
+      {"offset":22,"type":"u8","name":"suppressed","note":"加载时锁存的快进抑制位","evidence_rva":266373}
+    ]
+  },
+  {
+    "name": "Mixer", "size": 84, "description": "设备和十种类型的音量。",
+    "fields": [
+      {"offset":4,"type":"ptr32","name":"device","note":"DirectSound 设备接口","evidence_rva":224440},
+      {"offset":32,"type":"ptr32","name":"head","note":"播放对象链表头","evidence_rva":224902},
+      {"offset":40,"type":"u32","name":"master","note":"主音量 0 至 100","evidence_rva":223738},
+      {"offset":44,"type":"u32[10]","name":"levels","note":"各混音类型音量","evidence_rva":223582}
+    ]
+  },
+  {
+    "name": "Voice", "size": 896, "description": "单个播放缓冲、时间曲线与源格式。",
+    "fields": [
+      {"offset":8,"type":"Mixer*","name":"mixer","note":"混音器","evidence_rva":222402},
+      {"offset":12,"type":"ptr32","name":"buffer","note":"DirectSound 缓冲接口","evidence_rva":222405},
+      {"offset":16,"type":"u32","name":"type","note":"类型索引","evidence_rva":222408},
+      {"offset":20,"type":"u32","name":"volume","note":"最近的请求值","evidence_rva":222432},
+      {"offset":24,"type":"u8","name":"loop","note":"源循环标志","evidence_rva":222856},
+      {"offset":28,"type":"u32","name":"kind","note":"0 空，1 WAVE，2 Ogg","evidence_rva":222807},
+      {"offset":32,"type":"u32","name":"fade","note":"0 空闲，1 音量渐变，2 淡出停止","evidence_rva":221637},
+      {"offset":36,"type":"f32","name":"current","note":"渐变的当前音量","evidence_rva":222261},
+      {"offset":40,"type":"f32","name":"start","note":"起点","evidence_rva":221631},
+      {"offset":44,"type":"f32","name":"target","note":"目标","evidence_rva":221654},
+      {"offset":48,"type":"u32","name":"elapsed","note":"已经过的时间","evidence_rva":221658},
+      {"offset":52,"type":"u32","name":"duration","note":"渐变总时长","evidence_rva":221664},
+      {"offset":876,"type":"ptr32[2]","name":"locked","note":"锁定的两个缓冲区起点","evidence_rva":220531},
+      {"offset":884,"type":"u32[2]","name":"lockedBytes","note":"锁定的两个缓冲区长度","evidence_rva":220557}
+    ]
+  },
+  {
+    "name": "LipTrack", "size": 32, "description": "口型动作记录。",
+    "fields": [
+      {"offset":4,"type":"u8","name":"state","note":"空闲、已登记、同步中","evidence_rva":192498},
+      {"offset":5,"type":"u8","name":"phase","note":"四段序列当前索引","evidence_rva":165018},
+      {"offset":6,"type":"u8","name":"audio","note":"Audio 通道 0 到 3","evidence_rva":192577},
+      {"offset":8,"type":"i16","name":"id","note":"任务所在槽","evidence_rva":192556},
+      {"offset":10,"type":"i16","name":"node","note":"目标图层","evidence_rva":192569},
+      {"offset":12,"type":"i16","name":"remaining","note":"本段剩余时间","evidence_rva":165031},
+      {"offset":14,"type":"i16[4]","name":"references","note":"A、B、C、B，缺 C 时重复 A","evidence_rva":165045},
+      {"offset":22,"type":"i16[4]","name":"durations","note":"四段时间，写入时截为有符号 16 位","evidence_rva":165021}
+    ]
+  },
+  {
+    "name": "Lips", "size": 144, "description": "口型任务池，任务独立于普通动画。",
+    "fields": [
+      {"offset":4,"type":"LipTrack[4]","name":"tracks","note":"四个记录","evidence_rva":165703},
+      {"offset":132,"type":"i16[4]","name":"order","note":"记录分配顺序和可复用编号","evidence_rva":147564},
+      {"offset":140,"type":"i16","name":"count","note":"当前占用数","evidence_rva":147554}
+    ]
+  },
+  {
+    "name": "Media", "size": 40, "description": "DirectShow 播放控制器。",
+    "fields": [
+      {"offset":0,"type":"ptr32","name":"device","note":"创建时传入的设备","evidence_rva":140065},
+      {"offset":4,"type":"ptr32","name":"filter","note":"渲染过滤器","evidence_rva":140040},
+      {"offset":8,"type":"ptr32","name":"graph","note":"影片播放图","evidence_rva":140043},
+      {"offset":12,"type":"ptr32","name":"control","note":"启动与停止","evidence_rva":140046},
+      {"offset":16,"type":"ptr32","name":"position","note":"循环回到起点","evidence_rva":140049},
+      {"offset":20,"type":"ptr32","name":"events","note":"影片事件","evidence_rva":140052},
+      {"offset":24,"type":"ptr32","name":"audio","note":"音量接口","evidence_rva":140055},
+      {"offset":28,"type":"ptr32","name":"renderer","note":"影片渲染对象","evidence_rva":140067},
+      {"offset":32,"type":"char*","name":"path","note":"已拼接路径","evidence_rva":140058},
+      {"offset":36,"type":"u8","name":"ready","note":"已收到首帧","evidence_rva":140009},
+      {"offset":37,"type":"u8","name":"playing","note":"运行标志","evidence_rva":139726},
+      {"offset":38,"type":"u8","name":"loop","note":"结束时请求定位到起点","evidence_rva":139723}
     ]
   }
 ]

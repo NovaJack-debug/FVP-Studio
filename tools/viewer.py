@@ -9,8 +9,9 @@ from progress import report
 from read import lift, pseudocode
 
 sys.path.insert(0, str(ROOT / "tests"))
-from fixtures import demo, motion_curves, thread_order, text_wait, FRAMES  # noqa: E402
-from support import DEFAULT_MODEL, trace, digest  # noqa: E402
+from fixtures import (demo, motion_curves, thread_order, text_wait, sound_fades, lip_cycle,
+                      movie_cycle, FRAMES)  # noqa: E402
+from support import DEFAULT_MODEL, trace, digest, options  # noqa: E402
 from render_cases import predictions, summary  # noqa: E402
 
 
@@ -79,6 +80,14 @@ def main():
             remaining=slot[9], cursor=slot[12], regions=len(slot[-1]), uploads=row["text"]["uploads"],
             thread=row["threads"][0][1] if row["threads"] else 0,
             keys=FRAMES["text_wait"][row["frame"]-1][1]))
+    db["media"] = {}
+    for case, marker in [(sound_fades, "AudioState"), (lip_cycle, "LipSync"), (movie_cycle, "MovieState")]:
+        name = case.__name__
+        rows = trace(args.model.resolve(), case(), **options(name))
+        require(digest(rows) == db["verification"]["tests"][name]["trace_sha256"], "media drift")
+        # Select the last observation after the script has made this frame's changes.
+        snapshots = {r["frame"]: r["effect"] for r in rows if r.get("native") == marker}
+        db["media"][marker] = [snapshots[i] for i in range(1, len(FRAMES[name])+1)]
     frames = predictions(args.model.resolve())
     require(summary(frames)["tests"] == db["renderer"]["tests"], "different renderer results")
     db["stage"] = []

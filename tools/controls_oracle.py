@@ -76,6 +76,8 @@ class Controls:
         # next input only afterwards, immediately before resuming the script.
         self.advance(data[0])
         self.poll(data)
+        if hasattr(self.r, "sound"):
+            self.r.sound.advance(data[0])
 
     def advance(self, ticks):
         r = self.r
@@ -84,6 +86,8 @@ class Controls:
         r.run(0x43F699 if hasattr(r, "text") else 0x43F6B9, 0x43F781 if self.motion else 0x43F6EF, 4000000)
         self.delta = r.cpu.reg_read(EDI)
         require(r.cpu.reg_read(ESP) == STACK, "time update stack")
+        if hasattr(r, "movie"):
+            r.movie.advance()
         if r.word(ENGINE + 0x101010):
             # Only the branch updating time, stopping before a GPU command.
             overlay = r.read(ENGINE + 0x651D68, "<B")[0]

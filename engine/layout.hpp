@@ -394,6 +394,41 @@ static_assert(offsetof(ScalePool, entries) == 0x4);
 static_assert(offsetof(ScalePool, indices) == 0x3804);
 static_assert(offsetof(ScalePool, used) == 0x3c04);
 
+struct LipTrack {
+    std::uint8_t gap_0[0x4];
+    std::uint8_t state; // +0x4
+    std::uint8_t phase; // +0x5
+    std::uint8_t audio; // +0x6
+    std::uint8_t gap_7[0x1];
+    std::int16_t id; // +0x8
+    std::int16_t node; // +0xa
+    std::int16_t remaining; // +0xc
+    std::int16_t references[4]; // +0xe
+    std::int16_t durations[4]; // +0x16
+    std::uint8_t gap_1E[0x2];
+};
+static_assert(sizeof(LipTrack) == 0x20);
+static_assert(offsetof(LipTrack, state) == 0x4);
+static_assert(offsetof(LipTrack, phase) == 0x5);
+static_assert(offsetof(LipTrack, audio) == 0x6);
+static_assert(offsetof(LipTrack, id) == 0x8);
+static_assert(offsetof(LipTrack, node) == 0xa);
+static_assert(offsetof(LipTrack, remaining) == 0xc);
+static_assert(offsetof(LipTrack, references) == 0xe);
+static_assert(offsetof(LipTrack, durations) == 0x16);
+
+struct Lips {
+    std::uint8_t gap_0[0x4];
+    LipTrack tracks[4]; // +0x4
+    std::int16_t order[4]; // +0x84
+    std::int16_t count; // +0x8c
+    std::uint8_t gap_8E[0x2];
+};
+static_assert(sizeof(Lips) == 0x90);
+static_assert(offsetof(Lips, tracks) == 0x4);
+static_assert(offsetof(Lips, order) == 0x84);
+static_assert(offsetof(Lips, count) == 0x8c);
+
 struct CameraTrack {
     std::uint8_t curve; // +0x0
     std::uint8_t resistSkip; // +0x1
@@ -615,7 +650,7 @@ struct EnginePrefix {
     ScalarPool anglePool; // +0x679a5c
     ScalePool scalePool; // +0x67ce64
     ScalarPool depthPool; // +0x680a6c
-    std::uint8_t gap_683E74[0x90];
+    Lips lips; // +0x683e74
     CameraTrack cameraTrack; // +0x683f04
     Snow snow[2]; // +0x683f1c
     ReaderPrefix script; // +0x68dfac
@@ -676,6 +711,7 @@ static_assert(offsetof(EnginePrefix, positionPool) == 0x65ba54);
 static_assert(offsetof(EnginePrefix, anglePool) == 0x679a5c);
 static_assert(offsetof(EnginePrefix, scalePool) == 0x67ce64);
 static_assert(offsetof(EnginePrefix, depthPool) == 0x680a6c);
+static_assert(offsetof(EnginePrefix, lips) == 0x683e74);
 static_assert(offsetof(EnginePrefix, cameraTrack) == 0x683f04);
 static_assert(offsetof(EnginePrefix, snow) == 0x683f1c);
 static_assert(offsetof(EnginePrefix, script) == 0x68dfac);
@@ -781,7 +817,8 @@ struct ManagerPrefix {
     std::uint8_t exitRequested; // +0x6a6b94
     std::uint8_t gap_6A6B95[0x3];
     ResourcesPrefix resources; // +0x6a6b98
-    std::uint8_t gap_6A7E34[0x2c];
+    ptr32 sounds; // +0x6a7e34
+    std::uint8_t gap_6A7E38[0x28];
     ptr32 resourceRoot; // +0x6a7e60
     std::uint8_t gap_6A7E64[0x4];
     ptr32 title; // +0x6a7e68
@@ -813,6 +850,7 @@ static_assert(offsetof(ManagerPrefix, controlMask) == 0x458);
 static_assert(offsetof(ManagerPrefix, engine) == 0x45c);
 static_assert(offsetof(ManagerPrefix, exitRequested) == 0x6a6b94);
 static_assert(offsetof(ManagerPrefix, resources) == 0x6a6b98);
+static_assert(offsetof(ManagerPrefix, sounds) == 0x6a7e34);
 static_assert(offsetof(ManagerPrefix, resourceRoot) == 0x6a7e60);
 static_assert(offsetof(ManagerPrefix, title) == 0x6a7e68);
 static_assert(offsetof(ManagerPrefix, tickDelta) == 0x6a7e6c);
@@ -1044,7 +1082,7 @@ struct Video {
     std::uint8_t gap_2C8[0x8];
     ptr32 mask; // +0x2d0
     ptr32 media; // +0x2d4
-    std::uint8_t gap_2D8[0x4];
+    ptr32 mediaTexture; // +0x2d8
 };
 static_assert(sizeof(Video) == 0x2dc);
 static_assert(offsetof(Video, d3d) == 0x4);
@@ -1076,6 +1114,7 @@ static_assert(offsetof(Video, canvas) == 0x2b8);
 static_assert(offsetof(Video, thumbnail) == 0x2c0);
 static_assert(offsetof(Video, mask) == 0x2d0);
 static_assert(offsetof(Video, media) == 0x2d4);
+static_assert(offsetof(Video, mediaTexture) == 0x2d8);
 
 struct FontList {
     std::uint8_t gap_0[0x10];
@@ -1178,6 +1217,122 @@ static_assert(offsetof(GaijiGlyph, x) == 0xa);
 static_assert(offsetof(GaijiGlyph, y) == 0xc);
 static_assert(offsetof(GaijiGlyph, path) == 0x10);
 static_assert(offsetof(GaijiGlyph, pixels) == 0x14);
+
+struct SoundBank {
+    ptr32 mixer; // +0x0
+    ptr32 slots[256]; // +0x4
+};
+static_assert(sizeof(SoundBank) == 0x404);
+static_assert(offsetof(SoundBank, mixer) == 0x0);
+static_assert(offsetof(SoundBank, slots) == 0x4);
+
+struct SoundSlot {
+    ptr32 mixer; // +0x0
+    ptr32 voice; // +0x4
+    std::uint8_t hasDevice; // +0x8
+    std::uint8_t gap_9[0x3];
+    ptr32 resource; // +0xc
+    std::uint8_t loaded; // +0x10
+    std::uint8_t requested; // +0x11
+    std::uint8_t volume; // +0x12
+    std::uint8_t type; // +0x13
+    std::uint8_t silent; // +0x14
+    std::uint8_t loop; // +0x15
+    std::uint8_t suppressed; // +0x16
+    std::uint8_t gap_17[0x1];
+};
+static_assert(sizeof(SoundSlot) == 0x18);
+static_assert(offsetof(SoundSlot, mixer) == 0x0);
+static_assert(offsetof(SoundSlot, voice) == 0x4);
+static_assert(offsetof(SoundSlot, hasDevice) == 0x8);
+static_assert(offsetof(SoundSlot, resource) == 0xc);
+static_assert(offsetof(SoundSlot, loaded) == 0x10);
+static_assert(offsetof(SoundSlot, requested) == 0x11);
+static_assert(offsetof(SoundSlot, volume) == 0x12);
+static_assert(offsetof(SoundSlot, type) == 0x13);
+static_assert(offsetof(SoundSlot, silent) == 0x14);
+static_assert(offsetof(SoundSlot, loop) == 0x15);
+static_assert(offsetof(SoundSlot, suppressed) == 0x16);
+
+struct Mixer {
+    std::uint8_t gap_0[0x4];
+    ptr32 device; // +0x4
+    std::uint8_t gap_8[0x18];
+    ptr32 head; // +0x20
+    std::uint8_t gap_24[0x4];
+    std::uint32_t master; // +0x28
+    std::uint32_t levels[10]; // +0x2c
+};
+static_assert(sizeof(Mixer) == 0x54);
+static_assert(offsetof(Mixer, device) == 0x4);
+static_assert(offsetof(Mixer, head) == 0x20);
+static_assert(offsetof(Mixer, master) == 0x28);
+static_assert(offsetof(Mixer, levels) == 0x2c);
+
+struct Voice {
+    std::uint8_t gap_0[0x8];
+    ptr32 mixer; // +0x8
+    ptr32 buffer; // +0xc
+    std::uint32_t type; // +0x10
+    std::uint32_t volume; // +0x14
+    std::uint8_t loop; // +0x18
+    std::uint8_t gap_19[0x3];
+    std::uint32_t kind; // +0x1c
+    std::uint32_t fade; // +0x20
+    float current; // +0x24
+    float start; // +0x28
+    float target; // +0x2c
+    std::uint32_t elapsed; // +0x30
+    std::uint32_t duration; // +0x34
+    std::uint8_t gap_38[0x334];
+    ptr32 locked[2]; // +0x36c
+    std::uint32_t lockedBytes[2]; // +0x374
+    std::uint8_t gap_37C[0x4];
+};
+static_assert(sizeof(Voice) == 0x380);
+static_assert(offsetof(Voice, mixer) == 0x8);
+static_assert(offsetof(Voice, buffer) == 0xc);
+static_assert(offsetof(Voice, type) == 0x10);
+static_assert(offsetof(Voice, volume) == 0x14);
+static_assert(offsetof(Voice, loop) == 0x18);
+static_assert(offsetof(Voice, kind) == 0x1c);
+static_assert(offsetof(Voice, fade) == 0x20);
+static_assert(offsetof(Voice, current) == 0x24);
+static_assert(offsetof(Voice, start) == 0x28);
+static_assert(offsetof(Voice, target) == 0x2c);
+static_assert(offsetof(Voice, elapsed) == 0x30);
+static_assert(offsetof(Voice, duration) == 0x34);
+static_assert(offsetof(Voice, locked) == 0x36c);
+static_assert(offsetof(Voice, lockedBytes) == 0x374);
+
+struct Media {
+    ptr32 device; // +0x0
+    ptr32 filter; // +0x4
+    ptr32 graph; // +0x8
+    ptr32 control; // +0xc
+    ptr32 position; // +0x10
+    ptr32 events; // +0x14
+    ptr32 audio; // +0x18
+    ptr32 renderer; // +0x1c
+    ptr32 path; // +0x20
+    std::uint8_t ready; // +0x24
+    std::uint8_t playing; // +0x25
+    std::uint8_t loop; // +0x26
+    std::uint8_t gap_27[0x1];
+};
+static_assert(sizeof(Media) == 0x28);
+static_assert(offsetof(Media, device) == 0x0);
+static_assert(offsetof(Media, filter) == 0x4);
+static_assert(offsetof(Media, graph) == 0x8);
+static_assert(offsetof(Media, control) == 0xc);
+static_assert(offsetof(Media, position) == 0x10);
+static_assert(offsetof(Media, events) == 0x14);
+static_assert(offsetof(Media, audio) == 0x18);
+static_assert(offsetof(Media, renderer) == 0x1c);
+static_assert(offsetof(Media, path) == 0x20);
+static_assert(offsetof(Media, ready) == 0x24);
+static_assert(offsetof(Media, playing) == 0x25);
+static_assert(offsetof(Media, loop) == 0x26);
 
 #pragma pack(pop)
 } // namespace fvp::layout32

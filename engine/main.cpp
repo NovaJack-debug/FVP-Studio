@@ -354,6 +354,43 @@ static void effect(const Vm& vm) {
     } else if (name == "WindowMode") {
         const auto& pres = host.display.presentation;
         numbers(pres.request, pres.matched, pres.option80);
+    } else if (name.substr(0, 5) == "Movie") {
+        const auto& m = host.movie;
+        numbers(m.ready, m.playing, m.loop, m.attached, m.textureToken, m.requests, m.starts,
+                m.stops, m.completed, m.seeks, m.attenuation, m.path.size(), weightedBytes(m.path));
+    } else if (name == "LipAnim" || name == "LipSync") {
+        const auto& lip = host.lips;
+        std::cout << '[';
+        numbers(lip.count, lip.order[0], lip.order[1], lip.order[2], lip.order[3]);
+        for (const auto& t : lip.tracks) {
+            const auto& p = host.display.primitives[t.node];
+            std::cout << ',';
+            numbers(t.state, t.phase, t.audio, t.id, t.node, t.ticks,
+                    t.references[0], t.references[1], t.references[2], t.references[3],
+                    t.durations[0], t.durations[1], t.durations[2], t.durations[3], p.flags, p.link0c);
+        }
+        std::cout << ']';
+    } else if (name == "SoundTypeVol" || name == "SoundMasterVol") {
+        const auto& levels = host.sound.levels;
+        int count = 0, sum = 0;
+        for (const auto& c : host.sound.channels) {
+            if (!c.pcm.bytes) continue;
+            ++count;
+            sum += c.pcm.attenuation;
+        }
+        numbers(host.sound.master, levels[0], levels[1], levels[2], levels[3], levels[4],
+                levels[5], levels[6], levels[7], levels[8], levels[9], count, sum);
+    } else if (name.substr(0, 5) == "Audio" || name.substr(0, 5) == "Sound") {
+        const bool audio = name.substr(0, 5) == "Audio";
+        if (id < 0 || id >= (audio ? 4 : 256)) { std::cout << "[]"; return; }
+        const int n = id + (audio ? 36 : 0);
+        const auto& c = host.sound.channels[n];
+        const auto& pcm = c.pcm;
+        numbers(n, c.loaded, c.requested, c.volume, c.type, c.silent, c.repeat, c.suppressed,
+                weightedBytes(c.path), c.type, c.volume, c.bufferLoop, pcm.bytes != 0,
+                c.fade, Value::floating(c.current).bits, Value::floating(c.from).bits,
+                Value::floating(c.target).bits, c.elapsed, c.duration, pcm.status,
+                pcm.attenuation, pcm.bytes, pcm.rate, pcm.channels, pcm.bits);
     } else if (name == "SaveThumbSize") {
         numbers(host.display.thumbnail.width, host.display.thumbnail.height);
     } else if (name == "ColorSet" && id >= 0 && id <= 255) {
@@ -608,7 +645,7 @@ int main(int argc, char** argv) {
                          && command != "schedule" && command != "display")
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
-                         " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit]"
+                         " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square]"
                          " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
@@ -616,8 +653,15 @@ int main(int argc, char** argv) {
         }
         std::vector<Size> available;
         bool confirmExit = false;
+        Movie movie;
         for (int i = 3; i < argc; ++i) {
             if (command != "display" && addImage(i)) continue;
+            if (command != "display" && fs::path(argv[i]) == "--movie-events") {
+                check(i + 2 < argc, "expected --movie-events NAME DIGITS");
+                movie.fixture(fs::path(argv[i+1]).string(), fs::path(argv[i+2]).string());
+                i += 2;
+                continue;
+            }
             if (command != "display" && fs::path(argv[i]) == "--confirm-exit") confirmExit = true;
             else available.push_back(parseResolution(fs::path(argv[i]).string()));
         }
@@ -636,6 +680,7 @@ int main(int argc, char** argv) {
         vm->host.parts.sheets = std::move(sheets);
         vm->host.display.presentation.select(originalMode(program.mode), available);
         vm->host.platform.confirmExit = confirmExit;
+        vm->host.movie = std::move(movie);
         vm->host.input.client = vm->host.display.presentation.canvas;
         if (command == "schedule") {
             schedule(*vm, std::cin);
@@ -662,6 +707,7 @@ int main(int argc, char** argv) {
                 vm->advance(s.ticks);
                 vm->host.display.dissolve.advance(vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks);
                 vm->host.input.sample(s, vm->host.display.presentation.canvas);
+                vm->host.sound.advance(unsigned(s.ticks));
                 check(t.ready(s.ticks, vm->host.display.dissolve.kind), "use schedule for a blocked thread");
             }
             t.yielded = false;

@@ -1304,7 +1304,206 @@ def text_clips():
     return f.emit("ret").finish()
 
 
+def silence(channels=1, rate=8000, padding=False):
+    metadata = b"JUNK\x03\0\0\0abc\0" if padding else b""
+    align = 2*channels
+    fmt = struct.pack("<4sIHHIIHH", b"fmt ", 16, 1, channels, rate, rate*align, align, 16)
+    samples = bytes(rate*align//100)
+    chunks = metadata + fmt + struct.pack("<4sI", b"data", len(samples)) + samples
+    return struct.pack("<4sI4s", b"RIFF", 4+len(chunks), b"WAVE") + chunks
+
+
+MOUNTS["audio_alias"] = [("--bin", "s", archive({
+    "mono": silence(), "pair": silence(2, 44100, True), "invalid": bytes(24)}))]
+
+
+def audio_alias():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("AudioState", 0).call("AudioPlay", 0, True).call("AudioType", 0, 4)
+    f.call("AudioLoad", 0, "s/mono").call("SoundVol", 36, 50, 0)
+    f.call("SoundPlay", 36, None, 0).call("AudioState", 0).call("AudioSilentOn", 0)
+    f.call("AudioState", 0).call("SoundStop", 36, 0).call("AudioState", 0)
+    f.push(39).push("s/").push("pair").emit("add").emit("sys", "SoundLoad")
+    f.call("SoundType", 39, 9).call("AudioVol", 3, 67, 1).call("AudioPlay", 3, 0)
+    f.call("SoundTypeVol", 9, 90).call("SoundMasterVol", 80).call("AudioState", 3)
+    f.call("SoundSilentOn", 39).call("AudioStop", 3, None).call("AudioState", 3)
+    f.call("SoundLoad", 39, None).call("AudioState", 3).call("AudioLoad", 1, "s/invalid")
+    f.call("AudioPlay", 1, 1).call("AudioState", 1)
+    return f.emit("ret").finish()
+
+
+for _sound in ("sound_bounds", "sound_fades", "sound_levels", "sound_skip", "sound_groups"):
+    MOUNTS[_sound] = MOUNTS["audio_alias"]
+
+
+def sound_bounds():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for prefix, limit in (("Audio",4), ("Sound",256)):
+        for key in (None, True, 0.0, -1, limit, limit-1):
+            f.call(prefix+"Load", key, "s/mono").call(prefix+"Type", key, 8)
+            f.call(prefix+"Vol", key, 91, 0).call(prefix+"SilentOn", key)
+            if prefix == "Audio":
+                f.call("AudioPlay", key, 0).call("AudioState", key)
+            else:
+                f.call("SoundPlay", key, 1, 300001)
+            f.call(prefix+"Stop", key, -1)
+        for n in (None, True, 0.0, -1, 10, 101):
+            f.call(prefix+"Type", limit-1, n).call(prefix+"Vol", limit-1, n, 300000)
+        f.call(prefix+"Load", limit-1, 1)
+    for n in (None, True, 0.0, -1, 101):
+        f.call("SoundMasterVol", n).call("SoundTypeVol", n, 15).call("SoundTypeVol", 0, n)
+    return f.emit("ret").finish()
+
+
+def sound_levels():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("AudioLoad", 0, "s/mono").call("AudioPlay", 0, True)
+    for master, group in ((100, 100), (70, 89), (1, 100), (20, 5), (10, 3), (0, 0)):
+        f.call("SoundMasterVol", master).call("SoundTypeVol", 0, group)
+        for level in range(101):
+            f.call("SoundVol", 36, level, None)
+    return f.emit("ret").finish()
+
+
+def sound_groups():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for slot in range(10):
+        f.call("SoundLoad", slot, "s/mono").call("SoundType", slot, slot)
+        f.call("SoundPlay", slot, slot, 0).call("SoundTypeVol", slot, 70+slot*3)
+        f.call("SoundVol", slot, 23+slot, 0)
+    f.call("SoundMasterVol", 31)
+    for slot in range(10):
+        f.call("SoundSilentOn", slot).call("SoundStop", slot, 0)
+    return f.emit("ret").finish()
+
+
+SCHEDULES["sound_fades"] = FRAMES["sound_fades"] = [
+    sample(t) for t in (1, 0, 19, 13, 0, 30, 70, 41, 23, 7, 4, 1, 9, 300000, 10)]
+
+
+def sound_fades():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("AudioLoad", 2, "s/mono").call("SoundPlay", 38, 0, 100)
+    for i in range(len(FRAMES["sound_fades"])):
+        if i:
+            f.call("ThreadNext")
+        if i == 2:
+            f.call("SoundMasterVol", 60).call("AudioVol", 2, 13, 90)
+        if i == 3:
+            f.call("SoundTypeVol", 0, 80).call("SoundVol", 38, 64, 0)
+        if i == 6:
+            f.call("AudioStop", 2, 80)
+        if i == 7:
+            f.call("SoundVol", 38, 100, 100)
+        if i == 9:
+            f.call("AudioStop", 2, 5)
+        if i == 11:
+            f.call("SoundPlay", 38, None, 9)
+        if i == 12:
+            f.call("AudioVol", 2, 37, 300000)
+        if i == 13:
+            f.call("SoundStop", 38, 300001)
+        f.call("AudioState", 2)
+    return f.emit("ret").finish()
+
+
+SCHEDULES["sound_skip"] = FRAMES["sound_skip"] = [
+    sample(1, 2), sample(10, 0), sample(1, 2), sample(1, 2), sample(10, 0)]
+
+
+def sound_skip():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("AudioLoad", 0, "s/mono").call("AudioPlay", 0, None)
+    f.call("AudioType", 1, 1).call("AudioLoad", 1, "s/mono").call("AudioPlay", 1, None)
+    f.call("ThreadNext").call("AudioPlay", 0, True).call("AudioState", 0).call("AudioState", 1)
+    f.call("AudioLoad", 0, "s/mono").call("ThreadNext").call("AudioPlay", 0, True)
+    f.call("ControlMask", True).call("ThreadNext")
+    f.call("AudioLoad", 0, "s/mono").call("AudioPlay", 0, True).call("AudioState", 0)
+    f.call("ThreadNext").call("SoundStop", 36, 0).call("SoundStop", 37, 0)
+    return f.emit("ret").finish()
+
+
+def lip_pool():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for n in (1, 2, 3, 4, 5):
+        f.call("LipAnim", n, n-1 if n < 5 else 0, 4, 6, 5, 7, 6, 9)
+    for n in (3, 1):
+        f.call("LipAnim", n, None, None, None, None, None, None, None)
+    for n in (6, 4, 7):
+        f.call("LipAnim", n, 2, 4, 300000, 5, 11, None, 77)
+    for pair in ((0, 11), (77, None), (23, 0), (24, 2)):
+        f.call("LipAnim", 4, 3, 1, 3, 2, 7, *pair)
+    for i in range(6):
+        args = [4, 0, 1, 3, 2, 7, 3, 9]
+        args[i] = 300001
+        f.call("LipAnim", *args)
+    f.call("LipSync", 34, 0).call("LipSync", 4, True).call("LipSync", 4, None)
+    return f.emit("ret").finish()
+
+
+MOUNTS["lip_cycle"] = MOUNTS["audio_alias"]
+SCHEDULES["lip_cycle"] = FRAMES["lip_cycle"] = [
+    sample(t) for t in (1, 2, 3, 4, 18, 32, 7, 3, 2, 5, 8, 1, 0, 0, 13, 1, 1)]
+
+
+def lip_cycle():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("AudioLoad", 2, "s/mono").call("SoundPlay", 38, 0, 0)
+    for n in (1, 2):
+        f.call("PrimSetSprt", n, 3, 10, 20)
+        f.call("LipAnim", n, 2, 10, 3, 11, 2, 12 if n == 1 else None, 4)
+        f.call("LipSync", n, 0)
+    for i in range(1, len(FRAMES["lip_cycle"])):
+        f.call("ThreadNext")
+        if i in (5, 7):
+            f.call("MotionPause", 1, 1 if i == 5 else 0)
+        if i == 8:
+            f.call("AudioStop", 2, 6)
+        if i == 12:
+            f.call("AudioPlay", 2, 1)
+        if i == 14:
+            f.call("ControlPulse")
+        if i == 15:
+            f.call("LipSync", 1, None).call("LipAnim", 2, None, None, None, None, None, None, None)
+        f.call("LipSync", 7, None)
+    return f.emit("ret").finish()
+
+
+MOVIES = {"movie_cycle": {"clips/test": "0102", "loop": "132"}, "movie_fail": {"ok": "1"}}
+SCHEDULES["movie_cycle"] = FRAMES["movie_cycle"] = [sample(10)]*10
+
+
+def movie_cycle():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("MovieState", 0).call("MovieState", 1)
+    f.call("SoundTypeVol", 1, 85).call("SoundMasterVol", 70)
+    f.push("clips/").push("test").emit("add").push(None).emit("sys", "Movie")
+    for i in range(10):
+        if i:
+            f.call("ThreadNext")
+        if i == 5:
+            f.call("SoundMasterVol", 0).call("Movie", "loop", 0)
+        if i == 9:
+            f.call("MovieStop")
+        f.call("MovieState", 0).call("MovieState", 1)
+    return f.emit("ret").finish()
+
+
+def movie_fail():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for bad in (None, 1, True, "missing"):
+        f.call("Movie", bad, None).call("MovieState", 1).call("MovieState", 0)
+    f.call("Movie", "ok", True).call("Movie", 0, None).call("MovieState", 1)
+    f.call("Movie", "absent", None).call("MovieState", None).call("MovieState", 2)
+    f.call("MovieStop").call("MovieStop")
+    return f.emit("ret").finish()
+
+
 CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
+         movie_cycle, movie_fail,
+         lip_pool, lip_cycle,
+         sound_bounds, sound_fades, sound_skip, sound_levels, sound_groups,
+         audio_alias,
          text_edges, text_clips,
          layout_lines, ruby_lines, gaiji_print, text_wait, text_pulse,
          gaiji, repaint,
@@ -1341,7 +1540,8 @@ if __name__ == "__main__":
     (output.parent / "moving.hcb").write_bytes(moving_card())
     for name, make in (("input", input_frames), ("schedule", thread_order), ("hit", hit_sprite),
                        ("parts", parts_motion), ("snow", snow_motion), ("stage", stage),
-                       ("text", text_wait), ("text-pulse", text_pulse)):
+                       ("text", text_wait), ("text-pulse", text_pulse), ("voice", sound_fades),
+                       ("lip", lip_cycle), ("movie", movie_cycle)):
         (output.parent / (name + ".hcb")).write_bytes(make())
         (output.parent / (name + ".frames")).write_text(frame_text(FRAMES[make.__name__]), encoding="ascii")
         for slot, raw in CARDS.get(make.__name__, {}).items():
@@ -1350,6 +1550,7 @@ if __name__ == "__main__":
     (output.parent / "ruby.hcb").write_bytes(ruby_lines())
     (output.parent / "gaiji.hcb").write_bytes(gaiji_print())
     (output.parent / "glyphs.bin").write_bytes(MOUNTS["gaiji"][0][2])
+    (output.parent / "sound.bin").write_bytes(MOUNTS["audio_alias"][0][2])
     (output.parent / "projected.hcb").write_bytes(projected_card())
     (output.parent / "mix.hcb").write_bytes(layer_mix())
     (output.parent / "overlay.hcb").write_bytes(layer_overlay())

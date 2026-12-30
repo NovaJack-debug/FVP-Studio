@@ -32,6 +32,50 @@
       "steps": 191,
       "trace_sha256": "df6d493d32c74c3cdabdc74b46917c64e9fda07b2e40a1bfefd599c8b192d7f2"
     },
+    "movie_cycle": {
+      "steps": 71,
+      "trace_sha256": "d77f80aa5585757a77b3b1516dd1ad2f53587ced079adc726f2b805c1f5bf47d",
+      "sweeps": 10
+    },
+    "movie_fail": {
+      "steps": 47,
+      "trace_sha256": "393d4bb5626850927f570d0befb675b40617c6e7266a3ecce917cb5c7bd65abe"
+    },
+    "lip_pool": {
+      "steps": 191,
+      "trace_sha256": "593760c02d1eff0445480509bd445d77f36a85f022017bc28165ab629aca4d13"
+    },
+    "lip_cycle": {
+      "steps": 132,
+      "trace_sha256": "5fe374c6ba8f03f22793bc14effc177c00064799fecd8c92d2a685485947f59d",
+      "sweeps": 17
+    },
+    "sound_bounds": {
+      "steps": 366,
+      "trace_sha256": "b7cec84b20eb03b8496d2626c850bc504ea2a3152535288935d0686be7564714"
+    },
+    "sound_fades": {
+      "steps": 87,
+      "trace_sha256": "c408e95328b45763222f8df3fe907295e554ec4ebc8c446f7422083e36dde502",
+      "sweeps": 15
+    },
+    "sound_skip": {
+      "steps": 50,
+      "trace_sha256": "2a6b24f4073d9669cf9c9b37a1146ae3994255b5bb78142eeb93e75b8b228b60",
+      "sweeps": 5
+    },
+    "sound_levels": {
+      "steps": 2462,
+      "trace_sha256": "96df41b13a4e25b85a4b7e2c8d6fbf64eb4da22ff59ccebbb393bc3ebbf08f08"
+    },
+    "sound_groups": {
+      "steps": 224,
+      "trace_sha256": "9ced195b9c97e92d3ac0acb853c9851fbc5884a13f1dd5934edf5334db03fdce"
+    },
+    "audio_alias": {
+      "steps": 74,
+      "trace_sha256": "37b511aadf095a4deb7f1667c91231ccf11e0107e2a3cbaea2b8888ee6325b53"
+    },
     "text_edges": {
       "steps": 134,
       "trace_sha256": "9b87156a0734d80cd521a097b9695a47981d093e242093900ab75fd1fbebf0aa"
@@ -312,23 +356,23 @@
       "trace_sha256": "8f40e86aacda46944b6d0ef991c60d017d95eeec2644938ada1cedcbb27b1526"
     }
   },
-  "steps_per_image": 17269,
+  "steps_per_image": 20973,
   "opcode_steps": {
     "nop": 1,
-    "init": 93,
+    "init": 103,
     "call": 4,
-    "sys": 3898,
-    "ret": 76,
+    "sys": 4922,
+    "ret": 86,
     "retv": 11,
     "jmp": 8,
     "jz": 8,
-    "nil": 1104,
-    "true": 377,
-    "i32": 5972,
+    "nil": 1789,
+    "true": 406,
+    "i32": 7857,
     "i16": 8,
     "i8": 20,
-    "f32": 1114,
-    "str": 288,
+    "f32": 1134,
+    "str": 327,
     "global": 85,
     "local": 10,
     "gtable": 285,
@@ -340,7 +384,7 @@
     "setgtable": 50,
     "setltable": 6,
     "neg": 11,
-    "add": 124,
+    "add": 126,
     "sub": 102,
     "mul": 101,
     "div": 81,
@@ -356,10 +400,17 @@
     "le": 109
   },
   "syscall_steps": {
+    "AudioLoad": 16,
+    "AudioPlay": 16,
+    "AudioSilentOn": 7,
+    "AudioState": 32,
+    "AudioStop": 10,
+    "AudioType": 14,
+    "AudioVol": 15,
     "BREAKPOINT": 1,
     "ColorSet": 15,
-    "ControlMask": 6,
-    "ControlPulse": 14,
+    "ControlMask": 7,
+    "ControlPulse": 15,
     "CursorChange": 19,
     "CursorMove": 21,
     "CursorShow": 8,
@@ -388,6 +439,8 @@
     "InputGetWheel": 10,
     "InputSetClick": 14,
     "IntToText": 52,
+    "LipAnim": 23,
+    "LipSync": 22,
     "MenuMessSkip": 1,
     "MotionAlpha": 17,
     "MotionAlphaStop": 1,
@@ -407,7 +460,10 @@
     "MotionMoveZ": 7,
     "MotionMoveZStop": 1,
     "MotionMoveZTest": 51,
-    "MotionPause": 29,
+    "MotionPause": 31,
+    "Movie": 9,
+    "MovieState": 33,
+    "MovieStop": 3,
     "PartsAssign": 10,
     "PartsLoad": 14,
     "PartsMotion": 19,
@@ -429,7 +485,7 @@
     "PrimSetRS": 6,
     "PrimSetRS2": 9,
     "PrimSetSnow": 7,
-    "PrimSetSprt": 44,
+    "PrimSetSprt": 46,
     "PrimSetText": 13,
     "PrimSetTile": 16,
     "PrimSetUV": 15,
@@ -441,6 +497,14 @@
     "Snow": 21,
     "SnowStart": 29,
     "SnowStop": 5,
+    "SoundLoad": 19,
+    "SoundMasterVol": 16,
+    "SoundPlay": 20,
+    "SoundSilentOn": 17,
+    "SoundStop": 20,
+    "SoundType": 23,
+    "SoundTypeVol": 29,
+    "SoundVol": 631,
     "SysAtSkipName": 1,
     "SysProjFolder": 8,
     "TextBuff": 22,
@@ -466,7 +530,7 @@
     "TextSuspendChr": 11,
     "TextTest": 2,
     "ThreadExit": 6,
-    "ThreadNext": 426,
+    "ThreadNext": 469,
     "ThreadRaise": 5,
     "ThreadSleep": 5,
     "ThreadStart": 18,

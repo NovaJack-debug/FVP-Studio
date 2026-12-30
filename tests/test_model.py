@@ -48,6 +48,57 @@ class OfflineTests(unittest.TestCase):
     def rows(self, name, native):
         return [row for row in self.traces[name] if row.get("native") == native]
 
+    def test_sound_alias_and_status(self):
+        st = self.rows("audio_alias", "AudioState")
+        self.assertEqual([r["result"][0] for r in st], [0,1,1,0,1,0,0,0])
+        self.assertEqual(st[1]["effect"][19:], [1, -903, 160, 8000, 1, 16])
+        self.assertEqual(st[4]["effect"][19:], [3, -949, 1764, 44100, 2, 16])
+        self.assertEqual(st[2]["effect"][5], 1)  # SilentOn does not stop an active buffer
+        self.assertEqual(st[-1]["effect"][2], 1)  # unknown format, request retained
+        self.assertFalse(any("resource" in r for r in self.rows("audio_alias", "AudioLoad")))
+        self.assertEqual(self.rows("audio_alias", "SoundPlay")[0]["effect"][0], 36)
+        self.assertTrue(all(not r["effect"] for r in self.rows("sound_bounds", "SoundPlay")[:-1]))
+
+    def test_sound_fade_and_level(self):
+        levels = [r["effect"][20] for r in self.rows("sound_levels", "SoundVol")]
+        self.assertEqual(len(levels), 606)
+        self.assertEqual([levels[i] for i in [0,1,10,50,100]], [-10000,-6000,-3000,-903,0])
+        self.assertEqual(levels[2*101+99:2*101+101], [-10000,-6000])
+        fades = [r["effect"] for r in self.rows("sound_fades", "AudioState")]
+        self.assertEqual([f[13] for f in fades], [1]*6+[2]*5+[1]*2+[0]*2)
+        self.assertEqual(fades[10][19:21], [3,-10000])
+        self.assertEqual(fades[13][17:20], [300000,300000,0])
+        self.assertTrue(all("resource" not in r for r in self.rows("sound_skip", "ThreadNext")))
+        self.assertEqual([r["effect"][7] for r in self.rows("sound_skip", "AudioPlay")], [1,0,1,0,0])
+        self.assertEqual(self.rows("sound_groups", "SoundMasterVol")[0]["effect"][11], 10)
+
+    def test_sound_invalid_wave(self):
+        f = Fixture().label("main").emit("init", 0, 0).call("SoundLoad", 0, "bad")
+        data = f.call("SoundPlay", 0, None, 0).emit("ret").finish()
+        for raw, error in [(b"RIFF"+bytes(4)+b"WAVE", "RIFF extent"),
+                           (b"RIFF\x0c\0\0\0WAVEfmt "+bytes([255])*4, "WAVE chunk extent")]:
+            trace(MODEL, data, mounts=[("--loose", "bad", raw)], expected_error=error)
+
+    def test_lip_references(self):
+        rows = [r["effect"] for r in self.rows("lip_cycle", "LipSync") if r["index"] == 7]
+        self.assertEqual([v[1][-1] for v in rows[:4]], [10,11,12,11])
+        self.assertEqual([v[2][-1] for v in rows[:3]], [10,11,10])
+        self.assertEqual([r[1] for r in rows[4:7]], [rows[4][1]]*3)  # paused
+        self.assertEqual([v[1][5] for v in rows[9:13]], [4,0,0,2])
+        pool = [r["effect"] for r in self.rows("lip_pool", "LipAnim")]
+        self.assertEqual(pool[3], pool[4])
+        self.assertEqual([v[0][0] for v in pool[5:10]], [3,2,3,3,4])
+
+    def test_movie_status_and_loop(self):
+        states = self.rows("movie_cycle", "MovieState")
+        flags = [r["result"][0] for r in states]
+        self.assertEqual(flags[::2], [0,0,0,1,1,1,0,1,1,1,0])
+        self.assertEqual(flags[1::2], [1,0,0,0,0,1,0,0,0,0,1])
+        self.assertEqual(states[-1]["effect"][5:11], [2,2,2,3,2,-10000])
+        self.assertEqual(self.rows("movie_cycle", "Movie")[0]["effect"][10], -676)
+        self.assertEqual([r["result"][0] for r in self.rows("movie_fail", "Movie")], [0,0,0,0,1,0,0])
+        trace(MODEL, demo(), movies={"fixture": "4"}, expected_error="invalid movie event")
+
     def test_elapsed_is_inclusive_and_suspend_is_typed(self):
         rows = [r for r in self.rows("timers", "TimerGet") if r["index"] == 0][-54:]
         self.assertEqual(rows[0]["effect"], [1, 1, 1, 0])
@@ -399,8 +450,8 @@ class OfflineTests(unittest.TestCase):
         trace(MODEL, f.finish(), expected_error="underflow")
         f = Fixture().label("main").emit("init", 0, 0).emit("local", -1).emit("retv")
         trace(MODEL, f.finish(), expected_error="invalid local")
-        f = Fixture().label("main").emit("init", 0, 0).call("AudioPlay", 0, 0).emit("ret")
-        trace(MODEL, f.finish(), expected_error="unmodelled syscall")
+        f = Fixture().label("main").emit("init", 0, 0).call("AudioLoad", 0, "s/mono")
+        trace(MODEL, f.call("AudioPlay", 0, 0).emit("ret").finish(), expected_error="mounted resource")
         f = Fixture().label("main").emit("init", 0, 0).push(8).push(0).emit("div").emit("retv")
         trace(MODEL, f.finish(), expected_error="integer division")
         bad = bytearray(demo())

@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 61,
+  "estimated_completion": 65,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -60,72 +60,72 @@
     {
       "name": "音视频",
       "weight": 10,
-      "assessment": 0,
-      "done": "已定位脚本入口",
-      "todo": "播放、混音、同步、影片与口型控制"
+      "assessment": 40,
+      "done": "256 个通道、PCM 缓冲请求、音量与淡入淡出、口型动画、影片首帧和循环事件",
+      "todo": "压缩音频解码与流式补充、真实混音和输出设备、影片解码与纹理呈现、音画同步"
     }
   ],
   "opcodes": 40,
   "registered": 149,
   "api": {
-    "done": 125,
-    "remaining": 24,
+    "done": 145,
+    "remaining": 4,
     "total": 149,
-    "percent": 83.9
+    "percent": 97.3
   },
   "sites": {
-    "done": 40207,
-    "remaining": 1643,
+    "done": 41400,
+    "remaining": 450,
     "total": 41850,
-    "percent": 96.1
+    "percent": 98.9
   },
-  "functions": 411,
-  "layouts": 52,
+  "functions": 450,
+  "layouts": 59,
   "profiles": {
     "iroseka": {
-      "done": 4831,
-      "remaining": 233,
+      "done": 5000,
+      "remaining": 64,
       "total": 5064,
-      "percent": 95.4
+      "percent": 98.7
     },
     "irohika": {
-      "done": 5329,
-      "remaining": 236,
+      "done": 5501,
+      "remaining": 64,
       "total": 5565,
-      "percent": 95.8
+      "percent": 98.8
     },
     "akaseka": {
-      "done": 4642,
-      "remaining": 231,
+      "done": 4809,
+      "remaining": 64,
       "total": 4873,
-      "percent": 95.3
+      "percent": 98.7
     },
     "hoshi": {
-      "done": 4750,
-      "remaining": 233,
+      "done": 4920,
+      "remaining": 63,
       "total": 4983,
-      "percent": 95.3
+      "percent": 98.7
     },
     "hoshi-eh": {
-      "done": 4611,
-      "remaining": 231,
+      "done": 4779,
+      "remaining": 63,
       "total": 4842,
-      "percent": 95.2
+      "percent": 98.7
     },
     "astral": {
-      "done": 7367,
-      "remaining": 237,
+      "done": 7538,
+      "remaining": 66,
       "total": 7604,
-      "percent": 96.9
+      "percent": 99.1
     },
     "finale": {
-      "done": 8677,
-      "remaining": 242,
+      "done": 8853,
+      "remaining": 66,
       "total": 8919,
-      "percent": 97.3
+      "percent": 99.3
     }
   },
-  "steps": 120883,
+  "steps": 146811,
   "families": [
     {
       "name": "图层与命中",
@@ -390,19 +390,18 @@
     {
       "name": "音频和影片",
       "api": {
-        "done": 0,
-        "remaining": 20,
+        "done": 20,
+        "remaining": 0,
         "total": 20,
-        "percent": 0.0
+        "percent": 100.0
       },
       "sites": {
-        "done": 0,
-        "remaining": 1193,
+        "done": 1193,
+        "remaining": 0,
         "total": 1193,
-        "percent": 0.0
+        "percent": 100.0
       },
-      "covered": [],
-      "pending": [
+      "covered": [
         "AudioLoad",
         "AudioPlay",
         "AudioSilentOn",
@@ -423,7 +422,8 @@
         "SoundType",
         "SoundTypeVol",
         "SoundVol"
-      ]
+      ],
+      "pending": []
     },
     {
       "name": "数值与标志",
@@ -478,28 +478,8 @@
   ],
   "pending_sites": {
     "SaveData": 289,
-    "AudioStop": 168,
-    "AudioVol": 150,
-    "SoundLoad": 147,
-    "AudioLoad": 121,
-    "SoundTypeVol": 105,
-    "SoundStop": 98,
     "SaveCreate": 77,
-    "AudioState": 66,
-    "AudioPlay": 64,
     "Load": 63,
-    "SoundPlay": 56,
-    "SoundType": 56,
-    "AudioType": 42,
-    "MovieState": 24,
-    "MovieStop": 24,
-    "Movie": 23,
-    "SaveWrite": 21,
-    "SoundMasterVol": 21,
-    "SoundVol": 21,
-    "AudioSilentOn": 7,
-    "LipAnim": 0,
-    "LipSync": 0,
-    "SoundSilentOn": 0
+    "SaveWrite": 21
   }
 }

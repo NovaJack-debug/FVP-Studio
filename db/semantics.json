@@ -202,6 +202,34 @@
     }
   },
   "syscalls": {
+    "AudioLoad": {
+      "note": "将 Audio 0 至 3 映射到 Sound 36 至 39，停止并释放旧缓冲，记录资源名。",
+      "source": "engine/sound.hpp"
+    },
+    "AudioPlay": {
+      "note": "按别名通道请求播放，无淡入时间。第二项非 nil 即循环。",
+      "source": "engine/sound.hpp"
+    },
+    "AudioSilentOn": {
+      "note": "置位声音槽的 silent 标志，当前缓冲仍可继续播放。",
+      "source": "engine/sound.hpp"
+    },
+    "AudioState": {
+      "note": "读取对应缓冲的播放位。淡出结束前仍可为真。",
+      "source": "engine/sound.hpp"
+    },
+    "AudioStop": {
+      "note": "清除播放请求，第二项为 1 至 300000 的整数时开始淡出，否则立即停止。",
+      "source": "engine/sound.hpp"
+    },
+    "AudioType": {
+      "note": "指定 0 至 9 的混音类型，下一次音量应用时生效。",
+      "source": "engine/sound.hpp"
+    },
+    "AudioVol": {
+      "note": "更新 0 至 100 的通道音量，可指定渐变时间。淡出期间只改设定值。",
+      "source": "engine/sound.hpp"
+    },
     "BREAKPOINT": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
       "source": "engine/vm.hpp"
@@ -330,6 +358,14 @@
       "note": "整数转有符号十进制文本，宽度 1 到 10 时在符号后补零。",
       "source": "engine/controls.hpp"
     },
+    "LipAnim": {
+      "note": "四槽分配，第二项 nil 时移除，序列为 A B C B 或 A B A B。",
+      "source": "engine/lips.hpp"
+    },
+    "LipSync": {
+      "note": "非 nil 时启用同步，检查声音播放位，按分段时间切换图层引用。",
+      "source": "engine/lips.hpp"
+    },
     "MenuMessSkip": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
       "source": "engine/vm.hpp"
@@ -409,6 +445,18 @@
     "MotionPause": {
       "note": "参数 nil 时查询，否则接受 0、1。正常帧沿父组查暂停位。",
       "source": "engine/motion.hpp"
+    },
+    "Movie": {
+      "note": "关闭旧播放图，规范路径，按类型 1 的音量启动，第二项非 nil 时循环。",
+      "source": "engine/movie.hpp"
+    },
+    "MovieState": {
+      "note": "参数 0 查询首帧到达，1 查询播放标志是否为零。",
+      "source": "engine/movie.hpp"
+    },
+    "MovieStop": {
+      "note": "停止并释放播放图，清空准备、运行、循环位。",
+      "source": "engine/movie.hpp"
     },
     "PartsAssign": {
       "note": "把 0..63 号帧图关联到 0..4095 号底图，同时停止旧渐变。",
@@ -541,6 +589,38 @@
     "SnowStop": {
       "note": "停止指定组，保留已有坐标和配置。",
       "source": "engine/vm.hpp"
+    },
+    "SoundLoad": {
+      "note": "接受 0 至 255，先释放旧声音，保存新名称和快进状态，播放时读取文件。",
+      "source": "engine/sound.hpp"
+    },
+    "SoundMasterVol": {
+      "note": "主音量 0 至 100，立即重算不在渐变中的缓冲。",
+      "source": "engine/sound.hpp"
+    },
+    "SoundPlay": {
+      "note": "加载缓冲并请求播放，第二项非 nil 即循环，第三项为 0 至 300000 的淡入时间。",
+      "source": "engine/sound.hpp"
+    },
+    "SoundSilentOn": {
+      "note": "置位声音槽的 silent 标志，当前缓冲仍可继续播放。",
+      "source": "engine/sound.hpp"
+    },
+    "SoundStop": {
+      "note": "清除播放请求，第二项为 1 至 300000 的整数时开始淡出，否则立即停止。",
+      "source": "engine/sound.hpp"
+    },
+    "SoundType": {
+      "note": "指定 0 至 9 的混音类型，下一次音量应用时生效。",
+      "source": "engine/sound.hpp"
+    },
+    "SoundTypeVol": {
+      "note": "类型 0 至 9 的音量，立即重算不在渐变中的缓冲。",
+      "source": "engine/sound.hpp"
+    },
+    "SoundVol": {
+      "note": "更新 0 至 100 的通道音量，可指定渐变时间。淡出期间只改设定值。",
+      "source": "engine/sound.hpp"
     },
     "SysAtSkipName": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",

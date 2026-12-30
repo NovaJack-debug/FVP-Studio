@@ -36,6 +36,16 @@ frame.onload = () => {
     get("milestones").querySelector("summary").click();
     check(get("milestones").innerText.includes("待完成"), "expand scope");
     page("runtime");
+    check(get("mediaTitle").innerText.includes("淡出停止"), "sound fade");
+    get("mediaPrev").click();
+    check(get("mediaTitle").innerText.includes("音量渐变"), "volume ramp");
+    get("mediaTabs").children[1].click();
+    check(get("mediaPlot").querySelectorAll("polyline").length === 2, "lip tracks");
+    get("mediaTabs").children[2].click();
+    get("mediaNext").click();
+    get("mediaNumber").value = "9";
+    get("mediaNumber").oninput();
+    check(get("mediaData").innerText.includes("2 次"), "movie loop seek");
     check(get("printNote").innerText.includes("100 个时间单位"), "text timed wait");
     get("printNext").click();
     check(get("printNote").innerText.includes("10 个时间单位"), "text countdown");

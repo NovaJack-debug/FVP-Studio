@@ -67,6 +67,20 @@ function runtimePage(){
         <div id="printData"></div><p id="printNote" class="hint space"></p></div>
       </div>
     </div>
+    <div class="card"><div class="line"><h2>音量、口型和影片状态</h2><span id="mediaApi"></span></div>
+      <p class="note">三段独立的脚本使用静音样本和模拟影片事件。横轴为帧号，橙色竖线标出选中的一帧。口型按剧本定时切换，音量曲线来自缓冲请求。</p>
+      <div class="tiles" id="mediaTabs"><button class="btn" data-series="AudioState">渐入与淡出</button>
+        <button class="btn" data-series="LipSync">口型切换</button>
+        <button class="btn" data-series="MovieState">影片事件</button></div>
+      <div class="runtime-grid"><div class="chart">
+        <svg id="mediaPlot" viewBox="0 0 482 166" role="img" aria-label="逐帧播放状态对照"></svg>
+        <div class="tiles"><button class="btn" id="mediaPrev" aria-label="上一媒体帧">←</button>
+        <input type="range" aria-label="媒体帧号" id="mediaNumber" min="1" value="1">
+        <button class="btn" id="mediaNext" aria-label="下一媒体帧">→</button></div></div>
+        <div><div class="line"><h3 id="mediaTitle"></h3><output id="mediaFrame"></output></div>
+        <div id="mediaData"></div><p id="mediaNote" class="hint space"></p></div>
+      </div>
+    </div>
     <div class="card"><div class="line"><h2>同一段位移的五种曲线</h2>${pill("api/MotionMove","MotionMove")}</div>
       <p class="note">起点为 (−15, 117)，终点为 (502, −1390)，持续 11 个时间单位。第 12 个单位用来检查停止后的位置。</p>
       <div class="runtime-grid"><div class="chart">
@@ -85,6 +99,66 @@ function runtimePage(){
       <p class="note">0 号启动 3 号，3 号再启动 1 和 31 号。轮询从小到大，当帧会先执行新建的 31 号，1 号要等下一帧。</p>
       <div id="sweepControls" class="tiles">${sweeps}</div><div id="sweepData"></div>
     </div></div>`;
+  let series = "AudioState";
+  const mediaRange = $("mediaNumber");
+  function media(){
+    const data = db.media[series], n = Number(mediaRange.value), row = data[n-1];
+    const px = k => 58 + k*401/(data.length-1);
+    const yes = flag => flag ? "是" : "否";
+    let ticks, lines, facts, title, note;
+    if (series === "AudioState"){
+      ticks = ["0 dB","−50 dB","−100 dB"];
+      lines = [r=>-r[20]/10000];
+      facts = [["脚本请求播放",yes(row[2])],["缓冲播放位",yes(row[19]&1)],
+        ["设定音量",row[3]+"%"],["提交的衰减值",(row[20]/100).toFixed(2)+" dB"]];
+      title = ["无渐变","音量渐变","淡出停止"][row[13]];
+      note = "Audio 2 与 Sound 38 共用一个缓冲。第 7 帧开始淡出，请求位已清零，缓冲仍处于播放状态。";
+    } else if (series === "LipSync"){
+      ticks = ["图 12","图 11","图 10"];
+      lines = [r=>(12-r[1][15])/2,r=>(12-r[2][15])/2];
+      facts = [["图层 1 · 青",row[1][15]],["图层 2 · 蓝",row[2][15]],
+        ["第一组剩余时间",row[1][5]],["使用的口型槽",row[0][0]+" / 4"]];
+      title = "三张与两张嘴型图";
+      note = "第 6 至 8 帧，图层 1 的剩余时间停在 3。停声后两层都回到图 10，重新播放后切到图 11。";
+    } else {
+      ticks = ["置位","", "清零"];
+      lines = [r=>1-r[0],r=>1-r[1]];
+      facts = [["首帧到达 · 青",yes(row[0])],["正在播放 · 蓝",yes(row[1])],
+        ["循环",yes(row[2])],["累计回到片头",row[9]+" 次"]];
+      title = "首帧与结束事件";
+      note = "第 5 帧播放结束，首帧标志仍保留。第 6 帧切到循环片段，此后的结束事件会请求回到片头。";
+    }
+    const paths = lines.map((line,k)=>{
+      const points = data.map((r,i)=>[px(i),19+line(r)*109]);
+      const color = colors[k*2];
+      return `<polyline fill="none" stroke="${color}" stroke-width="2.8" stroke-linejoin="round"
+         ${k?'stroke-dasharray="6 4"':""} points="${points.map(p=>p.join(",")).join(" ")}"/>
+         <circle cx="${px(n-1)}" cy="${points[n-1][1]}" r="${k?3:5}" fill="${color}" stroke="white"/>`;
+    });
+    $("mediaPlot").innerHTML = ticks.map((s,i)=>`<path d="M58 ${19+i*54.5}H459" stroke="#d2dedc"/>
+        <text x="52" y="${23+i*54.5}" text-anchor="end">${s}</text>`).join("")+
+      data.map((_,i)=>`<text x="${px(i)}" y="152" text-anchor="middle">${i+1}</text>`).join("")+
+      `<path d="M${px(n-1)} 10V136" stroke="#cb6928" stroke-width="2"/>` + paths.join("");
+    $("mediaApi").innerHTML = pill("api/"+series,series);
+    $("mediaTitle").textContent = title;
+    $("mediaFrame").textContent = "第 "+n+" / "+data.length+" 帧";
+    $("mediaData").innerHTML = table(["观察项","值"],facts);
+    $("mediaNote").textContent = note;
+    $("mediaPrev").disabled = n===1;
+    $("mediaNext").disabled = n===data.length;
+  }
+  function selectMedia(name){
+    series = name;
+    for (const b of $("mediaTabs").children) b.classList.toggle("active",b.dataset.series===series);
+    mediaRange.max = db.media[series].length;
+    mediaRange.value = series==="MovieState"?5:7;
+    media();
+  }
+  $("mediaTabs").onclick = e=>{if(e.target.dataset.series) selectMedia(e.target.dataset.series)};
+  mediaRange.oninput = media;
+  $("mediaPrev").onclick = ()=>{mediaRange.stepDown();media()};
+  $("mediaNext").onclick = ()=>{mediaRange.stepUp();media()};
+  selectMedia(series);
   const printNumber = $("printNumber");
   function printing(){
     const i = Number(printNumber.value), {frames,regions} = db.printing, f = frames[i-1];
