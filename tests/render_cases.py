@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from fixtures import (Fixture, layer_demo, layer_mix, layer_depth, layer_overlay, projected_card, history, fades,
                       transition, moving_card, snow_layer, stage, movie_layer, movie_stage, window_stage,
                       FRAMES, frame_text)
-from support import run
+from support import run, digest
 
 HD, QHD, UHD = (1920, 1080), (2560, 1440), (3840, 2160)
 PANEL = (2560, 1600)
@@ -52,6 +52,17 @@ def probes():
 
 
 def layers():
+    f = Fixture(mode=17).label("main").emit("init", 0, 0)
+    f.call("WindowMode", 1).call("PrimSetTile", 1, 2, 200, 120, 5, 5).call("PrimGroupIn", 1, 0)
+    yield "center_fit", f.call("ThreadNext").emit("ret").finish(), UHD, [], dict(
+        center_zero=True, mode=1)
+    yield "center_overlay", layer_overlay(), UHD, [(21, UHD), (22, (513, 257))], dict(
+        center_zero=True, preview=True)
+    yield "center_movie", movie_layer(), UHD, [], dict(center_zero=True, movie=dict(size=UHD))
+    yield "center_snow", snow_layer(), UHD, [(555, (128, 64))], dict(ticks=55, center_zero=True)
+    yield "center_mask", transition("art/wipe", True, 0), (640, 480), [], dict(
+        center_zero=True, ticks=500, mask=(640, 480))
+    yield "center_history", history(), UHD, [], dict(center_zero=True)
     for t in (0, 55, 350, 1700):
         yield f"snow_uhd_{t}", snow_layer(), UHD, [(555, (128, 64))], dict(ticks=t)
     yield "snow_off", snow_layer(14, False), HD, [(555, (128, 64))]
@@ -166,6 +177,8 @@ def predictions(model):
                 args.append("mask=%dx%d" % extra["mask"])
             if extra.get("preview"):
                 args.append("preview")
+            if extra.get("center_zero"):
+                args.append("center-zero")
             args.extend(movie_args(extra))
             outputs[name], = run(model, ["scene", script, "2560x1600", "studio", *args])
         for group, data, _, slots, frames, _, extra in sequences():
@@ -179,6 +192,12 @@ def predictions(model):
                 raise ValueError("sequence frame count")
             outputs.update({f"{group}_{i}": result for i, result in enumerate(results, 1)})
     return outputs
+
+
+def calibration(model):
+    sample, = run(model, ["calibrate"])
+    return sample, dict(blue_values=len(sample["offsets"]), records=len(sample["calls"]),
+                        signature=digest(sample))
 
 
 def summary(outputs):

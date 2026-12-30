@@ -33,6 +33,19 @@ struct Binding {
     U32 first = 0;
     unsigned revision = 0;
 };
+// Both offsets start at -0.5. The startup test can clear them together.
+// A later successful sample does not restore an offset cleared earlier.
+struct PixelCenter {
+    float offset = -.5f;
+    void accept(Byte blue) { if (blue != 255) offset = 0; }
+    static constexpr U32 source = 1, system = 2, target = 3;
+    // The second GetSurfaceLevel is on the first texture again.
+    static constexpr std::array<U32, 3> surfaces{source, source, target};
+    static constexpr std::array<U32, 2> locks{surfaces[0], surfaces[1]};
+    static constexpr U32 pixel(unsigned x, unsigned y) {
+        return x == 1 && y == 1 ? 0xffffffffu : 0xff000000u;
+    }
+};
 struct Request {
     Size canvas{}, monitor{};
     int mode = 1; // 0 initial window, 1 fit monitor, 2 matched exclusive
@@ -42,6 +55,7 @@ struct Request {
     U32 presentResult = 0;
     Sprite image{};
     MovieFrame movie{};
+    PixelCenter center{};
 };
 struct Vertex {
     float x, y, z, rhw;
@@ -156,6 +170,9 @@ class Builder {
         add(Op::Begin);
         target(plan.scene, req.canvas);
         add(Op::Clear, black);
+        sceneState();
+    }
+    void sceneState() {
         add(Op::Render, 7, 0);   // ZENABLE
         add(Op::Render, 137, 0); // LIGHTING
         add(Op::Render, 27, 1);  // ALPHABLENDENABLE
@@ -190,11 +207,10 @@ class Builder {
         const Size s = req.canvas, t = backing(s, req.square);
         const float u = float(s.width) / t.width, v = float(s.height) / t.height;
         // The last window quad adds +0.5 to its right and bottom edges.
-        // The preview and sprite routines retain the ordinary -0.5 offset.
-        const float dx = presenting ? 0.f : -0.5f;
-        const float x = dest.width + dx, y = dest.height + dx;
-        Quad vertices{{{-0.5f, -0.5f, 0.5f, 1, diffuse, 0, 0}, {x, -0.5f, 0.5f, 1, diffuse, u, 0},
-                       {-0.5f, y, 0.5f, 1, diffuse, 0, v}, {x, y, 0.5f, 1, diffuse, u, v}}};
+        const float o = req.center.offset, farEdge = o + (presenting ? .5f : 0.f);
+        const float x = dest.width + farEdge, y = dest.height + farEdge;
+        Quad vertices{{{o, o, 0.5f, 1, diffuse, 0, 0}, {x, o, 0.5f, 1, diffuse, u, 0},
+                       {o, y, 0.5f, 1, diffuse, 0, v}, {x, y, 0.5f, 1, diffuse, u, v}}};
         add(Op::Draw);
         plan.calls.back().vertices = vertices;
     }
@@ -280,8 +296,8 @@ class Builder {
             auto corner = [&](bool right, bool bottom) {
                 const float u = float(f.sprite * s.cellW + (right ? s.cellW - 1 : 0)) / 256;
                 const float v = bottom ? float(s.cellH - 1) / 256 : 0.f;
-                return Vertex{float(f.x + (right ? hw : -hw) - 0.5),
-                              float(f.y + (bottom ? hh : -hh) - 0.5), .5f, 1, color, u, v};
+                return Vertex{float(f.x + (right ? hw : -hw) + req.center.offset),
+                              float(f.y + (bottom ? hh : -hh) + req.center.offset), .5f, 1, color, u, v};
             };
             add(Op::Draw);
             plan.calls.back().vertices = {corner(false, false), corner(true, false),
@@ -351,7 +367,7 @@ class Builder {
                     const float dy = float(image.origin.y - pivot.y + j - v);
                     const float px = dx * (co * kx) - dy * (si * kx) + tx;
                     const float py = dx * (si * ky) + dy * (co * ky) + ty;
-                    return Vertex{px - .5f, py - .5f, .5f, 1, diffuse,
+                    return Vertex{px + req.center.offset, py + req.center.offset, .5f, 1, diffuse,
                                   float(i - x) / tex.width, float(j - y) / tex.height};
                 };
                 texturedState(id, p.blend);
@@ -370,7 +386,7 @@ class Builder {
         }
     }
     void solid(const Primitive& p, int x, int y, U32 color) {
-        const float l = float(x + p.x) - .5f, t = float(y + p.y) - .5f;
+        const float l = float(x + p.x) + req.center.offset, t = float(y + p.y) + req.center.offset;
         const float r = l + p.width, b = t + p.height;
         const U32 diffuse = (color & 0xffffffu) | ((((color >> 24) * p.alpha) / 255) << 24);
         add(Op::Render, 27, 1);
@@ -425,6 +441,29 @@ class Builder {
     }
 public:
     explicit Builder(const Request& r) : req(r) {}
+    // Startup uses its own three 4x4 textures and a fixed test quad.
+    // IDs are scoped to the test. No scene textures survive this method.
+    std::vector<Command> calibration(Size previousView) && {
+        const Size card{4, 4};
+        allocate(card, 1);
+        allocate(card, 2);
+        allocate(card, 0);
+        add(Op::Begin);
+        sceneState();
+        blitState();
+        add(Op::Sampler, 0, 5, 1);
+        add(Op::Sampler, 0, 6, 1);
+        target(PixelCenter::target, card);
+        add(Op::Clear, black);
+        add(Op::Texture, PixelCenter::source);
+        add(Op::Draw);
+        plan.calls.back().vertices = {{{-.5f,-.5f,.5f,1,white,0,0}, {3.5f,-.5f,.5f,1,white,1,0},
+                                      {-.5f,3.5f,.5f,1,white,0,1}, {3.5f,3.5f,.5f,1,white,1,1}}};
+        add(Op::Read, PixelCenter::target, PixelCenter::surfaces[1]);
+        add(Op::End);
+        target(0, previousView);
+        return std::move(plan.calls);
+    }
     Plan build() && {
         configure();
         if (req.image.size.width || req.image.size.height)

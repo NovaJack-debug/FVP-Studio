@@ -384,6 +384,65 @@ struct Probe {
         }
     }
 
+    // Two independent controls: select the otherwise unused SYSTEMMEM surface,
+    // and move the white sample one pixel right so stale input is observable.
+    void calibration(bool useSystem, bool move) {
+        device(false);
+        Com<IDirect3DSurface9> previous, destination;
+        D3DVIEWPORT9 saved{};
+        ok(dev->GetRenderTarget(0, &previous.p), "previous target");
+        ok(dev->GetViewport(&saved), "previous viewport");
+        const auto destinationId = useSystem ? PixelCenter::system : PixelCenter::surfaces[1];
+        HRESULT readResult = E_FAIL;
+        std::array<U32, 2> samples{};
+        auto lock = [](IDirect3DSurface9* s, bool write, std::array<U32, 2>& pixels) {
+            D3DLOCKED_RECT area{};
+            ok(s->LockRect(&area, nullptr, 0x8000), "calibration lock");
+            check(area.Pitch >= 16 && area.pBits != nullptr, "test surface dimensions");
+            for (unsigned y = 0; y < 4; ++y) {
+                auto* p = reinterpret_cast<U32*>(static_cast<unsigned char*>(area.pBits) + y*area.Pitch);
+                if (write) {
+                    for (unsigned x = 0; x < 4; ++x) p[x] = PixelCenter::pixel(x,y);
+                } else if (y == 1) pixels = {p[1] & 255u, p[2] & 255u};
+            }
+            ok(s->UnlockRect(), "calibration unlock");
+        };
+        for (auto c : Builder(req).calibration({int(saved.Width), int(saved.Height)})) {
+            if (c.op == Op::Alloc) {
+                const auto [id,w,h,usage,pool] = c.args;
+                Texture& t = items.at(id);
+                factory.create(dev.p, w,h,usage,D3DPOOL(pool), &t.tex.p);
+                if (id == PixelCenter::system) {
+                    ok(items.at(destinationId).tex->GetSurfaceLevel(0,&destination.p), "sample destination");
+                } else {
+                    ok(t.tex->GetSurfaceLevel(0,&t.surf.p), "calibration surface");
+                }
+            } else if (c.op == Op::Read) {
+                readResult = dev->GetRenderTargetData(surface(c.args[0]), destination.p);
+                if (useSystem) ok(readResult, "system-memory control");
+                lock(destination.p, false, samples);
+            } else if (c.op == Op::End) {
+                ok(dev->EndScene(), "calibration EndScene");
+            } else {
+                if (c.op == Op::Begin) lock(surface(PixelCenter::source), true, samples);
+                if (c.op == Op::Draw && move) {
+                    for (auto& v : c.vertices) v.x += 1.f;
+                }
+                execute(c);
+            }
+        }
+        Com<IDirect3DSurface9> after;
+        D3DVIEWPORT9 restored{};
+        ok(dev->GetRenderTarget(0, &after.p), "restored target");
+        ok(dev->GetViewport(&restored), "restored viewport");
+        check(after.p == previous.p && saved.Width == restored.Width && saved.Height == restored.Height,
+              "calibration did not restore the window target");
+        PixelCenter center;
+        center.accept(fvp::Byte(samples[0]));
+        std::cout << '[' << destinationId << ',' << int(move) << ',' << U32(readResult) << ','
+                  << samples[0] << ',' << samples[1] << ',' << center.offset << ']';
+    }
+
     void nextFrame(unsigned mode) {
         check(image.exact == 8294400 && screen.exact == 8294400, "first frame differed");
         image = Counts{};
@@ -509,7 +568,14 @@ int main() {
         std::cout << "{\"windowed\":true,\"hal\":true,\"d3dx31\":" << (factory.d3dx ? "true" : "false")
                   << ",\"uhd_mode\":" << (uhdMode ? "true" : "false")
                   << ",\"desktop\":[" << dm.Width << ',' << dm.Height << "],\"max_texture\":["
-                  << caps.MaxTextureWidth << ',' << caps.MaxTextureHeight << "]}" << std::endl;
+                  << caps.MaxTextureWidth << ',' << caps.MaxTextureHeight << "],\"calibration\":[";
+        Request align;
+        align.canvas = align.monitor = {640, 480};
+        for (unsigned i = 0; i < 4; ++i) {
+            if (i) std::cout << ',';
+            Probe(align, factory, api.p, false).calibration(i >= 2, i % 2);
+        }
+        std::cout << "]}" << std::endl;
         constexpr Size hd{1920, 1080}, qhd{2560, 1440}, uhd{3840, 2160};
         auto run = [&](const char* name, Size canvas, Size output, bool single, bool preview,
                        bool overlay = false, int followup = -1) {

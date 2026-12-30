@@ -462,6 +462,72 @@
       ],
       "signature": "928335df5bc79f1336cbd30836bed594c8eed05f47d898ba27b36b2ccb13312a"
     },
+    "center_fit": {
+      "records": 59,
+      "draws": 2,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "da60b680e8612c067272593af13f1a6c27553212333cb36550cb4162f20b6a35"
+    },
+    "center_overlay": {
+      "records": 1766,
+      "draws": 146,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "b20889cb1aedbd4704ac9d23b8a4e3908cec32e303d154a9e069d38f0e7d0373"
+    },
+    "center_movie": {
+      "records": 47,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "e24227f330dfd71659393800ee7942e63d3542ed1166a17a680d2615382fdfe6"
+    },
+    "center_snow": {
+      "records": 50,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "a04c208ae8c66ec67d51f36fc59a65bc4a5bf8d272547792de4ac248b66ef444"
+    },
+    "center_mask": {
+      "records": 69,
+      "draws": 3,
+      "output": [
+        640,
+        480,
+        0,
+        0
+      ],
+      "signature": "38f9df48acc12597bd1b62125c6ca8087a07ae5fd7a8b8eb9cd3972e5673d4f8"
+    },
+    "center_history": {
+      "records": 46,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "e37747ebc7e3d5ff2bec17b5de12b267786c2487b5f7d9f83123809055c74b5f"
+    },
     "snow_uhd_0": {
       "records": 50,
       "draws": 5,
@@ -1343,31 +1409,36 @@
       "signature": "1cef6c9ed6695968f0224fd79589a8c27e5bc6159f6c4503c872f645aeca3cf5"
     }
   },
-  "records_per_image": 24791,
+  "records_per_image": 26828,
   "commands": {
-    "alloc": 2248,
-    "begin": 122,
-    "clear": 257,
-    "copy": 207,
-    "device": 100,
-    "draw": 1712,
-    "end": 122,
-    "fvf": 1708,
-    "mask": 5,
+    "alloc": 2427,
+    "begin": 128,
+    "clear": 270,
+    "copy": 218,
+    "device": 106,
+    "draw": 1866,
+    "end": 128,
+    "fvf": 1859,
+    "mask": 6,
     "movie_pixels": 6,
-    "movie_texture": 17,
-    "present": 122,
-    "read": 18,
-    "render": 4572,
-    "reset": 35,
-    "sampler": 696,
-    "solid": 54,
-    "stage": 10406,
-    "target": 309,
-    "texture": 1726,
-    "upload": 5,
-    "view": 309,
-    "window": 35
+    "movie_texture": 18,
+    "present": 128,
+    "read": 20,
+    "render": 4932,
+    "reset": 36,
+    "sampler": 732,
+    "solid": 58,
+    "stage": 11317,
+    "target": 326,
+    "texture": 1879,
+    "upload": 6,
+    "view": 326,
+    "window": 36
+  },
+  "calibration": {
+    "blue_values": 256,
+    "records": 39,
+    "signature": "8c00d53a5c8b9390a7cd35937233de09b5a471203f96ac73f6ec39d57835859e"
   },
   "device_checks": {
     "lost": {
@@ -1795,6 +1866,216 @@
     {
       "rva": 153649,
       "interface": "IUnknown",
+      "method": "Release",
+      "offset": 8
+    },
+    {
+      "rva": 172628,
+      "interface": "IDirect3DDevice9",
+      "method": "GetRenderTarget",
+      "offset": 152
+    },
+    {
+      "rva": 172650,
+      "interface": "IDirect3DDevice9",
+      "method": "GetViewport",
+      "offset": 192
+    },
+    {
+      "rva": 172717,
+      "interface": "IDirect3DTexture9",
+      "method": "GetSurfaceLevel",
+      "offset": 72
+    },
+    {
+      "rva": 172760,
+      "interface": "IDirect3DTexture9",
+      "method": "GetSurfaceLevel",
+      "offset": 72
+    },
+    {
+      "rva": 172803,
+      "interface": "IDirect3DTexture9",
+      "method": "GetSurfaceLevel",
+      "offset": 72
+    },
+    {
+      "rva": 172958,
+      "interface": "IDirect3DSurface9",
+      "method": "LockRect",
+      "offset": 52
+    },
+    {
+      "rva": 173057,
+      "interface": "IDirect3DSurface9",
+      "method": "UnlockRect",
+      "offset": 56
+    },
+    {
+      "rva": 173071,
+      "interface": "IDirect3DDevice9",
+      "method": "BeginScene",
+      "offset": 164
+    },
+    {
+      "rva": 173096,
+      "interface": "IDirect3DDevice9",
+      "method": "SetRenderState",
+      "offset": 228
+    },
+    {
+      "rva": 173114,
+      "interface": "IDirect3DDevice9",
+      "method": "SetRenderState",
+      "offset": 228
+    },
+    {
+      "rva": 173133,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 173152,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 173175,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 173193,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 173212,
+      "interface": "IDirect3DDevice9",
+      "method": "SetFVF",
+      "offset": 356
+    },
+    {
+      "rva": 173231,
+      "interface": "IDirect3DDevice9",
+      "method": "SetSamplerState",
+      "offset": 276
+    },
+    {
+      "rva": 173250,
+      "interface": "IDirect3DDevice9",
+      "method": "SetSamplerState",
+      "offset": 276
+    },
+    {
+      "rva": 173354,
+      "interface": "IDirect3DDevice9",
+      "method": "SetRenderTarget",
+      "offset": 148
+    },
+    {
+      "rva": 173373,
+      "interface": "IDirect3DDevice9",
+      "method": "SetViewport",
+      "offset": 188
+    },
+    {
+      "rva": 173399,
+      "interface": "IDirect3DDevice9",
+      "method": "Clear",
+      "offset": 172
+    },
+    {
+      "rva": 173419,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTexture",
+      "offset": 260
+    },
+    {
+      "rva": 173444,
+      "interface": "IDirect3DDevice9",
+      "method": "DrawPrimitiveUP",
+      "offset": 332
+    },
+    {
+      "rva": 173468,
+      "interface": "IDirect3DDevice9",
+      "method": "GetRenderTargetData",
+      "offset": 128
+    },
+    {
+      "rva": 173491,
+      "interface": "IDirect3DSurface9",
+      "method": "LockRect",
+      "offset": 52
+    },
+    {
+      "rva": 173519,
+      "interface": "IDirect3DSurface9",
+      "method": "UnlockRect",
+      "offset": 56
+    },
+    {
+      "rva": 173533,
+      "interface": "IDirect3DDevice9",
+      "method": "EndScene",
+      "offset": 168
+    },
+    {
+      "rva": 173553,
+      "interface": "IDirect3DDevice9",
+      "method": "SetRenderTarget",
+      "offset": 148
+    },
+    {
+      "rva": 173575,
+      "interface": "IDirect3DDevice9",
+      "method": "SetViewport",
+      "offset": 188
+    },
+    {
+      "rva": 173591,
+      "interface": "IDirect3DSurface9",
+      "method": "Release",
+      "offset": 8
+    },
+    {
+      "rva": 173611,
+      "interface": "IDirect3DSurface9",
+      "method": "Release",
+      "offset": 8
+    },
+    {
+      "rva": 173631,
+      "interface": "IDirect3DSurface9",
+      "method": "Release",
+      "offset": 8
+    },
+    {
+      "rva": 173651,
+      "interface": "IDirect3DSurface9",
+      "method": "Release",
+      "offset": 8
+    },
+    {
+      "rva": 173671,
+      "interface": "IDirect3DTexture9",
+      "method": "Release",
+      "offset": 8
+    },
+    {
+      "rva": 173691,
+      "interface": "IDirect3DTexture9",
+      "method": "Release",
+      "offset": 8
+    },
+    {
+      "rva": 173711,
+      "interface": "IDirect3DTexture9",
       "method": "Release",
       "offset": 8
     },

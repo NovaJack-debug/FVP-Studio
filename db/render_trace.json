@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "mode": {"0": "window", "1": "fit", "2": "exclusive"},
   "output": ["width", "height", "left", "top"],
   "views": ["scene", "full", "half", "quarter", "eighth", "preview"],
@@ -33,6 +33,14 @@
     "mask": ["system_memory", "width", "height"],
     "upload": ["from", "to"],
     "present": ["window_override"]
+  },
+  "calibration": {
+    "surfaces": ["input_texture", "readback_texture", "target_texture"],
+    "locks": ["write_test_card", "sample_result"],
+    "hardware_row": ["destination", "shift_x", "readback_hresult", "blue_1_1", "blue_2_1", "offset"],
+    "pixels": "4 by 4 ARGB values in row order. The only white point is at (1,1).",
+    "offsets": "Result from a fresh initial state, indexed by the blue byte at (1,1).",
+    "after_clear": "Offset after two successive samples, 0 followed by 255."
   },
   "device_cycle": {
     "input": ["test_reply", "requested_mode", "reset_reply", "incoming_transition"],

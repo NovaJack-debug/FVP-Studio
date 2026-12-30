@@ -133,6 +133,8 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         if (arg == "studio") {
             if (code.mode == 16) req.canvas = {2560, 1440};
             if (code.mode == 17) req.canvas = {3840, 2160};
+        } else if (arg == "center-zero") {
+            req.center.accept(0);
         } else if (arg == "preview") {
             req.preview = true;
         } else if (arg.substr(0, 6) == "movie=") {
@@ -664,6 +666,33 @@ int main(int argc, char** argv) {
                   std::move(movie), command == "sequence");
             return 0;
         }
+        if (command == "calibrate" && argc == 2) {
+            using render::PixelCenter;
+            const auto calls = render::Builder(render::Request{}).calibration({640,480});
+            std::cout << "{\"surfaces\":";
+            numbers(PixelCenter::surfaces[0],PixelCenter::surfaces[1],PixelCenter::surfaces[2]);
+            std::cout << ",\"locks\":";
+            numbers(PixelCenter::locks[0],PixelCenter::locks[1]);
+            std::cout << ",\"pixels\":[";
+            for (unsigned i = 0; i < 16; ++i)
+                std::cout << (i ? "," : "") << PixelCenter::pixel(i % 4, i / 4);
+            std::cout << "],\"calls\":[";
+            for (std::size_t i = 0; i < calls.size(); ++i) {
+                if (i) std::cout << ',';
+                render::writeCommand(std::cout, calls[i]);
+            }
+            std::cout << "],\"offsets\":[";
+            for (unsigned i = 0; i < 256; ++i) {
+                PixelCenter center;
+                center.accept(Byte(i));
+                std::cout << (i ? "," : "") << center.offset;
+            }
+            PixelCenter prior;
+            prior.accept(0);
+            prior.accept(255);
+            std::cout << "],\"after_clear\":" << prior.offset << "}\n";
+            return 0;
+        }
         if (command == "device" && argc == 4) {
             render::DeviceCycle device(parseResolution(fs::path(argv[2]).string()),
                                        parseResolution(fs::path(argv[3]).string()));
@@ -708,6 +737,7 @@ int main(int argc, char** argv) {
                 if (opt == "exclusive") request.mode = 2;
                 else if (opt == "window") request.mode = 0;
                 else if (opt == "preview") request.preview = true;
+                else if (opt == "center-zero") request.center.accept(0);
                 else if (opt == "tiles") request.image.single = false;
                 else if (opt == "square") request.square = true;
                 else if (opt.substr(0, 6) == "image=") request.image.size = parseResolution(opt.substr(6));
@@ -736,11 +766,11 @@ int main(int argc, char** argv) {
                          && command != "schedule" && command != "display")
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
-                         " | device <canvas> <monitor>"
+                         " | calibrate | device <canvas> <monitor>"
                          " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
-                         " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [center-zero] [ticks=N] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;

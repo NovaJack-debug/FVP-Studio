@@ -479,12 +479,14 @@ class RenderReference(Reference):
             self.invoke(0x4289F0, graph, w, height, int(i >= 4096), stop=0x428BBF)
 
     def layers(self, fixture, canvas, monitor, slots, mode=0, ticks=0, mask=None, preview=False,
-               movie=None):
+               movie=None, center_zero=False):
         """Use a fresh emulator and only the built-in fixtures from tests/fixtures.py."""
         from hcb import header
         h = header(fixture)
         self.load_fixture(fixture, h)
         self.setup(canvas, monitor, mode, bool(movie and movie.get("caps", 0) & 32))
+        if center_zero:
+            self.pack(0x47F020, "<2f", 0., 0.)
         self.init_layers()
         controls = None
         if any(c["name"].startswith(("Motion", "V3DMotion", "Snow")) for c in h.calls):

@@ -8,6 +8,8 @@ from support import DEFAULT_MODEL
 from layout import DB, json_text, read_json, require, select_games
 from render_oracle import RenderReference
 from device_oracle import DeviceReference
+from calibration_oracle import CalibrationReference
+from render_cases import calibration
 from device_cases import CASES, device_results, device_summary
 
 
@@ -45,6 +47,7 @@ def main():
     args = parser.parse_args()
     outputs = predictions(args.model.resolve())
     report = summary(outputs)
+    sample_card, report["calibration"] = calibration(args.model.resolve())
     responses = device_results(args.model.resolve())
     report["device_checks"] = device_summary(responses)
     profiles = []
@@ -53,6 +56,9 @@ def main():
              if e["kind"] == "indirect_call"}
     for p, image, _ in select_games(args.folders, all_seven=args.write):
         machine = RenderReference(image)
+        alignment = CalibrationReference(image)
+        alignment.verify(sample_card)
+        machine.sites.update(alignment.sites)
         errors = []
         for name, t in probes():
             errors.append(compare(machine.frame(**t), outputs[name], name))

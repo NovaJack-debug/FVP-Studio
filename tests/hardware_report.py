@@ -28,6 +28,21 @@ def rgb(value):
     return value
 
 
+def calibration(rows):
+    require(isinstance(rows, list) and len(rows) == 4, "missing calibration controls")
+    for i, row in enumerate(rows):
+        require(isinstance(row, list) and len(row) == 6 and all(type(n) is int for n in row[:5]),
+                "unexpected calibration fields")
+        destination, shift, hr, blue, neighbor, offset = row
+        require([destination, shift] == [1 + i // 2, i % 2] and 0 <= hr < 2**32 and
+                0 <= blue <= 255 and 0 <= neighbor <= 255 and
+                offset == (-.5 if blue == 255 else 0), "unexpected calibration result")
+        if destination == 2:
+            require(hr == 0 and [blue, neighbor] == ([0, 255] if shift else [255, 0]),
+                    "system memory reference failed")
+    return rows
+
+
 def gpu_results(path):
     header, *rows = map(json.loads, path.read_text("utf-8-sig").splitlines())
     caps = {}
@@ -37,6 +52,7 @@ def gpu_results(path):
     for key in ("desktop", "max_texture"):
         caps[key] = numbers(header[key])
     require(caps["windowed"] and caps["hal"], "requires windowed HAL")
+    caps["calibration"] = calibration(header["calibration"])
     cases = {}
     for row in rows:
         key = row["case"]
@@ -184,6 +200,7 @@ def collect(x86, x64, roots):
 
 
 def validate(report):
+    calibration(report["device"]["calibration"])
     tests = report["player"]
     reset = report["probe"]["uhd-reset"]
     require(reset["draws"] == 1083 and reset["presents"] == 8 and len(reset["frames"]) == 8,
@@ -263,8 +280,10 @@ def main():
         data = read_json("hardware")
         caps, cases = gpu_results(args.x86)
         require((caps, cases) == gpu_results(args.x64), "different probe architectures")
-        require(caps == data["device"] and all(cases[k] == v for k,v in data["probe"].items()),
+        require(all(caps[k] == v for k, v in data["device"].items()) and
+                all(cases[k] == v for k,v in data["probe"].items()),
                 "device or existing GPU controls changed, use the full player matrix")
+        data["device"] = caps
         data["probe"] = cases
         validate(data)
     else:

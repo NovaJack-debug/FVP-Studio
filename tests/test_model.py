@@ -563,6 +563,31 @@ class RendererTests(unittest.TestCase):
             cases, = [edge["cases"] for edge in query(name)[0]["edges"] if "cases" in edge]
             self.assertEqual(len(cases), count)
 
+    def test_startup_alignment(self):
+        test, summary = rc.calibration(MODEL)
+        self.assertEqual(summary, read_json("renderer")["calibration"])
+        self.assertEqual(test["surfaces"], [1, 1, 3])
+        self.assertEqual(test["locks"], [1, 1])
+        self.assertEqual(test["pixels"], [0xffffffff if i == 5 else 0xff000000 for i in range(16)])
+        self.assertEqual(test["calls"][-4:], [["read", 3, 1], ["end"], ["target", 0], ["view",640,480]])
+        self.assertEqual(test["offsets"], [0] * 255 + [-.5])
+        self.assertEqual(test["after_clear"], 0)
+        raw = read_json("hardware")["device"]["calibration"]
+        self.assertEqual(raw[0][2:], [0x8876086c, 255, 0, -.5])
+        self.assertEqual(raw[1][2:], raw[0][2:])
+        self.assertEqual(raw[3][2:], [0, 0, 255, 0])
+        self.assertEqual(self.calls("center_fit", "draw")[-1][4][:2], [2560.5, 1440.5])
+        for key, ordinary in (("center_movie", "movie_native"), ("center_snow", "snow_uhd_55"),
+                              ("center_history", "history"), ("center_mask", "mask_soft_500")):
+            altered = self.calls(key, "draw", "solid")
+            baseline = self.calls(ordinary, "draw", "solid")
+            self.assertTrue(altered)
+            for left, right in zip(altered, baseline, strict=True):
+                for a, b in zip(left[1:], right[1:], strict=True):
+                    self.assertEqual(a[2:], b[2:])
+                    self.assertAlmostEqual(a[0]-b[0], .5, delta=.00025)
+                    self.assertAlmostEqual(a[1]-b[1], .5, delta=.00025)
+
     def test_device_schedule(self):
         states = device_results(MODEL)
         self.assertEqual(device_summary(states), read_json("renderer")["device_checks"])

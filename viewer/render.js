@@ -118,6 +118,14 @@ function rendererPage(requested) {
       <p class="hint space">相机归零时，投影倍率为 1000 ÷ 2000。4K 原图正好占满 1080p 画布，合成时再将顶点放大两倍。实际剧情可能使用其他分支。文件尺寸不能证明原画细节。</p>
     </div>
     <div class="card">
+      <div class="line"><h2>启动校准读到了哪一个白点？</h2>
+        <select id="sampleShift" aria-label="启动校准白点位置"><option value="1">向右移动一格</option><option value="0">原位绘制</option></select></div>
+      <p class="space">输入图在 (1, 1) 放一个白点。右移一格后，正常读回应当只在 (2, 1) 见到白点。橙框标出 EXE 检查的像素。</p>
+      <div class="grid space" id="sampleResults" aria-live="polite"></div>
+      <p class="hint space">图中只用实测的两个蓝色字节标出白点。原版两次取同一张托管纹理的表面，读回调用在本机失败，仍能读到输入图。第二张系统内存纹理用于独立对照。移动白点只用于辨别这两条路径。</p>
+      <div class="tiles">${pill("fn/"+0x2a230,"查看校准函数","btn")}</div>
+    </div>
+    <div class="card">
       <div class="line"><h2>最后半个像素的影响</h2><select id="alignmentSize" aria-label="像素对齐测试尺寸"><option value="uhd">3840 × 2160</option><option value="qhd">2560 × 1440</option></select></div>
       <p class="space">旧剧本把高清场景送往同尺寸后缓冲时，最后一块四边形的右边和下边各超出半个像素。下表使用单像素条纹，逐点核对 RGB。</p>
       <div id="alignment" class="space"></div>
@@ -186,6 +194,21 @@ function rendererPage(requested) {
   }
   $("deviceCase").onchange = showSteps;
   showSteps();
+  function showSamples() {
+    const shifted = +$("sampleShift").value;
+    $("sampleResults").innerHTML = hw.device.calibration.filter(a=>a[1]===shifted).map(row=>{
+      const [dest,,hr,blue,right,offset] = row;
+      const points = Array.from({length:16}, (_,i)=>{
+        const b = i===5 ? blue : i===6 ? right : 0;
+        return `<i class="${i===5?"pick":""}"${b?` style="background:rgb(${b} ${b} ${b})"`:""}></i>`;
+      }).join("");
+      return `<section class="maskcase"><div class="line"><h3>${dest===1?"原版目标":"系统内存对照"}</h3>${tag(hr?hex(hr,8):"读取成功",hr?"warn":"good")}</div>
+        <div class="sampleline"><div class="samplegrid" aria-hidden="true">${points}</div>
+        <div><small>蓝色通道 · 左 / 右</small><div class="mono">${blue} / ${right}</div>顶点偏移 ${offset} px</div></div></section>`;
+    }).join("");
+  }
+  $("sampleShift").onchange = showSamples;
+  showSamples();
   function alignment() {
     const size = $("alignmentSize").value;
     const rows = ["composed","aligned"].map((mode,i)=>{

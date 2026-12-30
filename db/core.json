@@ -63,7 +63,7 @@
   {"rva":166864,"name":"Graph::LoadNvsg","evidence":"trace","note":"读取 NVSG 尺寸、偏移和基点。正尺寸每边超过 4096 进入错误分支。"},
   {"rva":152560,"name":"Video::DrawTile","evidence":"trace","note":"生成四个预变换顶点，调色板颜色与图层透明度共同决定输出。"},
   {"rva":153216,"name":"Video::SetSceneState","evidence":"trace","note":"配置混合、采样和纹理阶段，禁用深度测试与光照。"},
-  {"rva":172592,"name":"Video::CalibratePixelCenter","evidence":"static","note":"用小纹理绘制并回读，结果决定是否将两个半像素偏移清零。"},
+  {"rva":172592,"name":"Video::CalibratePixelCenter","evidence":"trace","note":"启动时用 4×4 白点测试，读回目标再次取第一张托管纹理的表面。检查 (1,1) 的蓝色字节，非 255 时将两项顶点偏移清零。"},
   {"rva":173760,"name":"Video::BeginScene","evidence":"trace","note":"绑定主表面，设置逻辑画布视口，清屏并配置场景状态。"},
   {"rva":174288,"name":"Video::CreateTarget","evidence":"trace","note":"按 2 的幂申请 A8R8G8B8 渲染目标，设备要求正方形时取长边。"},
   {"rva":174448,"name":"Video::CreateReadback","evidence":"trace","note":"为读回申请系统内存纹理，尺寸补齐到 2 的幂。"},

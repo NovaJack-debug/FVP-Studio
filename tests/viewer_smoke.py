@@ -113,6 +113,12 @@ frame.onload = () => {
     check(get("deviceSteps").innerText.includes("0x8876017C"), "device error");
     check(get("cgProof").innerText.includes("781 / 781"), "CG inventory");
     check(get("alignment").innerText.includes("120"), "subpixel control");
+    check(get("sampleResults").innerText.includes("0x8876086C") &&
+          get("sampleResults").innerText.includes("0 / 255"), "changed pixel");
+    get("sampleShift").value = "0";
+    get("sampleShift").onchange();
+    check(!get("sampleResults").innerText.includes("0 / 255") &&
+          get("sampleResults").querySelectorAll(".pick").length === 2, "control pixel");
     get("alignmentSize").value = "qhd";
     get("alignmentSize").onchange();
     check(get("alignment").innerText.includes("3,686,400") &&
