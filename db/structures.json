@@ -781,11 +781,26 @@
       {"offset":16,"type":"ptr32","name":"position","note":"循环回到起点","evidence_rva":140049},
       {"offset":20,"type":"ptr32","name":"events","note":"影片事件","evidence_rva":140052},
       {"offset":24,"type":"ptr32","name":"audio","note":"音量接口","evidence_rva":140055},
-      {"offset":28,"type":"ptr32","name":"renderer","note":"影片渲染对象","evidence_rva":140067},
+      {"offset":28,"type":"MovieSurface*","name":"renderer","note":"影片渲染对象","evidence_rva":140067},
       {"offset":32,"type":"char*","name":"path","note":"已拼接路径","evidence_rva":140058},
       {"offset":36,"type":"u8","name":"ready","note":"已收到首帧","evidence_rva":140009},
       {"offset":37,"type":"u8","name":"playing","note":"运行标志","evidence_rva":139726},
       {"offset":38,"type":"u8","name":"loop","note":"结束时请求定位到起点","evidence_rva":139723}
+    ]
+  },
+  {
+    "name": "MovieSurface", "size": 424, "description": "DirectShow 样本到纹理的渲染对象。",
+    "fields": [
+      {"offset":352,"type":"ptr32","name":"device","note":"D3D9 设备","evidence_rva":139161},
+      {"offset":356,"type":"ptr32","name":"texture","note":"单级 X8R8G8B8 纹理","evidence_rva":139437},
+      {"offset":360,"type":"f32[8]","name":"uv","note":"四个顶点的 UV，V 反向","evidence_rva":139417},
+      {"offset":392,"type":"i32","name":"width","note":"视频有效宽度","evidence_rva":139108},
+      {"offset":396,"type":"i32","name":"height","note":"取源高度绝对值","evidence_rva":139122},
+      {"offset":400,"type":"i32","name":"stride","note":"源像素占三个字节，每行按四字节对齐","evidence_rva":139150},
+      {"offset":404,"type":"i32","name":"textureWidth","note":"按设备能力扩展的纹理宽度","evidence_rva":139217},
+      {"offset":408,"type":"i32","name":"textureHeight","note":"按设备能力扩展的纹理高度","evidence_rva":139252},
+      {"offset":412,"type":"u8","name":"received","note":"成功上传一帧后置位","evidence_rva":138694},
+      {"offset":416,"type":"ptr32","name":"sync","note":"上传与绘制的同步对象","evidence_rva":138438}
     ]
   }
 ]

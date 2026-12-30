@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from fixtures import (Fixture, layer_demo, layer_mix, layer_depth, layer_overlay, projected_card, history, fades,
-                      transition, moving_card, snow_layer, stage, FRAMES, frame_text)
+                      transition, moving_card, snow_layer, stage, movie_layer, movie_stage, FRAMES, frame_text)
 from support import run
 
 HD, QHD, UHD = (1920, 1080), (2560, 1440), (3840, 2160)
@@ -85,6 +85,17 @@ def layers():
     yield "hcb_detach", f.call("ThreadNext").emit("ret").finish(), HD, []
     yield "history", history(), UHD, []
     yield "history_transform", history(True), UHD, []
+    yield "movie_empty", movie_layer(), UHD, []
+    for name, size, caps, kind in (
+            ("native", UHD, 0, "plain"), ("rounded", UHD, 2, "plain"),
+            ("square", (2048, 900), 34, "plain"), ("conditional", HD, 258, "plain"),
+            ("hd", HD, 0, "plain"), ("stretch", HD, 2, "stretch"),
+            ("transform", (781, 487), 2, "transform"), ("hidden", HD, 2, "hidden")):
+        yield "movie_"+name, movie_layer(kind), UHD, [], dict(movie=dict(size=size, caps=caps))
+    for w in (5, 6, 7, 8, 9, 127):
+        yield f"movie_rgb_{w}", movie_layer(), UHD, [], dict(
+            movie=dict(size=(w, -7 if w == 7 else 7), caps=2, upload=True))
+    yield "movie_pending", movie_layer(), UHD, [], dict(movie=dict(size=HD, ready=False))
     yield "fade_rect", fades(), HD, [], dict(ticks=500)
     for t in (0, 500, 1000):
         yield f"fade_in_{t}", transition(None), UHD, [], dict(ticks=t)
@@ -104,7 +115,24 @@ def layer_cases():
 
 
 def sequences():
-    yield "stage", stage(), UHD, [(8, (400, 170))], FRAMES["stage"], 1
+    yield "stage", stage(), UHD, [(8, (400, 170))], FRAMES["stage"], 1, {}
+    yield "film", movie_stage(), UHD, [], FRAMES["movie_stage"], 1, dict(
+        movie=dict(size=HD, caps=2), events={"clip": "102"})
+
+
+def movie_args(extra):
+    if not extra.get("movie"):
+        return []
+    spec = extra["movie"]
+    w, h = spec["size"]
+    args = [f"movie={w}x{abs(h)}", "caps="+str(spec.get("caps", 0))]
+    if not spec.get("ready", True):
+        args.append("movie-pending")
+    if spec.get("upload"):
+        args.append("movie-sample")
+    for path, events in extra.get("events", {}).items():
+        args.extend(("--movie-events", path, events))
+    return args
 
 
 def request_line(t):
@@ -136,11 +164,13 @@ def predictions(model):
                 args.append("mask=%dx%d" % extra["mask"])
             if extra.get("preview"):
                 args.append("preview")
+            args.extend(movie_args(extra))
             outputs[name], = run(model, ["scene", script, "2560x1600", "studio", *args])
-        for group, data, _, slots, frames, _ in sequences():
+        for group, data, _, slots, frames, _, extra in sequences():
             script = Path(temp) / (group + ".hcb")
             script.write_bytes(data)
             args = [f"{i}={w}x{h}" for i, (w, h) in slots]
+            args.extend(movie_args(extra))
             results = run(model, ["sequence", script, "2560x1600", "studio", *args],
                           stdin=frame_text(frames).encode("ascii"))
             if len(results) != len(frames):

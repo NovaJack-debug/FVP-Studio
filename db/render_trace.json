@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "mode": {"0": "window", "1": "fit", "2": "exclusive"},
   "output": ["width", "height", "left", "top"],
   "views": ["scene", "full", "half", "quarter", "eighth", "preview"],
@@ -10,6 +10,8 @@
     "solid": ["x", "y", "z", "rhw", "diffuse_argb"]
   },
   "arguments": {
+    "movie_texture": ["id", "width", "height", "format", "pool"],
+    "movie_pixels": ["id", "width", "height", "source_stride", "weighted_bytes"],
     "device": ["width", "height", "format", "windowed"],
     "reset": ["width", "height", "format", "windowed"],
     "window": ["left", "top", "width", "height"],
@@ -40,6 +42,7 @@
     "Device and reset report requested parameters. A zero windowed size lets the device select the initial client dimensions.",
     "Rectangles have exclusive right and bottom boundaries. An empty array means a null rectangle for the full surface.",
     "Render, sampler, stage, pool, filter, usage, format and FVF codes are D3D9 values. alloc represents a one-level A8R8G8B8 texture.",
+    "movie_texture requests one X8R8G8B8 level. movie_pixels summarizes the test upload including 12 untouched padding bytes per output row.",
     "Draw and solid use a 4-vertex triangle strip. Coordinates include the pixel-centre offset. UV values are normalized to the backing texture.",
     "The mask event represents CPU alpha writes. The other events summarize selected device calls, not every COM interaction."
   ]

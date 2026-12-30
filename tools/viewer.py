@@ -20,8 +20,10 @@ def compact_plan(frame):
     target = tex = scene = 0
     quads, events, textures = [], [], {}
     for i, (op, *args) in enumerate(frame["calls"]):
-        if op == "alloc":
+        if op in ("alloc", "movie_texture"):
             textures[args[0]] = args[1:3]
+            if op == "movie_texture":
+                events.append([i, op, *args])
         elif op == "target":
             target = args[0]
             if not scene:
@@ -32,7 +34,7 @@ def compact_plan(frame):
             a, b = args[0], args[-1]
             if target == scene:
                 quads.append([i, tex if op == "draw" else 0, a[0] + .5, a[1] + .5,
-                              b[0] - a[0], b[1] - a[1], *b[5:]])
+                              b[0] - a[0], b[1] - a[1], *b[5:], *a[5:]])
             if events and events[-1][1:3] == [op, target]:
                 events[-1][-1] += 1
             else:
@@ -107,7 +109,8 @@ def main():
                                 records=len(plan["calls"]), output=plan["output"],
                                 allocations=sum(c[0] == "alloc" for c in plan["calls"])))
     db["plans"] = {name: compact_plan(frames[name]) for name in (
-        "hcb_card", "hcb_overlay", "panel_tiles", "up", "uhd_preview", "history", "mask_test")}
+        "hcb_card", "hcb_overlay", "panel_tiles", "up", "uhd_preview", "history", "mask_test",
+        "movie_native", "movie_rounded")}
     data = demo()
     db["demo"] = trace(args.model.resolve(), data)
     require(digest(db["demo"]) == db["verification"]["tests"]["demo"]["trace_sha256"],

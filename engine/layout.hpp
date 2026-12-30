@@ -1334,5 +1334,32 @@ static_assert(offsetof(Media, ready) == 0x24);
 static_assert(offsetof(Media, playing) == 0x25);
 static_assert(offsetof(Media, loop) == 0x26);
 
+struct MovieSurface {
+    std::uint8_t gap_0[0x160];
+    ptr32 device; // +0x160
+    ptr32 texture; // +0x164
+    float uv[8]; // +0x168
+    std::int32_t width; // +0x188
+    std::int32_t height; // +0x18c
+    std::int32_t stride; // +0x190
+    std::int32_t textureWidth; // +0x194
+    std::int32_t textureHeight; // +0x198
+    std::uint8_t received; // +0x19c
+    std::uint8_t gap_19D[0x3];
+    ptr32 sync; // +0x1a0
+    std::uint8_t gap_1A4[0x4];
+};
+static_assert(sizeof(MovieSurface) == 0x1a8);
+static_assert(offsetof(MovieSurface, device) == 0x160);
+static_assert(offsetof(MovieSurface, texture) == 0x164);
+static_assert(offsetof(MovieSurface, uv) == 0x168);
+static_assert(offsetof(MovieSurface, width) == 0x188);
+static_assert(offsetof(MovieSurface, height) == 0x18c);
+static_assert(offsetof(MovieSurface, stride) == 0x190);
+static_assert(offsetof(MovieSurface, textureWidth) == 0x194);
+static_assert(offsetof(MovieSurface, textureHeight) == 0x198);
+static_assert(offsetof(MovieSurface, received) == 0x19c);
+static_assert(offsetof(MovieSurface, sync) == 0x1a0);
+
 #pragma pack(pop)
 } // namespace fvp::layout32

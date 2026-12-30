@@ -342,6 +342,70 @@
       "scene_rgb32": "dce19b65",
       "back_rgb32": "dce19b65"
     },
+    "movie-uhd": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "movie_texture": [
+        3840,
+        2160
+      ],
+      "movie_format": 22,
+      "format": 22,
+      "draws": 1,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "03c21ac5"
+    },
+    "movie-padded": {
+      "texture": [
+        4096,
+        4096
+      ],
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "movie_texture": [
+        4096,
+        4096
+      ],
+      "movie_format": 22,
+      "format": 22,
+      "draws": 1,
+      "views": 2,
+      "preview_reads": 0,
+      "mask_reads": 0,
+      "presents": 1,
+      "scene_exact": 8294400,
+      "back_exact": 8294400,
+      "back_stripes": 8294400,
+      "seam_errors": 0,
+      "edge_errors": 0,
+      "scene_rgb32": "03c21ac5",
+      "back_rgb32": "03c21ac5"
+    },
     "composed-qhd": {
       "texture": [
         4096,

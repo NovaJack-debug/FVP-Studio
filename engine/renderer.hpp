@@ -1,5 +1,6 @@
 #pragma once
 #include "display.hpp"
+#include "movie_frame.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -40,6 +41,7 @@ struct Request {
     bool square = false, preview = false;
     U32 presentResult = 0;
     Sprite image{};
+    MovieFrame movie{};
 };
 struct Vertex {
     float x, y, z, rhw;
@@ -50,7 +52,8 @@ static_assert(sizeof(Vertex) == 28 && offsetof(Vertex, diffuse) == 16);
 using Quad = std::array<Vertex, 4>;
 enum class Op {
     Device, Reset, Window, Alloc, Begin, End, Target, View, Clear, Render,
-    Sampler, Stage, Fvf, Texture, Draw, Solid, Copy, Read, Mask, Upload, Present
+    Sampler, Stage, Fvf, Texture, Draw, Solid, Copy, Read, Mask, Upload, Present,
+    MovieTexture, MoviePixels
 };
 struct Command {
     Op op;
@@ -89,6 +92,8 @@ class Builder {
     Plan plan{};
     std::map<int, Binding> resident;
     U32 count = 0, thumbnail = 0;
+    U32 movieTexture = 0, movieGeneration = 0;
+    Size movieBacking{};
     static constexpr U32 black = 0xff000000;
     static constexpr U32 white = 0xffffffff;
 
@@ -275,7 +280,24 @@ class Builder {
         }
     }
 
-    void sprite(const Sprite& image, U32 first, bool history = false) {
+    void prepareMovie() {
+        const auto& m = req.movie;
+        if (!m.generation) {
+            movieTexture = movieGeneration = 0;
+            return;
+        }
+        if (m.generation != movieGeneration) {
+            (void)m.sourcePitch();
+            const bool pot = (m.caps & 2) && !(m.caps & 0x100);
+            movieBacking = pot ? backing(m.size, (m.caps & 0x20) != 0) : m.size;
+            movieGeneration = m.generation;
+            movieTexture = ++count;
+            add(Op::MovieTexture, movieTexture, movieBacking.width, movieBacking.height, 22, 1);
+        }
+        if (m.upload) add(Op::MoviePixels, movieTexture, m.size.width, m.size.height,
+                          m.sourcePitch(), m.patternSum());
+    }
+    void sprite(const Sprite& image, U32 first, bool history = false, bool media = false) {
         const auto& p = image.prim;
         const Size s = image.size;
         check((p.flags & ~0x47) == 0, "unsupported image flags");
@@ -283,7 +305,7 @@ class Builder {
             for (int a : {pt.x, pt.y}) check(a >= -32768 && a <= 32767, "invalid image offset");
         for (int a : {image.parent.x, image.parent.y})
             check(a >= -4194304 && a <= 4194304, "invalid parent coordinate");
-        const Size tex = image.single ? backing(s, req.square) : Size{256, 256};
+        const Size tex = media ? movieBacking : image.single ? backing(s, req.square) : Size{256, 256};
         const int cols = (s.width + tex.width - 1) / tex.width;
         const int rows = (s.height + tex.height - 1) / tex.height;
         if (!p.alpha) return;
@@ -328,9 +350,11 @@ class Builder {
                 auto& q = plan.calls.back().vertices;
                 q = {point(l, t), point(r, t), point(l, b), point(r, b)};
                 if (history) {
-                    // Resource -1 always samples the full active rectangle.
+                    // Both special sources use the full active rectangle.
                     q[1].u = q[3].u = float(s.width) / tex.width;
-                    q[2].v = q[3].v = float(s.height) / tex.height;
+                    const auto extent = float(s.height) / tex.height;
+                    q[0].v = q[1].v = media ? extent : 0.f;
+                    q[2].v = q[3].v = media ? 0.f : extent;
                     add(Op::Texture, 0);
                 }
             }
@@ -430,6 +454,7 @@ public:
         } else {
             check(!req.mask.width && !req.mask.height, "no mask requested");
         }
+        prepareMovie();
         std::array<const Binding*, 4128> slots{};
         std::map<int, Binding> updated;
         for (auto& binding : images) {
@@ -460,20 +485,21 @@ public:
             }
             check(p.kind == 4 || p.kind == 5, "unsupported layer effect");
             const int slot = p.kind == 5 ? 4096 + p.text : p.resource;
-            check(slot >= -1 && slot < int(slots.size()), "special sprite source not modeled");
-            const bool history = slot == -1;
-            const Binding previous{-1, req.canvas};
-            const auto* binding = history ? &previous : slots[slot];
+            check(slot >= -2 && slot < int(slots.size()), "unknown sprite source");
+            const bool media = slot == -2, special = slot < 0;
+            if (media && (!movieTexture || !req.movie.ready)) return;
+            const Binding previous{slot, media ? req.movie.size : req.canvas};
+            const auto* binding = special ? &previous : slots[slot];
             if (!binding) return; // unloaded Graph or Text
             Sprite image;
             image.size = binding->size;
-            image.single = history || slot >= 4096;
+            image.single = special || slot >= 4096;
             image.origin = binding->origin;
             image.pivot = binding->pivot;
             image.parent = {x, y};
             image.camera = display.camera;
             image.prim = p;
-            sprite(image, history ? plan.history : binding->first, history);
+            sprite(image, media ? movieTexture : special ? plan.history : binding->first, special, media);
         }, [&] { transition(display); });
         if (req.preview) preview();
         present();

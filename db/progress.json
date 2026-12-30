@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 65,
+  "estimated_completion": 66,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -18,8 +18,8 @@
     {
       "name": "图层与渲染",
       "weight": 20,
-      "assessment": 65,
-      "done": "图层树、裁剪、深度投影、D3D9 命令和 4K 窗口测试",
+      "assessment": 70,
+      "done": "图层树、裁剪、深度投影、D3D9 命令、影片纹理上传与 4K 窗口测试",
       "todo": "长期运行、设备恢复、更多混合和转场、实体 4K 全屏验收"
     },
     {
@@ -61,8 +61,8 @@
       "name": "音视频",
       "weight": 10,
       "assessment": 40,
-      "done": "256 个通道、PCM 缓冲请求、音量与淡入淡出、口型动画、影片首帧和循环事件",
-      "todo": "压缩音频解码与流式补充、真实混音和输出设备、影片解码与纹理呈现、音画同步"
+      "done": "256 个通道、PCM 请求、音量与渐变、口型动画、影片事件及 RGB24 样本到 4K 后缓冲",
+      "todo": "压缩音频解码与流式补充、真实混音和输出设备、影片解码与音画同步"
     }
   ],
   "opcodes": 40,
@@ -79,8 +79,8 @@
     "total": 41850,
     "percent": 98.9
   },
-  "functions": 450,
-  "layouts": 59,
+  "functions": 453,
+  "layouts": 60,
   "profiles": {
     "iroseka": {
       "done": 5000,

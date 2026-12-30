@@ -34,13 +34,14 @@ COM = {
                    0x20: "GetAdapterDisplayMode", 0x40: "CreateDevice"},
     "IDirect3DDevice9": {
         0x1C: "GetDeviceCaps", 0x40: "Reset", 0x44: "Present", 0x48: "GetBackBuffer",
+        0x5C: "CreateTexture",
         0x78: "UpdateSurface", 0x80: "GetRenderTargetData", 0x88: "StretchRect", 0x94: "SetRenderTarget",
         0x98: "GetRenderTarget", 0xA4: "BeginScene", 0xA8: "EndScene", 0xAC: "Clear",
         0xBC: "SetViewport", 0xC0: "GetViewport", 0xE4: "SetRenderState", 0x104: "SetTexture",
         0x10C: "SetTextureStageState", 0x114: "SetSamplerState", 0x14C: "DrawPrimitiveUP",
         0x164: "SetFVF",
     },
-    "IDirect3DTexture9": {8: "Release", 0x48: "GetSurfaceLevel"},
+    "IDirect3DTexture9": {8: "Release", 0x48: "GetSurfaceLevel", 0x4C: "LockRect", 0x50: "UnlockRect"},
     "IDirect3DSurface9": {8: "Release", 0x34: "LockRect", 0x38: "UnlockRect"},
 }
 
@@ -193,6 +194,9 @@ class RenderReference(Reference):
         sender, a, b, c, d, e, f = self.read(sp + 4, "<7I")
         method = pc - METHODS
         self.observe_call(self.word(sp) - 2, sender, method)
+        if hasattr(self, "film") and (sender == self.film.texture or
+                (sender == DEVICE and method in (0x1C, 0x5C))):
+            return self.film.com(method, sp)
         if method == 8:
             return self.ret(1)  # Release
         if sender == ADAPTER:
@@ -413,7 +417,7 @@ class RenderReference(Reference):
         self.invoke(0x42CBD0, VIDEO, 0, stop=guard)
         require(self.word(VIDEO + 0x2D0) == 0, "rejected mask allocated")
 
-    def sequence(self, fixture, canvas, monitor, slots, frames, mode=0):
+    def sequence(self, fixture, canvas, monitor, slots, frames, mode=0, movie=None, events=None):
         """Keep the x86 threads, scene textures and device alive across sweeps.
 
         Fixtures use fixed bindings created in the first frame. Only image I/O
@@ -423,9 +427,17 @@ class RenderReference(Reference):
         from hcb import header
         h = header(fixture)
         self.load_fixture(fixture, h)
-        self.setup(canvas, monitor, mode)
+        self.setup(canvas, monitor, mode, bool(movie and movie.get("caps", 0) & 32))
         self.init_layers()
         controls = Controls(self, motion=True)
+        if movie:
+            from sound_oracle import SoundProbe
+            from movie_oracle import MovieProbe
+            from movie_surface_oracle import MovieSurface
+            self.controls = controls
+            self.sound = SoundProbe(self)
+            self.movie = MovieProbe(self, events)
+            self.film = MovieSurface(self, DEVICE, TABLE, OBJECTS, **movie)
         self.graph_source()
         self.start_thread(h.entry)
         for i in range(1, 32):
@@ -436,6 +448,8 @@ class RenderReference(Reference):
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
             self.run(0x43F63B, 0x43F699, 5000000)
             require(self.cpu.reg_read(ESP) == STACK, "unbalanced thread sweep")
+            if movie:
+                self.film.prepare()
             if not frame:
                 self.allocate_slots(slots)
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
@@ -453,12 +467,13 @@ class RenderReference(Reference):
             self.cpu.mem_write(graph, bytes(0x51C))
             self.invoke(0x4289F0, graph, w, height, int(i >= 4096), stop=0x428BBF)
 
-    def layers(self, fixture, canvas, monitor, slots, mode=0, ticks=0, mask=None, preview=False):
+    def layers(self, fixture, canvas, monitor, slots, mode=0, ticks=0, mask=None, preview=False,
+               movie=None):
         """Use a fresh emulator and only the built-in fixtures from tests/fixtures.py."""
         from hcb import header
         h = header(fixture)
         self.load_fixture(fixture, h)
-        self.setup(canvas, monitor, mode)
+        self.setup(canvas, monitor, mode, bool(movie and movie.get("caps", 0) & 32))
         self.init_layers()
         controls = None
         if any(c["name"].startswith(("Motion", "V3DMotion", "Snow")) for c in h.calls):
@@ -479,6 +494,10 @@ class RenderReference(Reference):
         if controls is not None:
             controls.tick((ticks, 0, 0, 0, 0, 0, *canvas, 1, 0))
         self.views[5] = list(self.read(VIDEO + 0x2A8, "<2I"))
+        if movie:
+            from movie_surface_oracle import MovieSurface
+            self.film = MovieSurface(self, DEVICE, TABLE, OBJECTS, **movie)
+            self.film.prepare()
         self.allocate_slots(slots)
         # Run through BeginScene, DrawScene and PresentFrame. Stop before the
         # unrelated object update after Present; EAX still holds its result.

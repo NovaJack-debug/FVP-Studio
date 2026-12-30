@@ -14,7 +14,7 @@ from layout import DB, json_text, read_json, require
 PROFILES = [r["id"] for r in read_json("profiles")]
 GPU_CASES = ("hd", "qhd", "uhd", "uhd-tiles", "uhd-preview", "uhd-overlay",
              "uhd-to-panel", "uhd-to-hd", "hd-to-uhd", "uhd-history", "uhd-mask", "uhd-mask-soft",
-             "composed-qhd", "aligned-qhd", "composed-uhd", "aligned-uhd")
+             "movie-uhd", "movie-padded", "composed-qhd", "aligned-qhd", "composed-uhd", "aligned-uhd")
 
 
 def numbers(item):
@@ -42,6 +42,10 @@ def gpu_results(path):
         key = row["case"]
         require(key in GPU_CASES and key not in cases, "unexpected GPU case")
         item = cases[key] = {k: numbers(row[k]) for k in ("texture", "scene", "back")}
+        if key.startswith("movie-"):
+            item["movie_texture"] = numbers(row["movie_texture"])
+            require(row["movie_format"] == 22, "expected X8R8G8B8")
+            item["movie_format"] = 22
         for k in ("format", "draws", "views", "preview_reads", "mask_reads", "presents",
                   "scene_exact", "back_exact", "back_stripes", "seam_errors", "edge_errors"):
             require(type(row[k]) is int and 0 <= row[k] <= 16777216, "invalid measurement")
@@ -177,6 +181,15 @@ def collect(x86, x64, roots):
 
 def validate(report):
     tests = report["player"]
+    for name in ("movie-uhd", "movie-padded"):
+        item = report["probe"][name]
+        require(item["movie_texture"] in ([[4096,4096]] if name == "movie-padded"
+                                          else [[3840,2160],[4096,4096]]), "movie backing")
+        require(item["scene"] == item["back"] == [3840,2160] and item["movie_format"] == 22
+                and item["scene_exact"] == item["back_exact"] == 8294400
+                and item["back_rgb32"] == item["scene_rgb32"] == report["probe"]["uhd"]["scene_rgb32"]
+                and item["draws"] == 1 and not item["seam_errors"] and not item["edge_errors"],
+                "movie probe differed from the original RGB test pattern")
     for case in ("cg-hd", "cg-composed", "cg-mask-repaired"):
         require(tests[case]["rgb_profiles"] == PROFILES, "incomplete CG test")
     require(tests["cg-hd"]["frame_2"]["back_stripes"] == 0 and
@@ -229,10 +242,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("x86", type=Path)
     parser.add_argument("x64", type=Path)
-    parser.add_argument("folders", type=Path, nargs="+")
+    parser.add_argument("folders", type=Path, nargs="*")
+    parser.add_argument("--refresh-probe", action="store_true",
+                        help="keep the verified player matrix and require all its GPU controls to match")
     parser.add_argument("--write", action="store_true", help="requires full seven-profile matrix")
     args = parser.parse_args()
-    data = collect(args.x86, args.x64, args.folders)
+    if args.refresh_probe:
+        require(not args.folders, "unexpected player inputs for probe-only verification")
+        data = read_json("hardware")
+        caps, cases = gpu_results(args.x86)
+        require((caps, cases) == gpu_results(args.x64), "different probe architectures")
+        require(caps == data["device"] and all(cases[k] == v for k,v in data["probe"].items()),
+                "device or existing GPU controls changed, use the full player matrix")
+        data["probe"] = cases
+        validate(data)
+    else:
+        require(args.folders, "expected player folders or --refresh-probe")
+        data = collect(args.x86, args.x64, args.folders)
     if args.write:
         validate(data)
         (DB / "hardware.json").write_text(json_text(data), encoding="utf-8", newline="\n")

@@ -121,18 +121,29 @@ static Size parseResolution(const std::string& input) {
 static Sample readSample(std::istream& in);
 
 static void scene(const Program& code, Size monitor, const std::vector<std::string>& args,
-                  Images images, Images sheets, Resources resources, bool sequence) {
+                  Images images, Images sheets, Resources resources, Movie movie, bool sequence) {
     render::Request req;
     req.canvas = originalMode(code.mode);
     req.monitor = monitor;
     std::vector<render::Binding> bindings;
     std::bitset<4096> declared;
+    bool pendingMovie = false;
     for (const auto& arg : args) {
         if (arg == "studio") {
             if (code.mode == 16) req.canvas = {2560, 1440};
             if (code.mode == 17) req.canvas = {3840, 2160};
         } else if (arg == "preview") {
             req.preview = true;
+        } else if (arg.substr(0, 6) == "movie=") {
+            req.movie.size = parseResolution(arg.substr(6));
+            (void)req.movie.sourcePitch();
+        } else if (arg.substr(0, 5) == "caps=") {
+            req.movie.caps = unsigned(number(arg.substr(5)));
+            req.square = (req.movie.caps & 0x20) != 0;
+        } else if (arg == "movie-sample") {
+            req.movie.upload = true;
+        } else if (arg == "movie-pending") {
+            pendingMovie = true;
         } else if (arg.substr(0, 6) == "ticks=") {
             check(!sequence, "sequence takes time from frame samples");
             req.ticks = number(arg.substr(6));
@@ -148,6 +159,12 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         }
     }
     auto vm = std::make_unique<Vm>(code);
+    vm->host.movie = std::move(movie);
+    const bool scriptedMovie = !vm->host.movie.sequences.empty();
+    if (req.movie.size.width && !scriptedMovie) {
+        req.movie.generation = 1;
+        req.movie.ready = !pendingMovie;
+    }
     vm->host.input.client = req.canvas;
     vm->host.resources = std::move(resources);
     vm->host.images = std::move(images);
@@ -180,7 +197,13 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         }
         req.mode = d.presentation.request;
         req.ticks = vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks;
+        auto& media = vm->host.movie;
+        if (scriptedMovie) {
+            req.movie.generation = media.attached ? media.starts : 0;
+            req.movie.ready = media.ready;
+        }
         render::writePlan(std::cout, renderer.frame(d, std::move(loaded)));
+        media.advance();
         req.mask = {};
     };
     if (sequence) {
@@ -201,7 +224,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         if (vm->active().yielded) break;
     }
     check(vm->active().yielded, "script did not yield");
-    vm->advance(req.ticks);
+    vm->advance(req.ticks, true);
     draw();
 }
 
@@ -575,8 +598,15 @@ int main(int argc, char** argv) {
         Images images, sheets;
         std::size_t imageBytes = 0;
         Resources resources;
+        Movie movie;
         auto addImage = [&](int& i) {
             const auto opt = fs::path(argv[i]).string();
+            if (opt == "--movie-events") {
+                check(i + 2 < argc, "expected --movie-events NAME DIGITS");
+                movie.fixture(fs::path(argv[i+1]).string(), fs::path(argv[i+2]).string());
+                i += 2;
+                return true;
+            }
             if (opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") {
                 check(images.empty() && sheets.empty(), "cannot mix --nvsg with mounts");
                 check(i + 2 < argc, "expected mount alias and file");
@@ -604,7 +634,8 @@ int main(int argc, char** argv) {
                 if (!addImage(i)) args.push_back(fs::path(argv[i]).string());
             }
             scene(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
-                  args, std::move(images), std::move(sheets), std::move(resources), command == "sequence");
+                  args, std::move(images), std::move(sheets), std::move(resources),
+                  std::move(movie), command == "sequence");
             return 0;
         }
         if (command == "render" && argc >= 4) {
@@ -648,20 +679,13 @@ int main(int argc, char** argv) {
                          " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;
         bool confirmExit = false;
-        Movie movie;
         for (int i = 3; i < argc; ++i) {
             if (command != "display" && addImage(i)) continue;
-            if (command != "display" && fs::path(argv[i]) == "--movie-events") {
-                check(i + 2 < argc, "expected --movie-events NAME DIGITS");
-                movie.fixture(fs::path(argv[i+1]).string(), fs::path(argv[i+2]).string());
-                i += 2;
-                continue;
-            }
             if (command != "display" && fs::path(argv[i]) == "--confirm-exit") confirmExit = true;
             else available.push_back(parseResolution(fs::path(argv[i]).string()));
         }

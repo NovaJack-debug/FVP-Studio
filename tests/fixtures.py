@@ -1499,6 +1499,41 @@ def movie_fail():
     return f.emit("ret").finish()
 
 
+def movie_layer(kind="plain", mode=17):
+    f = Fixture(mode=mode).label("main").emit("init", 0, 0)
+    f.call("PrimSetSprt", 14, -2, 0, 0).call("PrimGroupIn", 14, 0)
+    if kind == "transform":
+        f.call("PrimSetUV", 14, 60, 40).call("PrimSetWH", 14, 621, 313)
+        f.call("PrimSetOP", 14, 101, 99).call("PrimSetXY", 14, -10, 40)
+        f.call("PrimSetRS2", 14, 600, 1300, 775).call("PrimSetAlpha", 14, 134)
+        f.call("PrimSetBlend", 14, 1)
+    if kind == "stretch":
+        f.call("PrimSetUV", 14, 200, 100).call("PrimSetWH", 14, 3840, 2160)
+    if kind == "hidden":
+        f.call("PrimSetAlpha", 14, 0)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+FRAMES["movie_stage"] = [sample(10, client=(2560,1440))]*8
+
+
+def movie_stage():
+    f = Fixture(mode=17).label("main").emit("init", 0, 0)
+    f.call("WindowMode", 1).call("PrimSetSprt", 14, -2, 0, 0).call("PrimGroupIn", 14, 0)
+    f.call("Movie", "clip", None)
+    for i in range(2, 9):
+        f.call("ThreadNext")
+        if i == 4:
+            f.call("PrimSetWH", 14, 3840, 2160)
+        if i == 5:
+            f.call("MovieStop")
+        if i == 6:
+            f.call("Movie", "clip", True)
+        if i == 8:
+            f.call("PrimSetAlpha", 14, 120)
+    return f.emit("ret").finish()
+
+
 CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
          movie_cycle, movie_fail,
          lip_pool, lip_cycle,
@@ -1541,7 +1576,7 @@ if __name__ == "__main__":
     for name, make in (("input", input_frames), ("schedule", thread_order), ("hit", hit_sprite),
                        ("parts", parts_motion), ("snow", snow_motion), ("stage", stage),
                        ("text", text_wait), ("text-pulse", text_pulse), ("voice", sound_fades),
-                       ("lip", lip_cycle), ("movie", movie_cycle)):
+                       ("lip", lip_cycle), ("movie", movie_cycle), ("film", movie_stage)):
         (output.parent / (name + ".hcb")).write_bytes(make())
         (output.parent / (name + ".frames")).write_text(frame_text(FRAMES[make.__name__]), encoding="ascii")
         for slot, raw in CARDS.get(make.__name__, {}).items():
@@ -1555,5 +1590,6 @@ if __name__ == "__main__":
     (output.parent / "mix.hcb").write_bytes(layer_mix())
     (output.parent / "overlay.hcb").write_bytes(layer_overlay())
     (output.parent / "history.hcb").write_bytes(history())
+    (output.parent / "movie-layer.hcb").write_bytes(movie_layer())
     (output.parent / "wipe.hcb").write_bytes(transition("art/wipe", True))
     print("build/demo.hcb ready")

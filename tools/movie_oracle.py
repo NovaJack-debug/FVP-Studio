@@ -117,10 +117,13 @@ class MovieProbe:
             drop = 4
         r.regs([(EAX, result), (ESP, sp+drop*4), (EIP, resume)])
 
-    def advance(self):
+    def supply_event(self):
         self.event = int(self.pattern[:1] or "0")
         self.pattern = self.pattern[1:]
         self.r.pack(RENDERER+0x19C, "<B", self.event & 1)
+
+    def advance(self):
+        self.supply_event()
         self.r.controls.invoke(0x422260, OBJ)
 
     def effect(self):

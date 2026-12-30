@@ -69,7 +69,6 @@ struct Host {
 
     void advance(int ticks) {
         clock.advance(ticks, exitOverlay, input.state);
-        movie.advance();
         if (!exitOverlay) parts.advance(display, images, clock.animationTicks);
         motion.advance(display, exitOverlay, clock.animationTicks);
         lips.advance(display, exitOverlay, clock.animationTicks, sound);
@@ -454,7 +453,7 @@ struct Vm {
         return Value{Tag::Int, globals[code.globals].bits * 700u}.integer();
     }
     bool forceText() const { return (host.input.state & 2) || host.clock.pulse; }
-    void advance(int ticks) {
+    void advance(int ticks, bool renderNext = false) {
         auto& layout = host.typeset;
         layout.uploads.clear();
         for (int i = 0; i < 32; ++i) {
@@ -463,6 +462,7 @@ struct Vm {
             if (owner >= 0) threads.at(unsigned(owner)).state &= ~Thread::Printing;
         }
         host.advance(ticks);
+        if (!renderNext) host.movie.advance();
     }
     const Thread& active() const { return threads[current]; }
     void step() { active().step(*this); }
@@ -574,7 +574,7 @@ struct Vm {
                 after(*this, before);
             }
         }
-        advance(s.ticks);
+        advance(s.ticks, renderNext);
         // Drawing advances the transition between the two layer roots.
         if (!renderNext)
             host.display.dissolve.advance(host.exitOverlay ? 0 : host.clock.animationTicks);

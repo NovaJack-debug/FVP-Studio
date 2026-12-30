@@ -500,6 +500,33 @@ class RendererTests(unittest.TestCase):
             cases, = [edge["cases"] for edge in query(name)[0]["edges"] if "cases" in edge]
             self.assertEqual(len(cases), count)
 
+    def test_movie_surfaces(self):
+        for name, size in (("native", [3840,2160]), ("rounded", [4096,4096]),
+                           ("square", [2048,2048]), ("conditional", [1920,1080])):
+            allocation, = self.calls("movie_"+name, "movie_texture")
+            self.assertEqual(allocation[2:], size+[22,1])
+        for name in ("movie_empty","movie_hidden","movie_pending"):
+            self.assertFalse(self.calls(name, "draw"))
+        for name in ("movie_rounded", "movie_stretch"):
+            quad, = self.calls(name, "draw")
+            self.assertEqual(quad[1][5:], [0,2160/4096])
+            self.assertEqual(quad[4][5:], [3840/4096,0])
+            self.assertEqual(quad[4][:2], [3839.5,2159.5])
+        self.assertEqual(self.calls("movie_hd", "draw")[0][4][:2], [1919.5,1079.5])
+        for w, stride in ((5,16),(6,20),(7,24),(8,24),(9,28),(127,384)):
+            sample, = self.calls(f"movie_rgb_{w}", "movie_pixels")
+            self.assertEqual(sample[2:5], [w,7,stride])
+            self.assertGreater(sample[5], 0)
+        self.assertEqual(self.calls("movie_rgb_9", "movie_pixels")[0][5], 9749922)
+
+    def test_movie_stage(self):
+        frames = [f"film_{i}" for i in range(1,9)]
+        self.assertEqual([len(self.calls(k,"draw")) for k in frames], [1,2,2,2,1,1,2,2])
+        self.assertEqual([k for k in frames if self.calls(k,"movie_texture")], ["film_1","film_6"])
+        self.assertEqual(self.calls("film_3", "draw")[0][4][:2], [1919.5,1079.5])
+        self.assertEqual(self.calls("film_4", "draw")[0][4][:2], [3839.5,2159.5])
+        self.assertEqual(self.calls("film_8", "draw")[0][4][4] >> 24, 120)
+
     def test_native_and_fit(self):
         self.assertEqual(self.frames["panel_tiles"]["output"], [2560, 1440, 0, 80])
         self.assertEqual(self.frames["no_exclusive_match"]["mode"], 0)

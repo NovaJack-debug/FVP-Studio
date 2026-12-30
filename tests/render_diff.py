@@ -29,7 +29,7 @@ def compare(actual, model, name):
                 if pack("<f", x1) != pack("<f", x2):
                     error = abs(x1 - unpack("<f", pack("<f", x2))[0])
                     require(name in ("angle", "pivot", "flip", "hcb_mix", "hcb_depth",
-                                     "history_transform") and
+                                     "history_transform", "movie_transform") and
                             error < 1 / 1024, f"{label} XY {x1} vs {x2}")
                     worst = max(worst, error)
     return worst
@@ -58,9 +58,9 @@ def main():
             for address, entry in sample.sites.items():
                 require(machine.sites.setdefault(address, entry) == entry, "inconsistent COM call")
             errors.append(compare(observed, outputs[name], name))
-        for group, code, size, slots, frames, mode in sequences():
+        for group, code, size, slots, frames, mode, extra in sequences():
             sample = RenderReference(image)
-            actual = list(sample.sequence(code, size, PANEL, slots, frames, mode))
+            actual = list(sample.sequence(code, size, PANEL, slots, frames, mode, **extra))
             require(len(actual) == len(frames), "sequence frame count")
             for index, frame in enumerate(actual, 1):
                 name = f"{group}_{index}"

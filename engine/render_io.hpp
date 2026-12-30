@@ -36,6 +36,8 @@ inline void writeCommand(std::ostream& out, const Command& c) {
     case Op::Reset: fields("reset", 4); break;
     case Op::Window: fields("window", 4); break;
     case Op::Alloc: fields("alloc", 5); break;
+    case Op::MovieTexture: fields("movie_texture", 5); break;
+    case Op::MoviePixels: fields("movie_pixels", 5); break;
     case Op::Begin: fields("begin", 0); break;
     case Op::End: fields("end", 0); break;
     case Op::Target: fields("target", 1); break;

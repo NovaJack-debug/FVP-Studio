@@ -759,6 +759,182 @@
       ],
       "signature": "8b145e2df9ed08888df4c930460f123a9932bc47cf5db1b3785204edd405e298"
     },
+    "movie_empty": {
+      "records": 34,
+      "draws": 0,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "e80dd01f14af42e2a589e937183fa9ebad86ff321a5288dae1a1ea252558dfca"
+    },
+    "movie_native": {
+      "records": 47,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "2a1ed98085c86b08b895a5066ddfa1fdf8bce0a7de5e84ace5b7dbdff1be3101"
+    },
+    "movie_rounded": {
+      "records": 47,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "735fce4eb925e7467db4076f61b03713bd83a0e1c310470ac989db9ff38f93fd"
+    },
+    "movie_square": {
+      "records": 47,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "011b4296a79ecc6178f15fc1c6b5ccceee34880bc1dcd85774e489d7a1db1908"
+    },
+    "movie_conditional": {
+      "records": 47,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "47ee57ad2389a60dcb47022d192c3ab15d9ccbd350ee18cd53986baa05ee591f"
+    },
+    "movie_hd": {
+      "records": 47,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "47ee57ad2389a60dcb47022d192c3ab15d9ccbd350ee18cd53986baa05ee591f"
+    },
+    "movie_stretch": {
+      "records": 47,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "60ac04092ea6ded40d65ba78a88b0e969db1622cf6db58d3293141f2e7c6d4e8"
+    },
+    "movie_transform": {
+      "records": 47,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "3825d8008f5b6ed870bbeac8b2cea053d54176920e21dde184401c90a6a57999"
+    },
+    "movie_hidden": {
+      "records": 35,
+      "draws": 0,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "40bab2ae139e8d476a025c42214905b01861d879baea90825c03a3abca799fff"
+    },
+    "movie_rgb_5": {
+      "records": 48,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "20fb4cb5f910a525f12e437687b17b87dad4c0d29b476f64811431df6ea4aea6"
+    },
+    "movie_rgb_6": {
+      "records": 48,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "dea798e50a5ec81e172b19977225421a04705f4465f089e9af4469c767c96f47"
+    },
+    "movie_rgb_7": {
+      "records": 48,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "918b45592711e428a3a6b71c20548ccdd88e29286aab108ad29d605f623e1aa2"
+    },
+    "movie_rgb_8": {
+      "records": 48,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "eba81f165ed58aff6dec24622eb41876decfa5524708442f7081ea416aef5bec"
+    },
+    "movie_rgb_9": {
+      "records": 48,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "e7e4815d6dd081b49791dc56e827a1b4bbb57b37f8791525023566e2db573517"
+    },
+    "movie_rgb_127": {
+      "records": 48,
+      "draws": 1,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "10d30c11c95a5bc23610d8f6d5d625e8f1bff90ed0a19169d88d11dec6f1c181"
+    },
+    "movie_pending": {
+      "records": 35,
+      "draws": 0,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "42714bbc93f3532be6321ea9cbafb068defca6b6bcdaa26d0a438ff2aa09a0d3"
+    },
     "fade_rect": {
       "records": 43,
       "draws": 1,
@@ -989,34 +1165,148 @@
         80
       ],
       "signature": "7ab29cf500286bf909702b11f3317211b02a0c214efb4a90b8786c41c1153c26"
+    },
+    "film_1": {
+      "records": 51,
+      "draws": 1,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "b5b9cf33537a331787344c78435dba3724a92bbfe231d96ea3da36632870d76b"
+    },
+    "film_2": {
+      "records": 50,
+      "draws": 2,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "5f002e6c069310e8dfdec350f86e80ca8a0ea50b6f65bf26022a4ee2ebd8b6f1"
+    },
+    "film_3": {
+      "records": 50,
+      "draws": 2,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "5f002e6c069310e8dfdec350f86e80ca8a0ea50b6f65bf26022a4ee2ebd8b6f1"
+    },
+    "film_4": {
+      "records": 50,
+      "draws": 2,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "3dd8625f67e9c839055ce4310ff087b66644da35a0319b8bf9b3ad1e08bda66d"
+    },
+    "film_5": {
+      "records": 38,
+      "draws": 1,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "976b9c09980721fd00048adabd0d89cf5964a9a4ba41930274ae8408df74fbbf"
+    },
+    "film_6": {
+      "records": 39,
+      "draws": 1,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "ddf9b55e80f83b7da3580d4998320a61ea31a2fbcd95f418bed62a5534bba57f"
+    },
+    "film_7": {
+      "records": 50,
+      "draws": 2,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "27d3fec4550ff4864c9e48c139e5912088cf2bd31841c63db87c99da112884f9"
+    },
+    "film_8": {
+      "records": 50,
+      "draws": 2,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "1cef6c9ed6695968f0224fd79589a8c27e5bc6159f6c4503c872f645aeca3cf5"
     }
   },
-  "records_per_image": 23229,
+  "records_per_image": 24328,
   "commands": {
-    "alloc": 2141,
-    "begin": 90,
-    "clear": 196,
-    "copy": 154,
-    "device": 82,
-    "draw": 1667,
-    "end": 90,
-    "fvf": 1662,
+    "alloc": 2229,
+    "begin": 114,
+    "clear": 245,
+    "copy": 194,
+    "device": 99,
+    "draw": 1693,
+    "end": 114,
+    "fvf": 1688,
     "mask": 5,
-    "present": 90,
+    "movie_pixels": 6,
+    "movie_texture": 17,
+    "present": 114,
     "read": 18,
-    "render": 4191,
-    "reset": 30,
-    "sampler": 514,
+    "render": 4459,
+    "reset": 31,
+    "sampler": 650,
     "solid": 53,
-    "stage": 10058,
-    "target": 245,
-    "texture": 1663,
+    "stage": 10270,
+    "target": 293,
+    "texture": 1707,
     "upload": 5,
-    "view": 245,
-    "window": 30
+    "view": 293,
+    "window": 31
   },
   "rejected_masks_per_image": 3,
   "callsites": [
+    {
+      "rva": 138521,
+      "interface": "IDirect3DTexture9",
+      "method": "LockRect",
+      "offset": 76
+    },
+    {
+      "rva": 138669,
+      "interface": "IDirect3DTexture9",
+      "method": "UnlockRect",
+      "offset": 80
+    },
+    {
+      "rva": 139181,
+      "interface": "IDirect3DDevice9",
+      "method": "GetDeviceCaps",
+      "offset": 28
+    },
+    {
+      "rva": 139458,
+      "interface": "IDirect3DDevice9",
+      "method": "CreateTexture",
+      "offset": 92
+    },
     {
       "rva": 150854,
       "interface": "IDirect3DDevice9",
@@ -1607,6 +1897,78 @@
     },
     {
       "rva": 179734,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTexture",
+      "offset": 260
+    },
+    {
+      "rva": 181162,
+      "interface": "IDirect3DDevice9",
+      "method": "SetRenderState",
+      "offset": 228
+    },
+    {
+      "rva": 181196,
+      "interface": "IDirect3DDevice9",
+      "method": "SetRenderState",
+      "offset": 228
+    },
+    {
+      "rva": 181216,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 181236,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 181256,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 181276,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 181296,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 181316,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 181335,
+      "interface": "IDirect3DDevice9",
+      "method": "SetFVF",
+      "offset": 356
+    },
+    {
+      "rva": 181358,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTexture",
+      "offset": 260
+    },
+    {
+      "rva": 181386,
+      "interface": "IDirect3DDevice9",
+      "method": "DrawPrimitiveUP",
+      "offset": 332
+    },
+    {
+      "rva": 181404,
       "interface": "IDirect3DDevice9",
       "method": "SetTexture",
       "offset": 260

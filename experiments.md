@@ -92,6 +92,7 @@ python $probe verify "$lab\wipe"
 * 在 3840×2160 屏上用 `--height 1080 --source-4k --depth --compose --fit`。先核对 `display`、`scene`、`output` 三项。基线的末次绘制可能有半像素误差，修复版预期出现 `PixelAlign` 且后缓冲逐像素匹配。这是待复核的实屏步骤。
 * `--height 2160` 分别配合 `--overlay`、`--history`、`--mask`，检查原生大画布的前景、上一帧和转场。`--height 1080 --compose --mask` 可与 `--target 1440` 组合，观察旧坐标遮罩缺角。相同场景在两个观察版分别运行。
 * `--source-4k` 在 1080p 脚本里设置比例 500。加 `--depth` 后改为支点 (1920, 1080)、比例 1000 和深度 2000。两组的场景和输出应分别相同。`--source-qhd` 使用比例 750。
+* 单独重放显卡测试时，可以用 `python tests/hardware_report.py x86.jsonl x64.jsonl --refresh-probe`。它要求设备和已存档的各对照项都一致，复用既有的独立副本记录。新增的两项影片重放详见[影片纹理](media.md#从-rgb24-到后缓冲)。
 * [汇总脚本](tests/hardware_report.py)接受 x86、x64 两份 JSONL 和一个或多个测试根目录，逐组核对匹配字段。`--write` 要求完整的参考测试组合，含 2560×1600 本屏适配和 1440p 等尺寸对照。其他屏幕建议逐目录用 `verify`。逐通道完全相同的像素计数可复核，涉及缩放的结果可能因驱动不同而异。
 
 不需要像素观测时，执行 `python $probe build $studio $zig "$lab\adapter" --repair-mask --align-present --adapter-only`。产物为新目录内的 x86 `build/FvHD.dll`。它不包含测试图读回代码。该选项只供本地实验，不能用作 `prepare` 的观察版。正式发行包保持原状。

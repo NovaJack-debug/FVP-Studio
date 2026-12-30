@@ -63,6 +63,16 @@ struct TextureFactory {
     }
 };
 
+Plan moviePlan(const Request& req) {
+    fvp::Display display;
+    const auto arg = [](int n) { return fvp::Value::integer(n); };
+    const fvp::Value sprite[] = {arg(14), arg(-2), arg(0), arg(0)};
+    const fvp::Value link[] = {arg(14), arg(0)};
+    display.setPrimitive(fvp::Api::PrimSetSprt, sprite);
+    display.group(fvp::Api::PrimGroupIn, link);
+    return Builder(req).layers(display, {});
+}
+
 Plan overlayPlan(const Request& req) {
     // Inputs of tests/pattern.py --overlay. The emulator independently
     // executes the equivalent script through the engine's syscall handlers.
@@ -167,6 +177,7 @@ struct Probe {
     std::array<Texture, 272> items{};
     Com<IDirect3DSurface9> back;
     D3DSURFACE_DESC bb{}, rt{};
+    D3DSURFACE_DESC movie{};
     Counts image{}, screen{};
     unsigned quads = 0, reads = 0, presents = 0, views = 0;
     bool masked = false;
@@ -174,7 +185,8 @@ struct Probe {
 
     Probe(const Request& r, const TextureFactory& f, IDirect3D9* d, bool layers, int legacy = 0)
         : req(r), overlay(layers), plan(legacy ? composedPlan(req, legacy == 2) :
-                                      overlay ? overlayPlan(req) : build(req)),
+                                      overlay ? overlayPlan(req) : r.movie.generation ?
+                                      moviePlan(req) : build(req)),
           window(plan.output), factory(f), d3d(d) {}
 
     void device(bool reset) {
@@ -229,6 +241,35 @@ struct Probe {
         ok(t.tex->UnlockRect(0), "UnlockRect(pattern)");
     }
 
+    void movieCard(const Command& c) {
+        auto [id, w, h, fmt, pool] = c.args;
+        auto& t = items.at(id);
+        const auto& source = req.movie;
+        const auto width = UINT(source.size.width), height = UINT(source.size.height);
+        check(fmt == D3DFMT_X8R8G8B8 && pool == D3DPOOL_MANAGED && width <= w && height <= h,
+              "movie texture descriptor");
+        ok(dev->CreateTexture(w, h, 1, 0, D3DFORMAT(fmt), D3DPOOL(pool), &t.tex.p, nullptr),
+           "CreateTexture(movie)");
+        ok(t.tex->GetLevelDesc(0, &movie), "movie description");
+        check(movie.Width == w && movie.Height == h && movie.Format == fmt && movie.Pool == pool,
+              "movie texture changed");
+        const UINT stride = source.sourcePitch();
+        std::vector<BYTE> data(stride*height);
+        for (UINT y = 0; y < height; ++y) {
+            auto* row = data.data() + y*stride;
+            for (UINT x = 0; x < width; ++x) {
+                const U32 color = card_rgb(x, height-1-y);
+                for (unsigned k = 0; k < 3; ++k) row[x*3+k] = BYTE(color >> (k*8));
+            }
+        }
+        D3DLOCKED_RECT lock{};
+        RECT active{0, 0, LONG(width), LONG(height)};
+        ok(t.tex->LockRect(0, &lock, &active, 0), "LockRect(movie)");
+        check(lock.Pitch > 0, "movie pitch");
+        source.copy(data.data(), data.size(), static_cast<BYTE*>(lock.pBits),
+                    std::size_t(lock.Pitch)*height, unsigned(lock.Pitch));
+        ok(t.tex->UnlockRect(0), "UnlockRect(movie)");
+    }
     void inspect() {
         // After EndScene and before Present. Never sample the composited desktop.
         ok(dev->GetRenderTargetData(surface(plan.scene), surface(1)), "read scene");
@@ -262,6 +303,8 @@ struct Probe {
             break;
         case Op::Window: break; // already sized
         case Op::Alloc: allocate(c); break;
+        case Op::MovieTexture: movieCard(c); break;
+        case Op::MoviePixels: throw std::runtime_error("miniature software-only movie test");
         case Op::Begin: ok(dev->BeginScene(), "BeginScene"); break;
         case Op::End: ok(dev->EndScene(), "EndScene"); inspect(); break;
         case Op::Target:
@@ -363,7 +406,11 @@ struct Probe {
     void run(const char* name, int followup = -1, bool unaligned = false) {
         for (const auto& cmd : plan.calls) execute(cmd);
         if (followup >= 0) nextFrame(unsigned(followup));
-        std::cout << "{\"case\":\"" << name << "\",\"texture\":[" << rt.Width << ',' << rt.Height
+        std::cout << "{\"case\":\"" << name << '"';
+        if (movie.Width)
+            std::cout << ",\"movie_texture\":[" << movie.Width << ',' << movie.Height
+                      << "],\"movie_format\":" << movie.Format;
+        std::cout << ",\"texture\":[" << rt.Width << ',' << rt.Height
                   << "],\"scene\":[" << req.canvas.width << ',' << req.canvas.height
                   << "],\"back\":[" << bb.Width << ',' << bb.Height << "],\"format\":" << bb.Format
                   << ",\"draws\":" << quads << ",\"views\":" << views
@@ -434,6 +481,16 @@ int main() {
         run("uhd-history", uhd, uhd, false, false, false, 0);
         run("uhd-mask", uhd, uhd, false, false, false, 4);
         run("uhd-mask-soft", uhd, uhd, false, false, false, 5);
+        for (bool requirePower : {false, true}) {
+            Request req;
+            req.canvas = req.monitor = req.movie.size = uhd;
+            req.mode = 0;
+            req.square = square;
+            req.movie.caps = requirePower ? 2u : caps.TextureCaps;
+            req.movie.ready = true;
+            req.movie.generation = 1;
+            Probe(req, factory, api.p, false).run(requirePower ? "movie-padded" : "movie-uhd");
+        }
         for (Size size : {qhd, uhd}) {
             Request req;
             req.canvas = req.monitor = req.image.size = size;

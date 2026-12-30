@@ -6,6 +6,8 @@ function rendererPage(requested) {
     ["panel_tiles", "全屏适配", "uhd-to-panel", "绘制完主场景，再用一个四边形缩放到渲染子窗口。实测桌面为 2560 × 1600，上下各留 80 像素。"],
     ["hcb_overlay", "透明叠图", "uhd-overlay", "背景上叠加 513 × 257 透明前景和纯色矩形。分组偏移后，前景左上角位于 (2977, 1743)。"],
     ["history", "上一帧", "uhd-history", "编号 −1 读取上一帧场景纹理。切换到历史画面后，只需绘制一块完整的 4K 四边形。"],
+    ["movie_native", "影片原尺寸", "movie-uhd", "编号 −2 接收 RGB24 测试卡。上传时保留行序，绘制时反转 V 坐标。影片纹理为 3840 × 2160，另有一张承载主场景的纹理。"],
+    ["movie_rounded", "影片补齐", "movie-padded", "模拟要求纹理边长为二次幂的设备。源帧仍为 3840 × 2160，采样区域只占纹理的 0.9375 × 0.52734375。对照用合成测试卡，不含影片解码。"],
     ["mask_test", "遮罩转场", "uhd-mask", "全尺寸读回后，CPU 把同尺寸遮罩写入透明度通道。辅助纹理携带原来的颜色，转场时用一次绘制提交。"],
     ["uhd_preview", "存档缩略图", "uhd-preview", "保存预览会使用较小视口。主画面提交前恢复 3840 × 2160，缩略图只用于读回。"],
     ["up", "1080p 放大", "hd-to-uhd", "这组反例从 1080p 场景放大到 4K 后缓冲。单像素条纹已经改变，可通过逐像素比较识别。"]
@@ -30,10 +32,11 @@ function rendererPage(requested) {
   const projected = hw.player["cg-depth-composed"];
   const sampleTitle = escapeText(db.profiles.find(p=>p.id===profile).title);
   const eventNames = {window:"渲染窗口", reset:"重置设备", begin:"开始场景", view:"设置视口", draw:"绘制纹理", solid:"绘制色块",
-    mask:"写入透明度", read:"回读表面", upload:"上传表面", copy:"复制矩形", end:"结束场景", present:"提交画面"};
+    movie_texture:"影片纹理", mask:"写入透明度", read:"回读表面", upload:"上传表面", copy:"复制矩形", end:"结束场景", present:"提交画面"};
   function args(op, a) {
     const id = n=>n?"纹理 "+n:"后缓冲";
     if (op==="view" || op==="reset") return sizes(a);
+    if (op==="movie_texture") return sizes(a.slice(1))+" · X8R8G8B8";
     if (op==="window") return sizes(a.slice(2))+"　("+a.slice(0,2).join(", ")+")";
     if (op==="draw" || op==="solid") return id(a[0])+"　·　"+a[1]+" 次";
     if (op==="read" || op==="upload") return id(a[0])+" → "+id(a[1]);
@@ -116,14 +119,16 @@ function rendererPage(requested) {
   range.disabled = count===1;
   function select(n) {
     const index = Math.max(0,Math.min(count-1,n));
-    const [command,tex,x,y,width,height,u,v] = quads[index];
+    const [command,tex,x,y,width,height,u,v,u0,v0] = quads[index];
     for(const [key,val] of Object.entries({x,y,width,height})) $("selectedQuad").setAttribute(key,val);
     range.value=index;
     $("tilePrev").disabled = index===0;
     $("tileNext").disabled = index===count-1;
     $("tileCount").textContent=`${index+1} / ${count}`;
     $("tileDetail").innerHTML=pairs([["绘制命令",`#${command+1}　${tex?"纹理 "+tex:"纯色"}`],
-      ["左上角",`(${x}, ${y})`],["绘制尺寸",`${width} × ${height}`],["右下角 UV",tex?`(${u}, ${v})`:"—"]]);
+      ["左上角",`(${x}, ${y})`],["绘制尺寸",`${width} × ${height}`],
+      ...(gpu.movie_texture ? [["影片纹理",sizes(gpu.movie_texture)],["左上角 UV",`(${u0}, ${v0})`]]:[]),
+      ["右下角 UV",tex?`(${u}, ${v})`:"—"]]);
   }
   $("tilemap").onclick=e=>{if(e.target.hasAttribute("data-quad")) select(+e.target.dataset.quad)};
   $("tilePrev").onclick=()=>select(+range.value-1);

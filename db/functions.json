@@ -1,6 +1,9 @@
 [
   {"rva": 107856, "kind": "opcode", "names": ["Op::nop"], "edges": [], "cut": []},
+  {"rva": 138384, "kind": "core", "names": ["MovieSurface::Receive"], "edges": [{"at": 138450, "kind": "import", "symbol": "WaitForSingleObject"}, {"at": 138467, "kind": "indirect_call"}, {"at": 138521, "kind": "indirect_call"}, {"at": 138534, "kind": "import", "symbol": "ReleaseMutex"}, {"at": 138669, "kind": "indirect_call"}, {"at": 138687, "kind": "import", "symbol": "ReleaseMutex"}], "cut": []},
+  {"rva": 139088, "kind": "core", "names": ["MovieSurface::SetFormat"], "edges": [{"at": 139156, "kind": "direct", "to": 293744}, {"at": 139181, "kind": "indirect_call"}, {"at": 139458, "kind": "indirect_call"}], "cut": []},
   {"rva": 139504, "kind": "core", "names": ["Media::Close"], "edges": [{"at": 139531, "kind": "indirect_call"}, {"at": 139546, "kind": "indirect_call"}, {"at": 139564, "kind": "indirect_call"}, {"at": 139587, "kind": "indirect_call"}, {"at": 139610, "kind": "indirect_call"}, {"at": 139633, "kind": "indirect_call"}, {"at": 139656, "kind": "indirect_call"}], "cut": []},
+  {"rva": 139696, "kind": "core", "names": ["Media::GetQuad"], "edges": [], "cut": []},
   {"rva": 139712, "kind": "core", "names": ["Media::Run"], "edges": [{"at": 139739, "kind": "indirect_jump"}], "cut": []},
   {"rva": 139872, "kind": "core", "names": ["Media::Poll"], "edges": [{"at": 139919, "kind": "indirect_call"}, {"at": 139959, "kind": "indirect_call"}, {"at": 139991, "kind": "indirect_call"}], "cut": []},
   {"rva": 140032, "kind": "core", "names": ["Media::Construct"], "edges": [], "cut": []},

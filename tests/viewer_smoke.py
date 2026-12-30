@@ -28,7 +28,8 @@ frame.onload = () => {
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
-                          'render/history', 'render/panel_tiles', 'display']) page(slug);
+                          'render/history', 'render/panel_tiles', 'render/movie_native',
+                          'render/movie_rounded', 'display']) page(slug);
       results.push(width);
     }
     page("progress");
@@ -79,6 +80,12 @@ frame.onload = () => {
     get('mode').value = 16;
     get('mode').onchange();
     check(get('displayResult').innerText.includes("640 × 480"), 'fallback');
+    page("render/movie_native");
+    check(get("backCount").innerText === "8,294,400" &&
+          get("tileDetail").innerText.includes("(0, 1)"), "bottom-up movie");
+    page("render/movie_rounded");
+    check(get("tileDetail").innerText.includes("4096 × 4096") &&
+          get("tileDetail").innerText.includes("0.52734375"), "movie padding");
     page("render");
     check(get("tileCount").textContent === "135 / 135", "tile count");
     check(get("tileDetail").innerText.includes("256 × 112"), "last partial row");

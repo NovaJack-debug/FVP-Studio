@@ -70,7 +70,7 @@
   {"rva":174608,"name":"Video::DrawSnow","evidence":"trace","note":"类型 7，绑定第一块图集纹理，按深度遍历排序表并逐片提交。"},
   {"rva":175680,"name":"Video::DrawGraph","evidence":"trace","note":"图片与文本共用，逐块裁剪、变换并提交两个三角形。"},
   {"rva":177984,"name":"Video::DrawHistory","evidence":"trace","note":"资源 −1 取上一帧有效区，WH 改变显示大小，UV 不裁剪历史图像。"},
-  {"rva":179760,"name":"Video::DrawMedia","evidence":"static","note":"图片资源 −2 查询媒体对象状态。"},
+  {"rva":179760,"name":"Video::DrawMedia","evidence":"trace","note":"图层资源号 −2，首帧到达后用整幅视频 UV 绘制，V 坐标上下翻转。"},
   {"rva":181424,"name":"Video::PresentFrame","evidence":"trace","note":"同尺寸复制有效矩形，异尺寸绘制采样四边形。结束场景、呈现并更新历史。"},
   {"rva":183248,"name":"Video::LoadMask","evidence":"trace","note":"要求 NVSG 类型为 3，宽高与画布完全一致。覆盖有效头和两个错误分支。"},
   {"rva":183568,"name":"Video::ReleaseTargets","evidence":"trace","note":"重置设备前释放场景、历史和辅助目标的表面与纹理。"},
@@ -262,5 +262,8 @@
   {"rva":140336,"name":"Media::Open","evidence":"trace","note":"停止旧图，连接播放控制与渲染对象，写入影片音量。"},
   {"rva":139712,"name":"Media::Run","evidence":"trace","note":"设置循环位和运行位并提交 Run。"},
   {"rva":139872,"name":"Media::Poll","evidence":"trace","note":"分别处理首帧到达和结束事件，循环时请求定位到零。"},
-  {"rva":139504,"name":"Media::Close","evidence":"trace","note":"停止、释放接口并清除三个标志。"}
+  {"rva":139504,"name":"Media::Close","evidence":"trace","note":"停止、释放接口并清除三个标志。"},
+  {"rva":139088,"name":"MovieSurface::SetFormat","evidence":"trace","note":"根据源尺寸与设备限制选择 X8R8G8B8 纹理，计算 RGB24 行距与有效 UV。"},
+  {"rva":138384,"name":"MovieSurface::Receive","evidence":"trace","note":"锁定有效矩形，按独立源与目标行距将 BGR 拷贝为 BGRX，通知首帧。"},
+  {"rva":139696,"name":"Media::GetQuad","evidence":"trace","note":"取视频 UV 与宽高的连续记录。"}
 ]
