@@ -102,6 +102,15 @@ frame.onload = () => {
     check(get("tileCount").textContent === "135 / 135", "tile count");
     check(get("tileDetail").innerText.includes("256 × 112"), "last partial row");
     check(get("backCount").textContent === "8,294,400", "native pixels");
+    check(get("windowFrame").innerText.includes("2560 × 1440"), "reset fit");
+    get("windowFrames").lastElementChild.click();
+    check(get("windowFrame").innerText.includes("累计 4 次") &&
+          get("windowFrame").innerText.includes("0x03C21AC5"), "reset native");
+    check(get("deviceSteps").innerText.includes("窗口 / 适配 / 适配") &&
+          get("deviceSteps").innerText.includes("100 ms"), "failed reset");
+    get("deviceCase").value = "allocation";
+    get("deviceCase").onchange();
+    check(get("deviceSteps").innerText.includes("0x8876017C"), "device error");
     check(get("cgProof").innerText.includes("781 / 781"), "CG inventory");
     check(get("alignment").innerText.includes("120"), "subpixel control");
     get("alignmentSize").value = "qhd";

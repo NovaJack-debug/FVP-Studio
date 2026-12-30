@@ -11,6 +11,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace {
 using namespace fvp::render;
@@ -169,12 +170,15 @@ struct Texture {
 struct Probe {
     const Request& req;
     const bool overlay;
-    const Plan plan;
+    Plan plan;
     Window window;
     const TextureFactory& factory;
     IDirect3D9* d3d;
     Com<IDirect3DDevice9> dev;
     std::array<Texture, 272> items{};
+    std::array<bool, 272> devicePool{};
+    unsigned resets = 0;
+    std::vector<std::array<U32, 6>> switches;
     Com<IDirect3DSurface9> back;
     D3DSURFACE_DESC bb{}, rt{};
     D3DSURFACE_DESC movie{};
@@ -203,10 +207,15 @@ struct Probe {
                                  &pp, &dev.p), "CreateDevice");
         } else {
             back.reset();
-            for (int i = 3; i <= 5; ++i) items[i].reset();
+            for (std::size_t i = 1; i < items.size(); ++i) {
+                if (!devicePool[i]) continue;
+                items[i].reset();
+                devicePool[i] = false;
+            }
             pp.BackBufferWidth = plan.output.width;
             pp.BackBufferHeight = plan.output.height;
             ok(dev->Reset(&pp), "Reset");
+            ++resets;
         }
         ok(dev->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back.p), "GetBackBuffer");
         ok(back->GetDesc(&bb), "back buffer GetDesc");
@@ -220,6 +229,7 @@ struct Probe {
     void allocate(const Command& c) {
         auto [id, w, h, use, pool] = c.args;
         auto& t = items.at(id);
+        devicePool.at(id) = pool == D3DPOOL_DEFAULT;
         factory.create(dev.p, w, h, use, D3DPOOL(pool), &t.tex.p);
         ok(t.tex->GetSurfaceLevel(0, &t.surf.p), "GetSurfaceLevel");
         if (id == plan.scene) ok(t.surf->GetDesc(&rt), "scene GetDesc");
@@ -301,7 +311,10 @@ struct Probe {
             check(a[3] == 1, "offline test requires a windowed swap chain");
             device(true);
             break;
-        case Op::Window: break; // already sized
+        case Op::Window:
+            check(SetWindowPos(window.w, nullptr, 0, 0, int(a[2]), int(a[3]),
+                               SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER) != 0, "resize probe");
+            break;
         case Op::Alloc: allocate(c); break;
         case Op::MovieTexture: movieCard(c); break;
         case Op::MoviePixels: throw std::runtime_error("miniature software-only movie test");
@@ -403,10 +416,50 @@ struct Probe {
             if (configured) execute(command);
         }
     }
-    void run(const char* name, int followup = -1, bool unaligned = false) {
-        for (const auto& cmd : plan.calls) execute(cmd);
+    void switchWindows() {
+        Request r = req;
+        Builder builder(r);
+        fvp::Display display;
+        auto& sprite = display.primitives[1];
+        sprite.kind = 4;
+        sprite.draw = 1;
+        sprite.alpha = 255;
+        sprite.resource = 1;
+        fvp::Value pair[] = {fvp::Value::integer(1), fvp::Value::integer(0)};
+        display.group(fvp::Api::PrimGroupIn, pair);
+        IDirect3DTexture9* first = nullptr;
+        // Same timing as the synthetic window_stage script. The request takes
+        // effect after the current Present and before the next scene.
+        for (int wanted : {0, 1, 1, 0, 0, 1, 0, 0}) {
+            r.mode = wanted;
+            image = screen = Counts{};
+            plan = builder.frame(display, {{1, req.canvas}});
+            for (const auto& cmd : plan.calls) execute(cmd);
+            ok(dev->TestCooperativeLevel(), "device state");
+            const auto managed = items.at(plan.firstImage).tex.p;
+            if (!first) first = managed;
+            check(managed && managed == first, "image recreated across reset");
+            check(image.exact == 8294400 && (!equal(plan.output, req.canvas) ||
+                  screen.exact == 8294400), "window cycle mismatch");
+            switches.push_back({bb.Width, bb.Height, resets, image.exact, screen.exact, screen.checksum});
+        }
+        check(resets == 4 && presents == 8, "window reset count");
+    }
+    void run(const char* name, int followup = -1, bool unaligned = false, bool cycle = false) {
+        if (cycle) switchWindows();
+        else for (const auto& cmd : plan.calls) execute(cmd);
         if (followup >= 0) nextFrame(unsigned(followup));
         std::cout << "{\"case\":\"" << name << '"';
+        if (cycle) {
+            std::cout << ",\"frames\":[";
+            bool first = true;
+            for (const auto& row : switches) {
+                if (!std::exchange(first, false)) std::cout << ',';
+                std::cout << '[' << row[0] << ',' << row[1] << ',' << row[2] << ',' << row[3]
+                          << ',' << row[4] << ',' << row[5] << ']';
+            }
+            std::cout << ']';
+        }
         if (movie.Width)
             std::cout << ",\"movie_texture\":[" << movie.Width << ',' << movie.Height
                       << "],\"movie_format\":" << movie.Format;
@@ -422,7 +475,7 @@ struct Probe {
                   << ",\"scene_rgb32\":\"" << std::setw(8) << image.checksum
                   << "\",\"back_rgb32\":\"" << std::setw(8) << screen.checksum
                   << "\"}" << std::dec << std::setfill(' ') << std::endl;
-        check(presents == 1u + (followup >= 0) && reads == unsigned(req.preview) &&
+        check(presents == (cycle ? 8u : 1u + (followup >= 0)) && reads == unsigned(req.preview) &&
               maskReads == unsigned(masked), "incomplete frame");
         check(image.exact == UINT(req.canvas.width * req.canvas.height), "scene pixel mismatch");
         if (unaligned)
@@ -481,6 +534,14 @@ int main() {
         run("uhd-history", uhd, uhd, false, false, false, 0);
         run("uhd-mask", uhd, uhd, false, false, false, 4);
         run("uhd-mask-soft", uhd, uhd, false, false, false, 5);
+        {
+            Request req;
+            req.canvas = req.image.size = uhd;
+            req.monitor = {2560,1600};
+            req.mode = 0;
+            req.square = square;
+            Probe(req, factory, api.p, false).run("uhd-reset", -1, false, true);
+        }
         for (bool requirePower : {false, true}) {
             Request req;
             req.canvas = req.monitor = req.movie.size = uhd;

@@ -62,6 +62,8 @@ New-Item -ItemType Directory $lab | Out-Null
 .\build\fvp-d3d9-probe-x86.exe | Set-Content -Encoding utf8 "$lab\x86.jsonl"
 ```
 
+`uhd-reset` 在同一隐藏窗口重置四次。`frames` 每行依次给出后缓冲宽、高、累计重置数、主场景匹配像素、后缓冲同坐标匹配像素和后缓冲 RGB 校验值的十进制表示。尺寸改变时用独立同尺寸重放的校验值作对照。[故障分支](renderer.md#切换窗口与设备恢复)由离线指令仿真覆盖。
+
 ### 从 Studio 1.00 构建观察版
 
 需要本地 [Studio 1.00 源码与 CLI](https://github.com/NovaJack-debug/FVP-Studio/tree/1.00)、Zig 0.14.1、Node.js、Python 3.10 以上和匹配的原版样本。以下命令在同一 PowerShell 会话执行。

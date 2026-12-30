@@ -15,6 +15,7 @@ from generate import generate, generate_layout
 from read import lift, pseudocode, query
 import render_cases as rc
 from hardware_report import validate as validate_hardware
+from device_cases import CASES as DEVICE_CASES, device_results, device_summary
 import progress
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
@@ -555,11 +556,66 @@ class RendererTests(unittest.TestCase):
         self.assertTrue(all(c["rva"] in edges and c["offset"] % 4 == 0 for c in sites))
         self.assertEqual(query("0x42c5aa")[0]["method"], "StretchRect")
         self.assertEqual({o["rva"] for o in query("IDirect3DDevice9::Present")}, {0x2c872, 0x2c87d})
+        self.assertEqual(query("IDirect3DDevice9::TestCooperativeLevel")[0]["rva"], 0x2f2fd)
         self.assertEqual(query("Video.sceneViewport")[0]["offset"], 0x20c)
         self.assertEqual(query("Graph")[0]["size"], 0x51c)
         for name, count in (("DrawPrimitive", 7), ("DrawDissolve", 6)):
             cases, = [edge["cases"] for edge in query(name)[0]["edges"] if "cases" in edge]
             self.assertEqual(len(cases), count)
+
+    def test_device_schedule(self):
+        states = device_results(MODEL)
+        self.assertEqual(device_summary(states), read_json("renderer")["device_checks"])
+        schema = read_json("render_trace")["device_cycle"]
+        self.assertEqual(sum(map(len, states.values())), 23)
+        for key, rows in states.items():
+            for step, row in zip(DEVICE_CASES[key][2], rows):
+                self.assertEqual(len(step), len(schema["input"]))
+                self.assertEqual(row["system"], [1, 2])
+                for field in ("system", "modes", "targets"):
+                    self.assertEqual(len(row[field]), len(schema[field]))
+                for op, *args in row["calls"]:
+                    self.assertEqual(len(args), len(schema["arguments"][op]))
+        lost = states["lost"]
+        self.assertEqual([r["run"] for r in lost], [1, 0, 0, 1, 1])
+        self.assertEqual(lost[1]["calls"], [["test", 0x88760868], ["delay", 10]])
+        self.assertEqual(lost[3]["calls"][1:7],
+                         [["release", i, surface] for i in range(3, 6) for surface in (1, 0)])
+        self.assertEqual(lost[3]["targets"], [6, 7, 8])
+        retry = states["retry"]
+        self.assertEqual(retry[0]["modes"], [0, 1, 1])
+        self.assertEqual(retry[0]["calls"][-1], ["delay", 100])
+        self.assertEqual([r["transition"] for r in retry], [4, 4, 4, 0, 5, 0])
+        self.assertEqual([r["targets"] for r in retry[:3]], [[0, 0, 0]] * 3)
+        self.assertEqual(retry[3]["modes"], [1, 1, 1])
+        self.assertFalse(any(c[0] == "release" for r in retry[1:4] for c in r["calls"]))
+        self.assertEqual([c[1:3] for c in states["forced"][0]["calls"] if c[0] == "reset"],
+                         [[1920, 1080], [2560, 1440]])
+        for name, hr in (("driver_test", 0x88760827), ("driver_reset", 0x88760827),
+                         ("allocation", 0x8876017c)):
+            self.assertEqual(states[name][-1]["fault"], hr)
+
+    def test_switching(self):
+        probe = read_json("hardware")["probe"]
+        count = 0
+        for i, mode in enumerate((0, 0, 1, 1, 0, 0, 1, 0), 1):
+            key = f"window_{i}"
+            plan = self.frames[key]
+            self.assertEqual(plan["mode"], mode)
+            self.assertEqual(plan["output"], [2560, 1440, 0, 80] if mode else [3840, 2160, 0, 0])
+            self.assertEqual([x[1] for x in self.calls(key, "texture")][:2], [6, 7])
+            reset = i in (3, 5, 7, 8)
+            self.assertEqual(len(self.calls(key, "reset")), int(reset))
+            if reset:
+                count += 1
+                first = 5 + 3 * count
+                self.assertEqual(self.calls(key, "alloc"),
+                                 [["alloc", n, 4096, 4096, 1, 0] for n in range(first, first+3)])
+            width, height, resets, scene, back, rgb = probe["uhd-reset"]["frames"][i-1]
+            self.assertEqual([width, height, resets, scene], plan["output"][:2] + [count, 8294400])
+            self.assertEqual(rgb, int(probe["uhd-to-panel" if mode else "uhd-tiles"]["back_rgb32"], 16))
+            if not mode:
+                self.assertEqual(back, 8294400)
 
     def test_movie_surfaces(self):
         for name, size in (("native", [3840,2160]), ("rounded", [4096,4096]),

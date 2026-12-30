@@ -7,6 +7,8 @@ from render_cases import HD, UHD, PANEL, probes, layer_cases, sequences, predict
 from support import DEFAULT_MODEL
 from layout import DB, json_text, read_json, require, select_games
 from render_oracle import RenderReference
+from device_oracle import DeviceReference
+from device_cases import CASES, device_results, device_summary
 
 
 def compare(actual, model, name):
@@ -43,6 +45,8 @@ def main():
     args = parser.parse_args()
     outputs = predictions(args.model.resolve())
     report = summary(outputs)
+    responses = device_results(args.model.resolve())
+    report["device_checks"] = device_summary(responses)
     profiles = []
     max_xy = 0.
     sites = {e["at"] for fn in read_json("functions") for e in fn["edges"]
@@ -67,6 +71,13 @@ def main():
                 errors.append(compare(frame, outputs[name], name))
             for address, entry in sample.sites.items():
                 require(machine.sites.setdefault(address, entry) == entry, "inconsistent COM call")
+        for name, (canvas, monitor, steps) in CASES.items():
+            device = DeviceReference(image, canvas, monitor)
+            for i, step in enumerate(steps):
+                actual = device.tick(*step)
+                require(actual == responses[name][i], f"{p['id']} device {name} step {i+1}")
+            for address, entry in device.sites.items():
+                require(machine.sites.setdefault(address, entry) == entry, "inconsistent device site")
         for dims, kind in ((HD, 3), ((3840, 1080), 3), (UHD, 2)):
             RenderReference(image).rejected_mask(UHD, dims, kind)
         report["rejected_masks_per_image"] = 3

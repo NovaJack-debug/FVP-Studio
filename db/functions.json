@@ -211,6 +211,7 @@
   {"rva": 224864, "kind": "core", "names": ["Mixer::NewVoice"], "edges": [{"at": 224876, "kind": "direct", "to": 293893}, {"at": 224891, "kind": "direct", "to": 222288}, {"at": 224924, "kind": "direct", "to": 223184}, {"at": 224935, "kind": "direct", "to": 224704}], "cut": []},
   {"rva": 224960, "kind": "core", "names": ["Timers::Tick"], "edges": [], "cut": []},
   {"rva": 225040, "kind": "core", "names": ["Timers::Reset"], "edges": [], "cut": []},
+  {"rva": 225088, "kind": "core", "names": ["Engine::CancelDissolveOnReset"], "edges": [], "cut": []},
   {"rva": 225216, "kind": "core", "names": ["Engine::DrawDissolve"], "edges": [{"at": 225283, "kind": "indirect_jump", "cases": [225290, 225342, 225410, 225440, 225480, 225519]}, {"at": 225334, "kind": "direct", "to": 152560}, {"at": 225402, "kind": "direct", "to": 152560}, {"at": 225475, "kind": "branch", "to": 151856}, {"at": 225514, "kind": "branch", "to": 150544}, {"at": 225554, "kind": "branch", "to": 151248}], "cut": []},
   {"rva": 225584, "kind": "core", "names": ["Engine::DrawSystemOverlay"], "edges": [{"at": 225744, "kind": "direct", "to": 152560}, {"at": 225788, "kind": "direct", "to": 152560}], "cut": []},
   {"rva": 225808, "kind": "core", "names": ["Engine::VolatileInt"], "edges": [], "cut": []},

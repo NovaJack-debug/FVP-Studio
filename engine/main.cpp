@@ -2,6 +2,7 @@
 #include "layout.hpp"
 #include "glyph.hpp"
 #include "render_io.hpp"
+#include "device.hpp"
 #include <charconv>
 #include <filesystem>
 #include <fstream>
@@ -663,6 +664,40 @@ int main(int argc, char** argv) {
                   std::move(movie), command == "sequence");
             return 0;
         }
+        if (command == "device" && argc == 4) {
+            render::DeviceCycle device(parseResolution(fs::path(argv[2]).string()),
+                                       parseResolution(fs::path(argv[3]).string()));
+            unsigned samples = 0;
+            while (std::cin >> std::ws && !std::cin.eof()) {
+                check(++samples <= 4096, "device sample limit");
+                std::string raw, test, option, reply;
+                int effect;
+                std::getline(std::cin, raw);
+                std::istringstream row(raw);
+                check(bool(row >> test >> option >> reply >> effect) && (row >> std::ws).eof(),
+                      "expected TEST MODE RESET TRANSITION");
+                device.tick(test, option, reply, effect);
+                const auto& win = device.window;
+                std::cout << "{\"run\":" << int(device.run) << ",\"fault\":" << device.fault
+                          << ",\"transition\":" << device.transition << ",\"modes\":";
+                numbers(device.active, device.screen.request, win.mode);
+                std::cout << ",\"output\":";
+                numbers(win.output.width, win.output.height, win.offset.x, win.offset.y);
+                std::cout << ",\"targets\":";
+                numbers(device.targets[0],device.targets[1],device.targets[2]);
+                std::cout << ",\"system\":[1,2],\"calls\":[";
+                bool first = true;
+                for (const auto& op : device.calls) {
+                    if (!std::exchange(first, false)) std::cout << ',';
+                    std::cout << "[\"" << op.name << '"';
+                    for (auto n : op.args) std::cout << ',' << n;
+                    std::cout << ']';
+                }
+                std::cout << "]}\n";
+            }
+            check(samples != 0, "empty device sample");
+            return 0;
+        }
         if (command == "render" && argc >= 4) {
             render::Request request;
             request.canvas = parseResolution(fs::path(argv[2]).string());
@@ -701,6 +736,7 @@ int main(int argc, char** argv) {
                          && command != "schedule" && command != "display")
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
+                         " | device <canvas> <monitor>"
                          " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square]"

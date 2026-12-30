@@ -14,7 +14,7 @@ from layout import DB, json_text, read_json, require
 PROFILES = [r["id"] for r in read_json("profiles")]
 GPU_CASES = ("hd", "qhd", "uhd", "uhd-tiles", "uhd-preview", "uhd-overlay",
              "uhd-to-panel", "uhd-to-hd", "hd-to-uhd", "uhd-history", "uhd-mask", "uhd-mask-soft",
-             "movie-uhd", "movie-padded", "composed-qhd", "aligned-qhd", "composed-uhd", "aligned-uhd")
+             "uhd-reset", "movie-uhd", "movie-padded", "composed-qhd", "aligned-qhd", "composed-uhd", "aligned-uhd")
 
 
 def numbers(item):
@@ -42,6 +42,10 @@ def gpu_results(path):
         key = row["case"]
         require(key in GPU_CASES and key not in cases, "unexpected GPU case")
         item = cases[key] = {k: numbers(row[k]) for k in ("texture", "scene", "back")}
+        if key == "uhd-reset":
+            require(len(row["frames"]) == 8 and all(len(f) == 6 and all(
+                type(n) is int and 0 <= n < 2**32 for n in f) for f in row["frames"]), "reset data")
+            item["frames"] = row["frames"]
         if key.startswith("movie-"):
             item["movie_texture"] = numbers(row["movie_texture"])
             require(row["movie_format"] == 22, "expected X8R8G8B8")
@@ -181,6 +185,13 @@ def collect(x86, x64, roots):
 
 def validate(report):
     tests = report["player"]
+    reset = report["probe"]["uhd-reset"]
+    require(reset["draws"] == 1083 and reset["presents"] == 8 and len(reset["frames"]) == 8,
+            "reset cycle count")
+    for frame, count in zip(reset["frames"], (0,0,1,1,2,2,3,4)):
+        single = report["probe"]["uhd-to-panel" if count % 2 else "uhd-tiles"]
+        require(frame == [*single["back"], count, 8294400, single["back_exact"],
+                          int(single["back_rgb32"], 16)], "reset pixel regression")
     for name in ("movie-uhd", "movie-padded"):
         item = report["probe"][name]
         require(item["movie_texture"] in ([[4096,4096]] if name == "movie-padded"

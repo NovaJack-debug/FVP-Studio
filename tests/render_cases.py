@@ -7,7 +7,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from fixtures import (Fixture, layer_demo, layer_mix, layer_depth, layer_overlay, projected_card, history, fades,
-                      transition, moving_card, snow_layer, stage, movie_layer, movie_stage, FRAMES, frame_text)
+                      transition, moving_card, snow_layer, stage, movie_layer, movie_stage, window_stage,
+                      FRAMES, frame_text)
 from support import run
 
 HD, QHD, UHD = (1920, 1080), (2560, 1440), (3840, 2160)
@@ -115,6 +116,7 @@ def layer_cases():
 
 
 def sequences():
+    yield "window", window_stage(), UHD, [(1, (399, 150))], FRAMES["window_stage"], 0, {}
     yield "stage", stage(), UHD, [(8, (400, 170))], FRAMES["stage"], 1, {}
     yield "film", movie_stage(), UHD, [], FRAMES["movie_stage"], 1, dict(
         movie=dict(size=HD, caps=2), events={"clip": "102"})

@@ -78,6 +78,26 @@ function rendererPage(requested) {
         <div class="tiles">${pill("fn/"+0x38da0,"追踪整帧","btn")}${pill("fn/"+0x2c4b0,"查看 Present","btn")}${pill("struct/Video","Video 字段","btn")}</div>
       </div>
     </div>
+    <div class="card">
+      <div class="line"><h2>切换窗口后，下一帧有多大？</h2>${tag("显卡实测 · 八帧","good")}</div>
+      <p class="space">选择一帧检查输出。主场景始终是 3840 × 2160。隐藏窗口在 4K 和适配尺寸之间来回切换，桌面分辨率不变。</p>
+      <div class="tiles space" id="windowFrames"></div>
+      <div class="space" id="windowFrame" aria-live="polite"></div>
+      <p class="hint space">主纹理编号来自原版脚本测试。像素和校验值来自独立重放相同尺寸序列的 135 块测试卡，已核对 32 位和 64 位结果。</p>
+    </div>
+    <div class="card">
+      <div class="line"><h2>设备中断时，脚本还会继续吗？</h2>
+        <select id="deviceCase" aria-label="设备返回值序列">
+          <option value="retry">切换失败再恢复</option><option value="lost">暂时丢失</option>
+          <option value="exclusive">独占模式</option><option value="forced">同轮重置两次</option>
+          <option value="driver_test">检查时驱动异常</option><option value="driver_reset">重置时驱动异常</option>
+          <option value="allocation">显存不足</option>
+        </select>
+      </div>
+      <div class="space" id="deviceSteps" aria-live="polite"></div>
+      <p class="hint space">这些结果由原版 x86 代码配合模拟的设备返回值产生，未使显卡实际断开。窗口先改大小，设备重置成功后才会更新生效模式、重建三张目标纹理并取消转场。</p>
+      <div class="tiles">${pill("fn/"+0x2f2f0,"设备检查","btn")}${pill("fn/"+0x2f050,"重置流程","btn")}${pill("fn/"+0x36f40,"取消转场","btn")}</div>
+    </div>
     <div class="card" id="cgProof">
       <div class="line"><h2>1080p 剧本能保留 4K 细节吗？</h2>${tag(sampleTitle)}</div>
       <div class="grid space">
@@ -135,6 +155,37 @@ function rendererPage(requested) {
   $("tileNext").onclick=()=>select(+range.value+1);
   range.oninput=()=>select(+range.value);
   select(start);
+  const modes = ["窗口", "适配", "独占"];
+  $("windowFrames").innerHTML = db.switching.map(({frame, mode}) =>
+    `<button class="btn" data-frame="${frame}">${frame} · ${modes[mode]}</button>`).join("");
+  function showFrame(n) {
+    for (const button of $("windowFrames").children) {
+      button.classList.toggle("active", +button.dataset.frame === n);
+      button.setAttribute("aria-pressed", +button.dataset.frame === n);
+    }
+    const {output, target, reset, mode, measured} = db.switching[n-1];
+    const [, , resets, scene, back, rgb] = measured;
+    $("windowFrame").innerHTML = pairs([
+      ["第 "+n+" 帧 · 后缓冲",sizes(output)],["帧前重置", (reset?"已重建":"无重置")+" · 累计 "+resets+" 次"],
+      ["主纹理编号", "#"+target],["主场景匹配",fmt(scene)+" / "+fmt(3840*2160)],
+      ["后缓冲 RGB 校验值", hex(rgb,8)],["输出核对",mode?"与单次适配重放相同":fmt(back)+" 像素全部匹配"]]);
+  }
+  $("windowFrames").onclick = e=>{if (e.target.dataset.frame) showFrame(+e.target.dataset.frame)};
+  showFrame(3);
+  function showSteps() {
+    const names = {ok:"正常", lost:"设备丢失", recover:"可重置", invalid:"无效调用", driver:"驱动异常", memory:"显存不足"};
+    const list = db.cycles[$("deviceCase").value].map((row,i)=>{
+      const [test,,reply] = row.inputs;
+      const count = row.calls.filter(c=>c[0]==="reset").length;
+      const wait = row.calls.find(c=>c[0]==="delay");
+      const result = row.fault ? hex(row.fault,8) : wait ? wait[1]+" ms" : row.targets[0]?"已就绪":"无目标";
+      return [i+1, names[test], row.run?"执行":"跳过", row.modes.map(m=>modes[m]).join(" / "),
+              count?names[reply]+(count>1?" × "+count:""):"—", result, row.transition||"无"];
+    });
+    $("deviceSteps").innerHTML = table(["轮次","设备检查","脚本","设备 / 请求 / 窗口","重置","结果或等待","转场"],list);
+  }
+  $("deviceCase").onchange = showSteps;
+  showSteps();
   function alignment() {
     const size = $("alignmentSize").value;
     const rows = ["composed","aligned"].map((mode,i)=>{

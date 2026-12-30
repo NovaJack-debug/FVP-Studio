@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "mode": {"0": "window", "1": "fit", "2": "exclusive"},
   "output": ["width", "height", "left", "top"],
   "views": ["scene", "full", "half", "quarter", "eighth", "preview"],
@@ -33,6 +33,25 @@
     "mask": ["system_memory", "width", "height"],
     "upload": ["from", "to"],
     "present": ["window_override"]
+  },
+  "device_cycle": {
+    "input": ["test_reply", "requested_mode", "reset_reply", "incoming_transition"],
+    "modes": ["active_device", "requested", "window_manager"],
+    "targets": ["main", "history", "auxiliary"],
+    "system": ["readback", "preview"],
+    "arguments": {
+      "test": ["hresult"],
+      "window": ["left", "top", "width", "height"],
+      "release": ["id", "is_surface"],
+      "reset": ["width", "height", "format", "windowed"],
+      "delay": ["milliseconds"],
+      "alloc": ["id", "width", "height", "usage", "pool"]
+    },
+    "semantics": [
+      "run indicates whether the engine entered the script sweep. fault marks entry into an exception path by the triggering HRESULT, zero otherwise.",
+      "output describes the window after this step. Active mode may lag the window when Reset fails. Zero in targets means absent.",
+      "Input test_reply applies before a sweep. If the sweep runs, requested_mode applies after it. reset_reply applies to every Reset in that step."
+    ]
   },
   "semantics": [
     "A frame is one JSON object. Each calls entry begins with an operation name followed by the arguments above.",

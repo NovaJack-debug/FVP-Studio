@@ -87,12 +87,22 @@ inline Size fit(Size canvas, Size monitor) {
     return w <= h ? Size{monitor.width, w / canvas.width} : Size{h / canvas.height, monitor.height};
 }
 
+inline void setWindow(Plan& p, Size canvas, Size monitor, int mode) {
+    check(mode >= 0 && mode <= 2, "unsupported window option");
+    p.mode = mode == 2 && !p.matched ? 0 : mode;
+    p.output = p.mode == 1 ? fit(canvas, monitor) : canvas;
+    check(p.output.width && p.output.height, "empty output");
+    p.offset = p.mode == 1 ? Point{(monitor.width - p.output.width) / 2,
+                                   (monitor.height - p.output.height) / 2} : Point{};
+}
+
 class Builder {
     const Request& req;
     Plan plan{};
     std::map<int, Binding> resident;
     U32 count = 0, thumbnail = 0;
     U32 movieTexture = 0, movieGeneration = 0;
+    int pendingMode = 0;
     Size movieBacking{};
     static constexpr U32 black = 0xff000000;
     static constexpr U32 white = 0xffffffff;
@@ -116,6 +126,13 @@ class Builder {
         add(Op::Target, id);
         add(Op::View, area.width, area.height);
     }
+    void resetWindow(int mode) {
+        auto& p = plan;
+        setWindow(p, req.canvas, req.monitor, mode);
+        add(Op::Window, p.offset.x, p.offset.y, p.output.width, p.output.height);
+        add(Op::Reset, p.output.width, p.output.height, p.mode == 2 ? 21 : 0, p.mode != 2);
+        targets();
+    }
     void configure() {
         auto& p = plan;
         const Size s = req.canvas, m = req.monitor;
@@ -123,13 +140,9 @@ class Builder {
               "canvas dimensions must be 8..4096");
         check(m.width > 0 && m.height > 0 && m.width <= 32768 && m.height <= 32768,
               "unsupported monitor dimensions");
-        check(req.mode >= 0 && req.mode <= 2, "unsupported window option");
         p.matched = equal(s, m); // one supplied adapter mode
-        p.mode = req.mode == 2 && !p.matched ? 0 : req.mode;
-        p.output = p.mode == 1 ? fit(s, m) : s;
-        check(p.output.width && p.output.height, "empty output");
-        if (p.mode == 1)
-            p.offset = {(m.width - p.output.width) / 2, (m.height - p.output.height) / 2};
+        setWindow(p, s, m, req.mode);
+        pendingMode = p.mode;
         p.views = {s, s, Size{s.width / 2, s.height / 2}, Size{s.width / 4, s.height / 4},
                    Size{s.width / 8, s.height / 8}, Size{96, 72}};
         add(Op::Device, 0, 0, 0, 1);
@@ -137,11 +150,7 @@ class Builder {
         allocate(backing(s, req.square), 2); // system memory
         thumbnail = allocate(backing(p.views[5], req.square), 2);
         targets();
-        if (p.mode) {
-            add(Op::Window, p.offset.x, p.offset.y, p.output.width, p.output.height);
-            add(Op::Reset, p.output.width, p.output.height, p.mode == 2 ? 21 : 0, p.mode != 2);
-            targets();
-        }
+        if (p.mode) resetWindow(p.mode);
     }
     void begin() {
         add(Op::Begin);
@@ -435,8 +444,10 @@ public:
     const Plan& frame(Display& display, std::vector<Binding> images) {
         if (!count) configure();
         else {
-            check(req.mode == plan.mode, "mode changes during a sequence are unsupported");
             plan.calls.clear();
+            // The previous sweep requested a mode at runtime. Its reset is
+            // recorded before this frame's first draw, after the last Present.
+            if (pendingMode != plan.mode) resetWindow(pendingMode);
         }
         // Video::SetThumbnailSize replaces the SYSTEMMEM texture only on change.
         for (const auto size : display.thumbnailRequests) {
@@ -503,6 +514,8 @@ public:
         }, [&] { transition(display); });
         if (req.preview) preview();
         present();
+        pendingMode = req.mode == 2 && !plan.matched ? 0 : req.mode;
+        if (pendingMode != plan.mode) display.dissolve.kind = 0;
         return plan;
     }
 };

@@ -1534,6 +1534,27 @@ def movie_stage():
     return f.emit("ret").finish()
 
 
+FRAMES["window_stage"] = [
+    sample(10, client=(2560, 1440) if fit else (3840, 2160))
+    for fit in (0, 0, 1, 1, 0, 0, 1, 0)
+]
+
+
+def window_stage():
+    f = Fixture(mode=17).label("main").emit("init", 0, 0)
+    f.call("WindowMode", 0).call("GraphLoad", 1, "art/tiles")
+    f.call("PrimSetSprt", 5, 1, 13, 27).call("PrimGroupIn", 5, 0)
+    f.call("ThreadNext").call("WindowMode", 1)
+    f.call("Dissolve", 500, None, None, None, None, None, None)
+    f.call("DissolveWait", True)
+    f.call("PrimSetXY", 5, 105, 71).call("WindowMode", -1)
+    f.call("ThreadNext").call("WindowMode", 0)
+    f.call("ThreadNext").call("PrimSetXY", 5, 197, 101)
+    f.call("ThreadNext").call("WindowMode", 1)
+    f.call("ThreadNext").call("WindowMode", 0)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
 def save_limits():
     f = Fixture().label("main").emit("init", 0, 0)
     for i in (None, -1, 1000, 1.0, True, "wrong"):
@@ -1716,7 +1737,8 @@ if __name__ == "__main__":
                        ("parts", parts_motion), ("snow", snow_motion), ("stage", stage),
                        ("text", text_wait), ("text-pulse", text_pulse), ("voice", sound_fades),
                        ("lip", lip_cycle), ("movie", movie_cycle), ("film", movie_stage),
-                       ("save", save_resume), ("catalog", save_catalog), ("save-scene", save_scene)):
+                       ("save", save_resume), ("catalog", save_catalog), ("save-scene", save_scene),
+                       ("window", window_stage)):
         (output.parent / (name + ".hcb")).write_bytes(make())
         (output.parent / (name + ".frames")).write_text(frame_text(FRAMES[make.__name__]), encoding="ascii")
         for slot, raw in CARDS.get(make.__name__, {}).items():

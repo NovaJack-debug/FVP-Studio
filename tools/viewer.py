@@ -13,6 +13,7 @@ from fixtures import (demo, motion_curves, thread_order, text_wait, sound_fades,
                       movie_cycle, save_resume, FRAMES)  # noqa: E402
 from support import DEFAULT_MODEL, trace, digest, options  # noqa: E402
 from render_cases import predictions, summary  # noqa: E402
+from device_cases import CASES as DEVICE_CASES, device_results, device_summary  # noqa: E402
 
 
 def compact_plan(frame):
@@ -100,6 +101,17 @@ def main():
             values=[steps[-1]["globals"][i][1] for i in (0, 5)] if steps else []))
     frames = predictions(args.model.resolve())
     require(summary(frames)["tests"] == db["renderer"]["tests"], "different renderer results")
+    cycles = device_results(args.model.resolve())
+    require(device_summary(cycles) == db["renderer"]["device_checks"], "different recovery results")
+    db["cycles"] = {key: [dict(row, inputs=list(step)) for row, step in zip(rows, DEVICE_CASES[key][2])]
+                    for key, rows in cycles.items()}
+    db["switching"] = []
+    for i, measured in enumerate(db["hardware"]["probe"]["uhd-reset"]["frames"], 1):
+        plan = frames[f"window_{i}"]
+        require(plan["output"][:2] == measured[:2], "different switching dimensions")
+        target = next(c[1] for c in plan["calls"] if c[0] == "target")
+        db["switching"].append(dict(frame=i, mode=plan["mode"], output=plan["output"], target=target,
+                                  reset=any(c[0] == "reset" for c in plan["calls"]), measured=measured))
     db["stage"] = []
     elapsed = 0
     for i, data in enumerate(FRAMES["stage"], 1):

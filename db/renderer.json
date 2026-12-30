@@ -1067,6 +1067,94 @@
       ],
       "signature": "64478d8e10d2ce530cbbc35a157405ef24f4be614bc913ae431ade4ee72ef9c0"
     },
+    "window_1": {
+      "records": 58,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "33620cc293a819b16f7b75bc284d4f388a79d6e20da2c3d48bc55e194b9a9234"
+    },
+    "window_2": {
+      "records": 58,
+      "draws": 3,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "4be2ba30c738f79f95cda9f9d3989656879795d7ed12dbb5cdfc539bdc084735"
+    },
+    "window_3": {
+      "records": 65,
+      "draws": 3,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "04e4e109800242a9497b6b2b5b5ac39f015c7dd46f3f54892f1560b8b48e3a97"
+    },
+    "window_4": {
+      "records": 60,
+      "draws": 3,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "702f55e061a0a703a56e78f1845e18eb5edfe74f6db97f2fc040f3f62cb367f3"
+    },
+    "window_5": {
+      "records": 54,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "a2536b00ec9feb66627e5ed16bdef08a5569f6fc40908c7e9e3580db1c69ad3e"
+    },
+    "window_6": {
+      "records": 49,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "3cf28f2afb1f7c69155f13e5a211b7d229f8c29ab899f9aff955f618a8638233"
+    },
+    "window_7": {
+      "records": 65,
+      "draws": 3,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "36b32ff2f6d636010877d1f362eb311b9d3b81bb27b7ec2166ff0ec78926b1d4"
+    },
+    "window_8": {
+      "records": 54,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "17dab652b0af714e04c4333238600e2e455ed91580eb53b2135df385b512a153"
+    },
     "stage_1": {
       "records": 70,
       "draws": 3,
@@ -1255,31 +1343,68 @@
       "signature": "1cef6c9ed6695968f0224fd79589a8c27e5bc6159f6c4503c872f645aeca3cf5"
     }
   },
-  "records_per_image": 24328,
+  "records_per_image": 24791,
   "commands": {
-    "alloc": 2229,
-    "begin": 114,
-    "clear": 245,
-    "copy": 194,
-    "device": 99,
-    "draw": 1693,
-    "end": 114,
-    "fvf": 1688,
+    "alloc": 2248,
+    "begin": 122,
+    "clear": 257,
+    "copy": 207,
+    "device": 100,
+    "draw": 1712,
+    "end": 122,
+    "fvf": 1708,
     "mask": 5,
     "movie_pixels": 6,
     "movie_texture": 17,
-    "present": 114,
+    "present": 122,
     "read": 18,
-    "render": 4459,
-    "reset": 31,
-    "sampler": 650,
-    "solid": 53,
-    "stage": 10270,
-    "target": 293,
-    "texture": 1707,
+    "render": 4572,
+    "reset": 35,
+    "sampler": 696,
+    "solid": 54,
+    "stage": 10406,
+    "target": 309,
+    "texture": 1726,
     "upload": 5,
-    "view": 293,
-    "window": 31
+    "view": 309,
+    "window": 35
+  },
+  "device_checks": {
+    "lost": {
+      "samples": 5,
+      "events": 17,
+      "signature": "163c2417a860912b701e2ce4a296b498c33eb6b13d35c50be40e4a68701dfe0d"
+    },
+    "retry": {
+      "samples": 6,
+      "events": 32,
+      "signature": "741bdfd72f8cee557b4522c81bd23c2b8058689fdde816bcbd3bf728b10c55d5"
+    },
+    "exclusive": {
+      "samples": 5,
+      "events": 48,
+      "signature": "a6650b420fdc8a4ae6ea4c2d517f0c562e2b9adbe22df9fbddb42c4c330e1bf4"
+    },
+    "forced": {
+      "samples": 4,
+      "events": 48,
+      "signature": "e404fe8ea97922de38d383838e28c7d1458f3ee68208347958d44c92d6930e81"
+    },
+    "driver_test": {
+      "samples": 1,
+      "events": 1,
+      "signature": "3f9519a6ee37b260812014b752cc8c5e13ea78c30ec9d7a9e2d525e6f61b0aec"
+    },
+    "driver_reset": {
+      "samples": 1,
+      "events": 8,
+      "signature": "f4145a3663213b651648b02fa48a755dafeb2148b2adc968795749ce6a2dcfc8"
+    },
+    "allocation": {
+      "samples": 1,
+      "events": 9,
+      "signature": "fadce33872889f010c3920bf7e0091af76cff03ba6a7a69055479a65e592b721"
+    }
   },
   "rejected_masks_per_image": 3,
   "callsites": [
@@ -2440,6 +2565,12 @@
       "interface": "IDirect3DDevice9",
       "method": "GetDeviceCaps",
       "offset": 28
+    },
+    {
+      "rva": 193277,
+      "interface": "IDirect3DDevice9",
+      "method": "TestCooperativeLevel",
+      "offset": 12
     }
   ],
   "xy_tolerance_px": 0.0009765625,

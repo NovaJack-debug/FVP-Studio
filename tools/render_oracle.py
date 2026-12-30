@@ -33,7 +33,8 @@ COM = {
     "IDirect3D9": {0x18: "GetAdapterModeCount", 0x1C: "EnumAdapterModes",
                    0x20: "GetAdapterDisplayMode", 0x40: "CreateDevice"},
     "IDirect3DDevice9": {
-        0x1C: "GetDeviceCaps", 0x40: "Reset", 0x44: "Present", 0x48: "GetBackBuffer",
+        0x0C: "TestCooperativeLevel", 0x1C: "GetDeviceCaps", 0x40: "Reset", 0x44: "Present",
+        0x48: "GetBackBuffer",
         0x5C: "CreateTexture",
         0x78: "UpdateSurface", 0x80: "GetRenderTargetData", 0x88: "StretchRect", 0x94: "SetRenderTarget",
         0x98: "GetRenderTarget", 0xA4: "BeginScene", 0xA8: "EndScene", 0xAC: "Clear",
@@ -82,10 +83,14 @@ class RenderReference(Reference):
             iat = image.unpack(pc + 2, "<I")[0]
             require(image.import_name(iat) == name, f"unexpected renderer import {pc:#x}")
             self.cpu.hook_add(UC_HOOK_CODE, self.external, name, begin=pc, end=pc)
-        # Only the two fullscreen branches of the window controller are in scope.
-        for pc in (0x441996, 0x4419A2, 0x4419E0, 0x441A03, 0x441A14, 0x441A31, 0x441ABC,
+        # Record child geometry without creating or modifying host windows.
+        for pc in (0x4418E9, 0x4418FE, 0x441916, 0x44192B,
+                   0x441996, 0x4419A2, 0x4419E0, 0x441A03, 0x441A14, 0x441A31, 0x441ABC,
                    0x441AC8, 0x441AF7, 0x441B08, 0x441B23, 0x441B44):
             name = image.import_name(image.unpack(pc + 2, "<I")[0])
+            self.cpu.hook_add(UC_HOOK_CODE, self.window, name, begin=pc, end=pc)
+        for pc in (0x4418DA, 0x441937, 0x441946, 0x44194F, 0x441967):
+            name = image.import_name(0x45D29C if pc < 0x441940 else 0x45D2AC)
             self.cpu.hook_add(UC_HOOK_CODE, self.window, name, begin=pc, end=pc)
         self.cpu.hook_add(UC_HOOK_CODE, self.sleep, begin=0x42C84D, end=0x42C84D)
         self.calls = []
@@ -100,7 +105,8 @@ class RenderReference(Reference):
         self.regs([(EIP, pc), (EAX, result), (ESP, sp + (n + 1) * 4)])
 
     def window(self, cpu, pc, size, name):
-        n = {"GetWindowPlacement": 2, "MonitorFromWindow": 2, "GetMonitorInfoA": 2,
+        n = {"GetWindowPlacement": 2, "SetWindowPlacement": 2, "InvalidateRect": 3,
+             "MonitorFromWindow": 2, "GetMonitorInfoA": 2,
              "ShowWindow": 2, "SetWindowLongA": 3, "SetWindowPos": 7, "MoveWindow": 6}[name]
         sp = cpu.reg_read(ESP)
         args = self.read(sp, f"<{n}I")
@@ -343,8 +349,11 @@ class RenderReference(Reference):
         require(mode in (0, 1, 2), "unknown internal mode")
         self.pack(PRIM, "<Ii", 2, -1 if mode == 2 else mode)
         self.invoke(0x43D0D0, ENGINE, PRIM)  # WindowMode(-1) requests internal mode 2
-        if self.word(VIDEO + 0x1FC) != self.word(VIDEO + 0x1F8):
-            self.invoke(0x42F050, VIDEO, 0, stop=0x42F0F2)
+        self.switch_mode()
+
+    def switch_mode(self):
+        changed = self.word(VIDEO+0x1FC) != self.word(VIDEO+0x1F8)
+        require(self.invoke(0x42F050, VIDEO, 0) == changed, "window reset result")
         self.mode = self.word(VIDEO + 0x1F8)
         self.output = self.read(MANAGER + 0x68, "<4i")
         self.views = [list(self.read(VIDEO + off, "<4I2f"))[2:4] for off in
@@ -443,6 +452,8 @@ class RenderReference(Reference):
         for i in range(1, 32):
             controls.invoke(0x4454E0, THREAD + i * 0xB28, ENGINE)
         for frame, sample in enumerate(frames):
+            if frame:
+                self.switch_mode()
             require(tuple(sample[6:8]) == self.output[:2], "client and presentation size differ")
             controls.poll(sample)
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
