@@ -33,6 +33,18 @@ frame.onload = () => {
       results.push(width);
     }
     page("progress");
+    check(get("saveMap").querySelectorAll("rect").length === 31, "snapshot sections");
+    check(get("saveFields").innerText.includes("212,992"), "saved primitives");
+    get("saveSection").value = "4";
+    get("saveSection").onchange();
+    check(get("saveFields").innerText.includes("91,040"), "thread bytes");
+    get("saveNext").click();
+    get("savePrev").click();
+    check(get("saveSection").value === "4", "snapshot controls");
+    get("resumeFrames").children[2].click();
+    check(get("resumeData").innerText.includes("无脚本指令"), "empty sweep");
+    get("resumeFrames").children[3].click();
+    check(get("resumeData").innerText.includes("普通变量 333"), "restored variables");
     check(get("milestones").children.length === 9, "module overview");
     get("milestones").querySelector("summary").click();
     check(get("milestones").innerText.includes("待完成"), "expand scope");

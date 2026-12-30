@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 66,
+  "estimated_completion": 69,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -11,9 +11,9 @@
     {
       "name": "线程与主循环",
       "weight": 10,
-      "assessment": 70,
-      "done": "32 槽轮询、启动退出、计时与信号、文字及转场等待",
-      "todo": "真实时钟、存档恢复后的线程、复杂引用和异常重入"
+      "assessment": 75,
+      "done": "32 槽轮询、启动退出、计时与信号、文字及转场等待、从快照恢复线程",
+      "todo": "真实时钟、异常重入、跨线程引用计数、设备中断和读档过渡"
     },
     {
       "name": "图层与渲染",
@@ -53,9 +53,9 @@
     {
       "name": "持久化与系统",
       "weight": 10,
-      "assessment": 15,
-      "done": "标志位、部分已读标记、缩略图尺寸、诊断信息和退出确认流程",
-      "todo": "存档生成与读回、全局设置、存档路径、系统菜单和窗口集成"
+      "assessment": 40,
+      "done": "标志位、部分已读标记、内存槽、三条标签、缩略图、线程及场景恢复、诊断与退出",
+      "todo": "完整文件互通、全局设置、原生系统菜单、写入失败与丢失设备后的恢复"
     },
     {
       "name": "音视频",
@@ -68,64 +68,64 @@
   "opcodes": 40,
   "registered": 149,
   "api": {
-    "done": 145,
-    "remaining": 4,
+    "done": 149,
+    "remaining": 0,
     "total": 149,
-    "percent": 97.3
+    "percent": 100.0
   },
   "sites": {
-    "done": 41400,
-    "remaining": 450,
+    "done": 41850,
+    "remaining": 0,
     "total": 41850,
-    "percent": 98.9
+    "percent": 100.0
   },
-  "functions": 453,
-  "layouts": 60,
+  "functions": 506,
+  "layouts": 61,
   "profiles": {
     "iroseka": {
-      "done": 5000,
-      "remaining": 64,
+      "done": 5064,
+      "remaining": 0,
       "total": 5064,
-      "percent": 98.7
+      "percent": 100.0
     },
     "irohika": {
-      "done": 5501,
-      "remaining": 64,
+      "done": 5565,
+      "remaining": 0,
       "total": 5565,
-      "percent": 98.8
+      "percent": 100.0
     },
     "akaseka": {
-      "done": 4809,
-      "remaining": 64,
+      "done": 4873,
+      "remaining": 0,
       "total": 4873,
-      "percent": 98.7
+      "percent": 100.0
     },
     "hoshi": {
-      "done": 4920,
-      "remaining": 63,
+      "done": 4983,
+      "remaining": 0,
       "total": 4983,
-      "percent": 98.7
+      "percent": 100.0
     },
     "hoshi-eh": {
-      "done": 4779,
-      "remaining": 63,
+      "done": 4842,
+      "remaining": 0,
       "total": 4842,
-      "percent": 98.7
+      "percent": 100.0
     },
     "astral": {
-      "done": 7538,
-      "remaining": 66,
+      "done": 7604,
+      "remaining": 0,
       "total": 7604,
-      "percent": 99.1
+      "percent": 100.0
     },
     "finale": {
-      "done": 8853,
-      "remaining": 66,
+      "done": 8919,
+      "remaining": 0,
       "total": 8919,
-      "percent": 99.3
+      "percent": 100.0
     }
   },
-  "steps": 146811,
+  "steps": 151858,
   "families": [
     {
       "name": "图层与命中",
@@ -337,26 +337,25 @@
     {
       "name": "存档与读档",
       "api": {
-        "done": 1,
-        "remaining": 4,
+        "done": 5,
+        "remaining": 0,
         "total": 5,
-        "percent": 20.0
+        "percent": 100.0
       },
       "sites": {
-        "done": 14,
-        "remaining": 450,
+        "done": 464,
+        "remaining": 0,
         "total": 464,
-        "percent": 3.0
+        "percent": 100.0
       },
       "covered": [
-        "SaveThumbSize"
-      ],
-      "pending": [
         "Load",
         "SaveCreate",
         "SaveData",
+        "SaveThumbSize",
         "SaveWrite"
-      ]
+      ],
+      "pending": []
     },
     {
       "name": "零件与雪花",
@@ -476,10 +475,5 @@
       "pending": []
     }
   ],
-  "pending_sites": {
-    "SaveData": 289,
-    "SaveCreate": 77,
-    "Load": 63,
-    "SaveWrite": 21
-  }
+  "pending_sites": {}
 }

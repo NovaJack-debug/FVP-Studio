@@ -42,7 +42,8 @@ class GraphProbe:
         for site in (0x43A3AA, 0x428BF9, 0x428FAE, 0x428B41, 0x4240ED, 0x424108, 0x424124,
                      0x424181, 0x428D08, 0x428DBF, 0x428ECB, 0x428EF5, 0x428F2C, 0x428968,
                      0x4289A5, 0x43B7D5, 0x43B7E6, 0x42943C, 0x429469, 0x4294EA, 0x4294FF,
-                     0x429515, 0x429881, 0x4298DA, 0x429AD6, 0x429B82, 0x424327):
+                     0x429515, 0x429881, 0x4298DA, 0x429AD6, 0x429B82, 0x424327,
+                     0x429114, 0x429184):
             cpu.hook_add(UC_HOOK_CODE, self.external, begin=site, end=site)
 
     def source(self):
@@ -99,7 +100,12 @@ class GraphProbe:
             drop = 1
         elif pc == 0x428B41:
             _, w, h, level, usage, fmt, pool, out = r.read(sp, "<8I")
-            require((w, h, level, usage, fmt, pool) == (256, 256, 1, 0, 21, 1), "texture creation")
+            if hasattr(r, "saves"):
+                require(0 < w <= 256 and 0 < h <= 256 and not (w & (w-1) or h & (h-1)),
+                        "thumbnail texture")
+            else:
+                require((w, h) == (256, 256), "tiled texture")
+            require((level, usage, fmt, pool) == (1, 0, 21, 1), "texture creation")
             require(self.free, "texture fixture capacity")
             i = self.free.pop()
             obj = TABLE + 0x100 + i * 8
@@ -117,7 +123,7 @@ class GraphProbe:
             dst, arg, n = r.read(sp, "<3I")
             require(PIXELS <= dst and dst+n <= PIXELS + STRIDE*CAPACITY and n <= 1024, "pixel row")
             if pc == 0x424108:
-                require(arg == 0 and n == 1024, "texture clearing")
+                require(arg == 0 and (n == 1024 or hasattr(r, "saves")), "texture clearing")
                 cpu.mem_write(dst, bytes(n))
             else:
                 start, length = self.source()
@@ -125,7 +131,7 @@ class GraphProbe:
                         "BGRA row source")
                 cpu.mem_write(dst, bytes(cpu.mem_read(arg, n)))
             result = dst  # cdecl
-        elif pc in (0x4240ED, 0x428D08, 0x428ECB, 0x428968, 0x43B7D5, 0x429881, 0x429AD6):
+        elif pc in (0x4240ED, 0x428D08, 0x428ECB, 0x428968, 0x43B7D5, 0x429881, 0x429AD6, 0x429114):
             obj, level, dst, rect, flags = r.read(sp, "<5I")
             require(obj in self.live and obj not in self.locks and level == 0, "invalid texture")
             addr = self.live[obj]

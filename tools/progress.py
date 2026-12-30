@@ -75,7 +75,7 @@ def markdown(r):
         *(f"| {s['name']} | {s['weight']}% | {s['assessment']}% | {s['done']} | {s['todo']} |" for s in r["scope"]),
         "", "## 可复核的覆盖率", "",
         f"- 七个构建均核对了 {r['opcodes']} 条 VM 指令及 {r['registered']} 个原生注册名。共逐步对照 {r['steps']:,} 步。",
-        f"- 已有行为测试的调用名为 **{ratio(r['api'])}**，尚有 {r['api']['remaining']} 项。包含 4 个共享空实现的名称。",
+        f"- 已有行为测试的调用名为 **{ratio(r['api'])}**。包含 4 个共享空实现的名称。",
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",
         "", "有测试表示用原创夹具对照过特定行为。一个调用可以只覆盖部分参数或只还原到系统边界。例如 GraphLoad 的文件接口和图像槽可以分开验证。各模块仍需连起来运行。",
@@ -84,8 +84,9 @@ def markdown(r):
           ("、".join(f"`{n}`" for n in g["pending"]) or "本组名称均有样例") + " |" for g in r["families"]),
         "", "## 按样本统计", "", "| 样本 | 已涉及的静态调用点 | 其余位置 |", "| --- | ---: | ---: |",
         *(f"| {k} | {ratio(v)} | {v['remaining']:,} |" for k, v in r["profiles"].items()),
-        "", "## 尚未覆盖的高频调用", "",
-        "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10]) or "均有样例。",
+        "", "## 下一步验证", "",
+        "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10])
+        or "全部注册名均有样例。下一步验证跨模块运行、[存档互通](save.md)、真实设备和长时间运行。",
         "", "更新时先复核七个构建，再运行 `python tools/progress.py --write`。省略 `--write` 可检查进度表是否与数据库一致。", ""]
     return "\n".join(rows)
 

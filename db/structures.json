@@ -35,9 +35,21 @@
   {
     "name": "Engine", "size": null, "description": "原生系统调用接收的对象。其起点为 Manager + 0x45C。",
     "fields": [
+      {"offset":0,"type":"u8*","name":"snapshot","note":"当前快照的字节缓冲","evidence_rva":253657},
+      {"offset":4,"type":"u32","name":"capacity","note":"当前容量，写完后收缩至有效长度","evidence_rva":253614},
+      {"offset":8,"type":"u32","name":"cursor","note":"按字节读写快照","evidence_rva":253598},
+      {"offset":12,"type":"u32","name":"growth","note":"缓冲区增长的对齐单位","evidence_rva":253633},
+      {"offset":20,"type":"SaveInfo*[1000]","name":"saveSlots","note":"菜单查询的缓存指针，索引范围 0 至 999","evidence_rva":251780},
+      {"offset":4020,"type":"char*[3]","name":"saveLabels","note":"SaveCreate 设置的三条标签，读档只覆盖非空项","evidence_rva":245942},
+      {"offset":4040,"type":"u8","name":"createPending","note":"本帧绘制后生成快照","evidence_rva":246054},
+      {"offset":4041,"type":"u8","name":"snapshotReady","note":"已经生成可供 SaveWrite 使用的快照","evidence_rva":260055},
+      {"offset":4042,"type":"u8","name":"writePending","note":"帧末请求写入","evidence_rva":246271},
+      {"offset":4043,"type":"u8","name":"loadPending","note":"帧末执行恢复","evidence_rva":239754},
+      {"offset":4044,"type":"i32","name":"saveSlot","note":"写与读共用的目标槽号","evidence_rva":239763},
       {"offset":4048,"type":"i32","name":"thumbnailWidth","note":"存档缩略图宽度","evidence_rva":246144},
       {"offset":4052,"type":"i32","name":"thumbnailHeight","note":"存档缩略图高度","evidence_rva":246144},
       {"offset":4056,"type":"u8","name":"controlPulse","note":"ControlPulse 写 1","evidence_rva":226400},
+      {"offset":4057,"type":"u8","name":"resumeSweep","note":"下帧从当前线程序号继续轮询","evidence_rva":260247},
       {"offset":4060,"type":"u32[262144]","name":"readTextBits","note":"文字起始字节的文件偏移作为位索引","evidence_rva":248716},
       {"offset":1052636,"type":"Primitive","name":"dissolveTile","note":"转场覆盖的矩形","evidence_rva":225311},
       {"offset":1052688,"type":"i32","name":"dissolveMode","note":"0 关闭，1 保持，2 和 3 淡入淡出，4 和 5 遮罩","evidence_rva":225217},
@@ -801,6 +813,18 @@
       {"offset":408,"type":"i32","name":"textureHeight","note":"按设备能力扩展的纹理高度","evidence_rva":139252},
       {"offset":412,"type":"u8","name":"received","note":"成功上传一帧后置位","evidence_rva":138694},
       {"offset":416,"type":"ptr32","name":"sync","note":"上传与绘制的同步对象","evidence_rva":138438}
+    ]
+  },
+  {
+    "name": "SaveInfo", "size": 20, "description": "内存中的槽头。序列化时去掉对齐并分别保存标签长度和字节。",
+    "fields": [
+      {"offset":0,"type":"u16","name":"year","note":"本地年","evidence_rva":230112},
+      {"offset":2,"type":"u8","name":"month","note":"月份","evidence_rva":229920},
+      {"offset":3,"type":"u8","name":"day","note":"日","evidence_rva":229856},
+      {"offset":4,"type":"u8","name":"weekday","note":"星期，周日为零","evidence_rva":230080},
+      {"offset":5,"type":"u8","name":"hour","note":"时","evidence_rva":230016},
+      {"offset":6,"type":"u8","name":"minute","note":"分","evidence_rva":229888},
+      {"offset":8,"type":"char*[3]","name":"labels","note":"由三段非终止型字节串生成的字符串","evidence_rva":230048}
     ]
   }
 ]

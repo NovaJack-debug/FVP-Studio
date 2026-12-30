@@ -79,6 +79,12 @@ struct Snow {
         farAlpha = within(a[15], 0, 255) ? a[15].integer() : 255;
         midZ = within(a[16], 10, 10000) ? a[16].integer() : nearZ;
         midAlpha = within(a[17], 0, 255) ? a[17].integer() : nearAlpha;
+        populate(canvas, seed);
+    }
+
+    // Load saves the parameters, then seeds fresh particles from the current
+    // random stream. Individual positions are not part of a snow record.
+    void populate(Size canvas, std::uint32_t& seed) {
         flakes.resize(count);
         order.resize(count);
         std::iota(order.begin(), order.end(), 0);

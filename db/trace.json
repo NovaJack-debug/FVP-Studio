@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "offset_unit": "HCB file byte",
   "slot": [
     "tag",
@@ -467,6 +467,32 @@
       "attenuation",
       "pathSize",
       "weightedPath"
+    ],
+    "Load|SaveCreate|SaveData|SaveWrite": [
+      "create",
+      "ready",
+      "write",
+      "load",
+      "slot",
+      "cached",
+      "cachedIndexSum",
+      "written",
+      "writtenIndexSum",
+      "label0Bytes",
+      "label0Weighted",
+      "label1Bytes",
+      "label1Weighted",
+      "label2Bytes",
+      "label2Weighted",
+      "prefixBytes",
+      "weightedPrefix",
+      "lastGraph",
+      "width",
+      "height",
+      "weightedBGRA",
+      "writes",
+      "loads",
+      "resumeSweep"
     ]
   },
   "remarks": "Only valid selected indices produce a record. Empty effects do not assert absence of other side effects. The frame marker 7 belongs to this trace format.",
@@ -543,5 +569,12 @@
       "width",
       "height"
     ]
+  },
+  "save": {
+    "record": "Load|SaveCreate|SaveData|SaveWrite",
+    "schedule": "save",
+    "ids": "sum(index + 1)",
+    "bytes": "sum((i+1) * unsigned byte[i]) mod 2^32",
+    "pixel": "sum((i+1) * little endian pixel[i]) mod 2^32"
   }
 }

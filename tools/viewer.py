@@ -10,7 +10,7 @@ from read import lift, pseudocode
 
 sys.path.insert(0, str(ROOT / "tests"))
 from fixtures import (demo, motion_curves, thread_order, text_wait, sound_fades, lip_cycle,
-                      movie_cycle, FRAMES)  # noqa: E402
+                      movie_cycle, save_resume, FRAMES)  # noqa: E402
 from support import DEFAULT_MODEL, trace, digest, options  # noqa: E402
 from render_cases import predictions, summary  # noqa: E402
 
@@ -53,7 +53,7 @@ def main():
     ui = ROOT / "viewer"
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
-          "renderer", "hardware", "images", "cg_path", "progress")}
+          "renderer", "hardware", "images", "cg_path", "progress", "save_layout")}
     require(db["progress"] == report(), "regenerate progress.json first")
     for case in (motion_curves, thread_order):
         name = case.__name__
@@ -90,6 +90,14 @@ def main():
         # Select the last observation after the script has made this frame's changes.
         snapshots = {r["frame"]: r["effect"] for r in rows if r.get("native") == marker}
         db["media"][marker] = [snapshots[i] for i in range(1, len(FRAMES[name])+1)]
+    rows = trace(args.model.resolve(), save_resume(), **options("save_resume"))
+    require(digest(rows) == db["verification"]["tests"]["save_resume"]["trace_sha256"], "save drift")
+    db["restore"] = []
+    for row in (r for r in rows if "save" in r):
+        steps = [r for r in rows if r["frame"] == row["frame"] and "op" in r]
+        db["restore"].append(dict(frame=row["frame"], calls=[r["native"] for r in steps if "native" in r],
+            slots=row["threads"], status=row["save"], steps=len(steps),
+            values=[steps[-1]["globals"][i][1] for i in (0, 5)] if steps else []))
     frames = predictions(args.model.resolve())
     require(summary(frames)["tests"] == db["renderer"]["tests"], "different renderer results")
     db["stage"] = []

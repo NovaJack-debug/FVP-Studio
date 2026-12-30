@@ -620,11 +620,24 @@ static_assert(offsetof(PointerList, items) == 0x8);
 static_assert(offsetof(PointerList, growth) == 0xc);
 
 struct EnginePrefix {
-    std::uint8_t gap_0[0xfd0];
+    ptr32 snapshot; // +0x0
+    std::uint32_t capacity; // +0x4
+    std::uint32_t cursor; // +0x8
+    std::uint32_t growth; // +0xc
+    std::uint8_t gap_10[0x4];
+    ptr32 saveSlots[1000]; // +0x14
+    ptr32 saveLabels[3]; // +0xfb4
+    std::uint8_t gap_FC0[0x8];
+    std::uint8_t createPending; // +0xfc8
+    std::uint8_t snapshotReady; // +0xfc9
+    std::uint8_t writePending; // +0xfca
+    std::uint8_t loadPending; // +0xfcb
+    std::int32_t saveSlot; // +0xfcc
     std::int32_t thumbnailWidth; // +0xfd0
     std::int32_t thumbnailHeight; // +0xfd4
     std::uint8_t controlPulse; // +0xfd8
-    std::uint8_t gap_FD9[0x3];
+    std::uint8_t resumeSweep; // +0xfd9
+    std::uint8_t gap_FDA[0x2];
     std::uint32_t readTextBits[262144]; // +0xfdc
     Primitive dissolveTile; // +0x100fdc
     std::int32_t dissolveMode; // +0x101010
@@ -684,9 +697,21 @@ struct EnginePrefix {
     // 0x6a66f8: extra (unknown size)
 };
 static_assert(sizeof(EnginePrefix) == 0x6a66f8);
+static_assert(offsetof(EnginePrefix, snapshot) == 0x0);
+static_assert(offsetof(EnginePrefix, capacity) == 0x4);
+static_assert(offsetof(EnginePrefix, cursor) == 0x8);
+static_assert(offsetof(EnginePrefix, growth) == 0xc);
+static_assert(offsetof(EnginePrefix, saveSlots) == 0x14);
+static_assert(offsetof(EnginePrefix, saveLabels) == 0xfb4);
+static_assert(offsetof(EnginePrefix, createPending) == 0xfc8);
+static_assert(offsetof(EnginePrefix, snapshotReady) == 0xfc9);
+static_assert(offsetof(EnginePrefix, writePending) == 0xfca);
+static_assert(offsetof(EnginePrefix, loadPending) == 0xfcb);
+static_assert(offsetof(EnginePrefix, saveSlot) == 0xfcc);
 static_assert(offsetof(EnginePrefix, thumbnailWidth) == 0xfd0);
 static_assert(offsetof(EnginePrefix, thumbnailHeight) == 0xfd4);
 static_assert(offsetof(EnginePrefix, controlPulse) == 0xfd8);
+static_assert(offsetof(EnginePrefix, resumeSweep) == 0xfd9);
 static_assert(offsetof(EnginePrefix, readTextBits) == 0xfdc);
 static_assert(offsetof(EnginePrefix, dissolveTile) == 0x100fdc);
 static_assert(offsetof(EnginePrefix, dissolveMode) == 0x101010);
@@ -1360,6 +1385,25 @@ static_assert(offsetof(MovieSurface, textureWidth) == 0x194);
 static_assert(offsetof(MovieSurface, textureHeight) == 0x198);
 static_assert(offsetof(MovieSurface, received) == 0x19c);
 static_assert(offsetof(MovieSurface, sync) == 0x1a0);
+
+struct SaveInfo {
+    std::uint16_t year; // +0x0
+    std::uint8_t month; // +0x2
+    std::uint8_t day; // +0x3
+    std::uint8_t weekday; // +0x4
+    std::uint8_t hour; // +0x5
+    std::uint8_t minute; // +0x6
+    std::uint8_t gap_7[0x1];
+    ptr32 labels[3]; // +0x8
+};
+static_assert(sizeof(SaveInfo) == 0x14);
+static_assert(offsetof(SaveInfo, year) == 0x0);
+static_assert(offsetof(SaveInfo, month) == 0x2);
+static_assert(offsetof(SaveInfo, day) == 0x3);
+static_assert(offsetof(SaveInfo, weekday) == 0x4);
+static_assert(offsetof(SaveInfo, hour) == 0x5);
+static_assert(offsetof(SaveInfo, minute) == 0x6);
+static_assert(offsetof(SaveInfo, labels) == 0x8);
 
 #pragma pack(pop)
 } // namespace fvp::layout32

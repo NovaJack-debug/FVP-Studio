@@ -2,6 +2,7 @@
 from fixtures import header, require
 from controls_oracle import Controls
 from oracle import Reference, ENGINE, MANAGER, THREAD, GLOBALS, TEXT, VIDEO
+from save_oracle import NAMES as SAVES, SaveProbe
 
 
 DIALOGS = {"Debmess", "SysProjFolder", "ExitDialog", "InputSetClick"}
@@ -9,6 +10,8 @@ LIPS = ENGINE + 0x683E74
 
 
 def effect(r, name, i):
+    if name in SAVES:
+        return r.saves.effect()
     if name.startswith("Movie"):
         return r.movie.effect()
     if name in ("LipAnim", "LipSync"):
@@ -133,7 +136,8 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     if mounts:
         from resources_oracle import ResourceProbe
         r.mounted = ResourceProbe(r, mounts)
-    if cards or mounts:
+    saves = any(c["name"] in SAVES for c in h.calls)
+    if cards or mounts or saves:
         from graph_oracle import GraphProbe
         r.cards = GraphProbe(r, cards or {}, bool(mounts))
     else:
@@ -141,12 +145,15 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     parts = any(c["name"].startswith("Parts") for c in h.calls)
     moving = any(c["name"].startswith(("Motion", "V3DMotion", "Snow", "Lip")) for c in h.calls)
     r.controls = Controls(r, parts or moving)
+    if saves:
+        from fixtures import save_resume
+        r.saves = SaveProbe(r, fixture == save_resume())
     if any(c["name"].startswith("Lip") for c in h.calls):
         r.controls.invoke(0x424060, LIPS)
-    if any(c["name"].startswith(("Sound", "Audio", "Lip", "Movie")) for c in h.calls):
+    if saves or any(c["name"].startswith(("Sound", "Audio", "Lip", "Movie")) for c in h.calls):
         from sound_oracle import SoundProbe
         r.sound = SoundProbe(r)
-    if any(c["name"].startswith("Movie") for c in h.calls):
+    if saves or any(c["name"].startswith("Movie") for c in h.calls):
         from movie_oracle import MovieProbe
         r.movie = MovieProbe(r, movies)
     if any(c["name"] in ("GaijiLoad", "TextRepaint", "TextPrint") for c in h.calls):
@@ -158,7 +165,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
         r.controls.invoke(0x4227D0, TRACKS)
         for i in range(64):
             r.controls.invoke(0x441C50, PARTS + i * 0x34)
-    if any(c["name"].startswith("History") for c in h.calls):
+    if saves or any(c["name"].startswith("History") for c in h.calls):
         r.controls.invoke(0x442BE0, ENGINE + 0x6A49C0)
     if any(c["name"] == "TextSuspendChr" for c in h.calls):
         for i in range(32):
@@ -172,7 +179,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     for _ in range(limit):
         row = begin_step(r, THREAD, h, fixture)
         heavy = row.get("native", "").startswith(("Graph", "Parts", "Snow", "Gaiji", "Text", "Sound", "Audio"))
-        r.step(8000000 if heavy else 50000)
+        r.step(8000000 if heavy or row.get("native") in SAVES else 50000)
         end_step(r, THREAD, h, row)
         yield row
         if row["yield"] and not row["sp"]:
@@ -223,11 +230,14 @@ def scheduled(r, h, fixture, frames, limit):
         output = []
         r.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
         sweeping = True
-        r.run(0x43F63B, 0x43F699, 5000000)
+        resume = hasattr(r, "saves") and r.read(ENGINE+0xFD9, "<B")[0]
+        r.run(0x43F61C if resume else 0x43F63B, 0x43F699, 5000000)
         sweeping = False
         require(pending is None and r.cpu.reg_read(ESP) == STACK, "scheduler state")
         yield from output
         r.controls.advance(sample[0])
+        if hasattr(r, "saves"):
+            r.saves.finish()
         threads = []
         for i in range(32):
             t = THREAD + i * 0xB28
@@ -239,4 +249,6 @@ def scheduled(r, h, fixture, frames, limit):
                                                    r.read(ENGINE + 0x10101C, "<i")[0]])
         if hasattr(r, "text"):
             summary["text"] = r.text.snapshot()
+        if hasattr(r, "saves"):
+            summary["save"] = r.saves.effect()
         yield summary

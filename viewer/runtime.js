@@ -31,9 +31,69 @@ function progressPage(){
     <div class="card"><div class="line"><h2>接口与缺口</h2>${tag(fmt(p.steps)+" 步对照","good")}</div>
       <p class="note">名称有样例表示部分行为经过原版函数核对，也包含四个共享空实现的名称。调用位置的数量受脚本结构影响，不能等同于实际执行频次和游戏完成度。</p>
       ${table(["类别","名称","静态位置","待还原"],groupRows)}
-      <h3 class="panel-title">优先检查的高频调用</h3>
-      <div class="gap-list">${pending}</div>
+      ${pending ? `<h3 class="panel-title">优先检查的高频调用</h3><div class="gap-list">${pending}</div>` :
+        `<p class="hint space">所有注册名都已有行为样例。下一步重点检查存读档、设备恢复与长时间运行。</p>`}
+    </div>
+    <div class="card">
+      <div class="line"><h2>一份存档的 31 段数据</h2>${pill("struct/SaveInfo","槽头结构")}</div>
+      <p class="note">这是「双线程恢复」原创样例的第一个快照。每段都在原版写入和读回时核对起点。标签、时间、图片和路径都由测试提供。改变脚本或资源会移动后续字段。</p>
+      <div class="runtime-grid">
+        <div class="chart">
+          <svg id="saveMap" viewBox="0 0 480 148" role="img" aria-label="原版存档各段占用的字节范围"></svg>
+          <div class="tiles"><button id="savePrev" class="btn" aria-label="上一段">←</button>
+          <select id="saveSection" aria-label="存档数据段">${db.save_layout.slice(0,-1).map((s,i)=>
+            `<option value="${i}">${i+1} · ${escapeText(s.label)}</option>`).join("")}</select>
+          <button id="saveNext" class="btn" aria-label="下一段">→</button></div>
+        </div>
+        <div><div id="saveFields"></div><div class="tiles space">
+          ${pill("fn/"+0x3de90,"生成快照")} ${pill("fn/"+0x3ee90,"读回快照")}
+        </div></div>
+      </div>
+      <h3 class="panel-title">读回 7 号槽时，脚本如何继续？</h3>
+      <p class="hint space">第 2 帧改写两个变量，结束时读档。点击帧号比较最后一条指令和帧末处理后的线程。没有指令的帧不会记录变量。</p>
+      <div class="tiles" id="resumeFrames">${db.restore.map(r=>`<button class="btn" data-restore="${r.frame}">第 ${r.frame} 帧</button>`).join("")}</div>
+      <div id="resumeData" class="space"></div>
     </div></div>`;
+  const select = $("saveSection"), parts = db.save_layout.slice(0,-1);
+  const total = db.save_layout[parts.length].sample_offset;
+  const x = b => 12 + b * 456 / total;
+  function saveMap(i){
+    const s = parts[i], end = s.sample_offset + s.sample_length;
+    select.value = i;
+    $("savePrev").disabled = !i;
+    $("saveNext").disabled = i === parts.length-1;
+    const center = x((s.sample_offset+end)/2);
+    const label = Math.max(104,Math.min(center,376));
+    $("saveMap").innerHTML = `<text x="12" y="20">0</text><text x="468" y="20" text-anchor="end">${fmt(total)} 字节</text>
+      ${parts.map((q,j)=>`<rect x="${x(q.sample_offset)}" y="32" width="${456*q.sample_length/total}" height="40"
+        fill="${i===j?"#bb531f":j%2?"#bfded5":"#569a8a"}"><title>${escapeText(q.label)}　${fmt(q.sample_length)} 字节</title></rect>`).join("")}
+      <path d="M${center} 54V80L${label} 100" stroke="#ae471e" stroke-width="2" fill="none"/>
+      <circle cx="${center}" cy="54" r="4" fill="#ad4515"/>
+      <text x="${label}" y="122" text-anchor="middle" style="font-size:16px;font-weight:600;fill:#8e3a13">${escapeText(s.label)}</text>`;
+    $("saveFields").innerHTML = table(["双线程样例","观测值"],[
+      ["段长",fmt(s.sample_length)+" 字节 "+tag(s.fixed?"固定":"可变")],
+      ["偏移范围",fmt(s.sample_offset)+" 至 "+fmt(end-1)],
+      ["写入 RVA",hex(s.write_rva)],["读回 RVA",hex(s.read_rva)]]);
+  }
+  select.onchange=()=>saveMap(+select.value);
+  $("savePrev").onclick=()=>saveMap(+select.value-1);
+  $("saveNext").onclick=()=>saveMap(+select.value+1);
+  saveMap(14);
+  const controls = $("resumeFrames").querySelectorAll("button");
+  const notes = ["保存普通变量和休眠的 1 号线程。","读档前的脚本已删除 1 号线程。帧末恢复时，1 号线程重新出现。",
+    "从第 32 槽继续轮询，已到末尾。这一帧没有执行脚本。","普通变量回到 111，临时变量保留 2。被唤醒的 1 号线程再把普通变量改成 333。",
+    "0 号线程退出。","所有线程已退出。"];
+  function showResume(i){
+    const r=db.restore[i];
+    controls.forEach((btn,j)=>btn.classList.toggle("active",i===j));
+    $("resumeData").innerHTML=table(["观测位置","第 "+r.frame+" 帧"],[
+      ["调用",r.calls.map(name=>pill("api/"+name,name)).join(" ") || (r.steps?"无原生调用":"无脚本指令")],
+      ["最后一条指令后",r.values.length?"普通变量 "+r.values[0]+"　临时变量 "+r.values[1]:"—"],
+      ["帧末线程",r.slots.map(t=>t[0]+" 号 "+(t[1]&4?"休眠":"可执行")+" @ "+hex(t[3])).join("　")||"无"],
+      ["累计写入 / 读回",r.status[21]+" / "+r.status[22]]])+`<p class="hint space">${notes[i]}</p>`;
+  }
+  controls.forEach((btn,i)=>btn.onclick=()=>showResume(i));
+  showResume(1);
 }
 
 function runtimePage(){

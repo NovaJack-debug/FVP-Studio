@@ -1534,7 +1534,146 @@ def movie_stage():
     return f.emit("ret").finish()
 
 
+def save_limits():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for i in (None, -1, 1000, 1.0, True, "wrong"):
+        f.call("SaveWrite", i).call("Load", i)
+        f.call("SaveData", 1, i, None).call("SaveData", 3, 1, i)
+    for i in (-1, 4, None, 0.0, True):
+        f.call("SaveCreate", i, "skip")
+    for i in (-1, 14, None, 0.0, True):
+        f.call("SaveData", i, 2, 1)
+    for i in range(1, 14):
+        f.call("SaveData", i, 999, 4096)
+    for i in range(3):
+        f.call("SaveCreate", i, "keep").call("SaveCreate", i, None)
+    f.call("SaveData", 0, None, None).call("SaveWrite", 999)
+    return f.emit("ret").finish()
+
+
+SCHEDULES["save_catalog"] = FRAMES["save_catalog"] = [sample(7)]*5
+
+
+def save_catalog():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SaveThumbSize", 23, 15)
+    f.push(0).push("Ch").push(".1").emit("add").emit("sys", "SaveCreate")
+    f.call("SaveCreate", 1, "First").call("SaveCreate", 2, "Note")
+    f.call("SaveCreate", 3, 0).call("SaveData", 1, 0, None).call("ThreadNext")
+    for i in (1, *range(4, 13)):
+        f.call("SaveData", i, 0, None)
+        if 4 <= i <= 6:
+            f.emit("result").push(("Ch.1", "First", "Note")[i-4]).emit("eq").emit("setglobal", i-4)
+    f.call("SaveData", 13, 0, 4095).call("SaveData", 13, 0, 4096)
+    f.call("SaveData", 3, 0, 999).call("SaveData", 2, 0, None).call("ThreadNext")
+    f.call("SaveData", 0, None, None).call("SaveData", 1, 0, None).call("SaveData", 1, 999, None)
+    f.call("SaveData", 13, 999, 0).call("SaveData", 4, 999, None)
+    f.call("SaveCreate", 1, "Second").call("SaveCreate", 2, "").call("SaveCreate", 3, None)
+    f.call("ThreadNext").call("SaveWrite", 9).call("SaveData", 1, 9, None)
+    f.call("SaveData", 13, 9, 1).call("SaveData", 5, 9, None)
+    f.emit("result").push("Second").emit("eq").emit("setglobal", 3)
+    f.call("SaveData", 0, 0, 0).call("SaveData", 1, 9, None).call("ThreadNext")
+    f.call("SaveData", 1, 9, None).call("SaveData", 13, 9, 1)
+    f.call("SaveData", 3, 9, 9).call("SaveData", 1, 9, None)
+    f.call("SaveData", 3, 8, 999).call("SaveData", 1, 999, None)
+    return f.emit("ret").finish()
+
+
+SCHEDULES["save_resume"] = FRAMES["save_resume"] = [sample(5)]*6
+
+
+def save_resume():
+    f = Fixture(14, (5, 1)).label("main").emit("init", 0, 1)
+    f.push(111).emit("setglobal", 0).push(9).emit("setlocal", 0)
+    f.push(5).push(42).emit("setgtable", 1)
+    f.push("ab").push("cd").emit("add").emit("setglobal", 2)
+    f.push(1).emit("setglobal", 5).call("TimerSet", 3, 1000)
+    f.call("SaveThumbSize", 20, 15).call("SaveCreate", 0, "Before")
+    f.spawn(1, "worker").call("SaveCreate", 3, 7).call("ThreadNext")
+    f.emit("result").emit("jz", "mutate")
+    f.emit("local", 0).emit("setglobal", 3)
+    f.push(5).emit("gtable", 1).emit("setglobal", 4)
+    f.emit("global", 2).push("abcd").emit("eq").emit("setglobal", 2)
+    f.call("TimerGet", 3, None).call("SaveData", 4, 7, None)
+    f.call("ThreadRaise", 8).call("ThreadNext").emit("ret")
+    f.label("mutate").push(222).emit("setglobal", 0).push(33).emit("setlocal", 0)
+    f.push(5).push(17).emit("setgtable", 1)
+    f.push(88).emit("setglobal", 2).push(2).emit("setglobal", 5)
+    f.call("SaveCreate", 0, "After").call("TimerSet", 3, 2000)
+    f.call("ThreadExit", 1).call("Load", 7).push(-1).emit("setglobal", 0).emit("ret")
+    f.label("worker").emit("init", 0, 0).call("ThreadSleep", 8)
+    f.push(333).emit("setglobal", 0).emit("ret")
+    return f.finish()
+
+
+SCHEDULES["save_pending"] = FRAMES["save_pending"] = [sample(2)]*4
+
+
+def save_pending():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SaveWrite", 5).call("SaveWrite", 8).call("ThreadNext")
+    f.call("SaveCreate", 3, -1).call("ThreadNext")
+    f.call("SaveData", 1, 5, None).call("SaveData", 1, 8, None)
+    f.call("SaveData", 13, 8, 123).call("SaveWrite", 999).call("SaveWrite", 0)
+    f.call("ThreadNext").call("SaveData", 0, 0, 0)
+    f.call("SaveData", 1, 999, None).call("SaveData", 1, 0, None)
+    return f.emit("ret").finish()
+
+
+SCHEDULES["save_scene"] = FRAMES["save_scene"] = [sample(13)]*6
+
+
+def save_scene():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SaveThumbSize", 31, 27).call("SaveCreate", 0, "Motion")
+    f.call("HistorySet", 0, "Saved").call("HistorySet", 2, 42)
+    f.call("HistorySet", None, None).call("HistorySet", 1, "Next")
+    f.call("ColorSet", 5, 255, 3, 5, 7)
+    f.call("PrimSetTile", 10, 5, 21, 42, 100, 300).call("PrimGroupIn", 10, 0)
+    f.call("PrimSetDraw", 10, True)
+    f.call("MotionMove", 10, 21, 42, 121, 242, 100, 1, None)
+    f.call("MotionAlpha", 10, 255, 0, 100, 0, None)
+    f.call("V3DSet", 33, 44, 55).call("V3DMotion", 133, 244, 355, 100, 1, None)
+    f.call("Snow", *SNOW).call("SnowStart", 0, 1)
+    f.call("ControlMask", True).call("CursorShow", True)
+    f.call("SaveCreate", 3, 23).call("ThreadNext").emit("result").emit("jz", "edit")
+    f.call("HistoryGet", 0, 1).emit("result").push("Saved").emit("eq").emit("setglobal", 0)
+    f.call("HistoryGet", 2, 1).emit("result").emit("setglobal", 1)
+    f.call("HistoryGet", 1, 0).emit("result").push("Next").emit("eq").emit("setglobal", 2)
+    f.call("CursorChange", 1).call("ControlPulse")
+    f.call("PrimSetDraw", 10, True).call("ColorSet", 5, None, None, None, None)
+    f.call("MotionMoveTest", 10).call("MotionAlphaTest", 10).call("V3DMotionTest")
+    f.call("SnowStart", 0, 0).call("Rand").call("ThreadNext")
+    f.call("PrimSetDraw", 10, True).call("V3DSet", None, None, None)
+    f.call("SnowStop", 0, None).emit("ret")
+    f.label("edit").call("ColorSet", 5, 17, 39, 111, 71).call("V3DMotionStop")
+    f.call("MotionMove", 10, 0, 0, 701, 555, 12, 1, None).call("PrimSetDraw", 10, None)
+    f.call("SnowStop", 0, True).call("HistorySet", 1, "Changed")
+    f.call("CursorShow", None).call("ControlMask", None).call("Load", 23).emit("ret")
+    return f.finish()
+
+
+SCHEDULES["save_switch"] = FRAMES["save_switch"] = [sample(3)]*8
+
+
+def save_switch():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SaveThumbSize", 200, 150).call("SaveCreate", 0, "A")
+    f.call("SaveCreate", 3, 1).call("ThreadNext").emit("result").emit("jz", "new")
+    f.call("SaveWrite", 3).call("SaveData", 4, 3, None)
+    f.emit("result").push("A").emit("eq").emit("setglobal", 0)
+    f.call("SaveData", 5, 3, None).emit("result").push("").emit("eq").emit("setglobal", 1)
+    f.call("ThreadNext").call("SaveData", 13, 3, 3).emit("ret")
+    f.label("new").call("SaveCreate", 0, "B").call("SaveCreate", 1, "Later")
+    f.call("SaveCreate", 3, 2).call("ThreadNext")
+    f.call("SaveData", 3, 1, 4).call("SaveData", 2, 1, None)
+    f.call("Load", 4).emit("ret")
+    return f.finish()
+
+
 CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
+         save_scene, save_switch,
+         save_limits, save_catalog, save_resume, save_pending,
          movie_cycle, movie_fail,
          lip_pool, lip_cycle,
          sound_bounds, sound_fades, sound_skip, sound_levels, sound_groups,
@@ -1576,7 +1715,8 @@ if __name__ == "__main__":
     for name, make in (("input", input_frames), ("schedule", thread_order), ("hit", hit_sprite),
                        ("parts", parts_motion), ("snow", snow_motion), ("stage", stage),
                        ("text", text_wait), ("text-pulse", text_pulse), ("voice", sound_fades),
-                       ("lip", lip_cycle), ("movie", movie_cycle), ("film", movie_stage)):
+                       ("lip", lip_cycle), ("movie", movie_cycle), ("film", movie_stage),
+                       ("save", save_resume), ("catalog", save_catalog), ("save-scene", save_scene)):
         (output.parent / (name + ".hcb")).write_bytes(make())
         (output.parent / (name + ".frames")).write_text(frame_text(FRAMES[make.__name__]), encoding="ascii")
         for slot, raw in CARDS.get(make.__name__, {}).items():

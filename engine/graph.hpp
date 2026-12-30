@@ -11,6 +11,15 @@ struct Image {
     int width = 0, height = 0, x = 0, y = 0, pivotX = 0, pivotY = 0, type = 0, frames = 1;
     std::array<int, 3> color{100, 100, 100};
 
+    // SaveData(13) creates a single, opaque texture with no backing NVSG.
+    Image(Size size, const Byte* bgra) : width(size.width), height(size.height) {
+        pixels.resize(std::size_t(width) * height);
+        for (auto& pixel : pixels) {
+            pixel = bgra[0] | (bgra[1] << 8) | (bgra[2] << 16) | 0xff000000u;
+            bgra += 4;
+        }
+    }
+
     explicit Image(std::vector<Byte> raw) : source(std::move(raw)) {
         check(source.size() >= 32 && source[0] == 'N' && source[1] == 'V'
               && source[2] == 'S' && source[3] == 'G', "expected a raw NVSG test card");
@@ -32,6 +41,7 @@ struct Image {
         pivotY = word(18);
     }
     void upload() {
+        check(source.size() >= 32, "GraphLoad needs an NVSG source");
         color = {100, 100, 100};
         pixels.resize(std::size_t(width) * height * frames);
         const Byte* p = source.data() + 32;

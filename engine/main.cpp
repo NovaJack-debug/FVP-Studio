@@ -204,6 +204,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         }
         render::writePlan(std::cout, renderer.frame(d, std::move(loaded)));
         media.advance();
+        vm->finishFrame();
         req.mask = {};
     };
     if (sequence) {
@@ -249,6 +250,21 @@ static std::array<std::uint32_t, 2> pixelSums(const Images& bank, int id) {
         weighted += ++n * pixel;
     }
     return {sum, weighted};
+}
+
+static void saveSummary(const Saves& s) {
+    const auto ids = [](const auto& directory) {
+        unsigned sum = 0;
+        for (const auto& it : directory) sum += 1 + it.first;
+        return sum;
+    };
+    std::string_view head;
+    if (s.buffer) head = {reinterpret_cast<const char*>(s.buffer->prefix.data()), s.buffer->prefix.size()};
+    numbers(s.create, bool(s.buffer), s.write, s.load, s.slot,
+            s.cache.size(), ids(s.cache), s.files.size(), ids(s.files),
+            s.labels[0].size(), weightedBytes(s.labels[0]), s.labels[1].size(), weightedBytes(s.labels[1]),
+            s.labels[2].size(), weightedBytes(s.labels[2]), head.size(), weightedBytes(head),
+            s.lastGraph, s.lastSize.width, s.lastSize.height, s.lastPixels, s.writes, s.loads, s.resume);
 }
 
 // Only the affected record, using the order in db/trace.json. No dialogue.
@@ -416,6 +432,8 @@ static void effect(const Vm& vm) {
                 pcm.attenuation, pcm.bytes, pcm.rate, pcm.channels, pcm.bits);
     } else if (name == "SaveThumbSize") {
         numbers(host.display.thumbnail.width, host.display.thumbnail.height);
+    } else if (name == "SaveData" || name == "Load" || name == "SaveCreate" || name == "SaveWrite") {
+        saveSummary(host.saves);
     } else if (name == "ColorSet" && id >= 0 && id <= 255) {
         numbers(host.display.palette[unsigned(id)]);
     } else if ((name == "FlagSet" || name == "FlagGet") && id >= 0 && id < 2048) {
@@ -572,6 +590,13 @@ static void schedule(Vm& vm, std::istream& in) {
         const auto& fade = vm.host.display.dissolve;
         std::cout << "],\"transition\":";
         numbers(fade.kind, fade.elapsed);
+        if (std::any_of(vm.code.imports.begin(), vm.code.imports.end(), [](const Native* n) {
+                return n->api == Api::SaveData || n->api == Api::SaveCreate
+                       || n->api == Api::SaveWrite || n->api == Api::Load;
+            })) {
+            std::cout << ",\"save\":";
+            saveSummary(vm.host.saves);
+        }
         if (std::any_of(vm.code.imports.begin(), vm.code.imports.end(), [](const Native* n) {
                 return n->api == Api::GaijiLoad || n->api == Api::TextPrint || n->api == Api::TextRepaint;
             })) textSnapshot(vm);
@@ -730,6 +755,8 @@ int main(int argc, char** argv) {
                 const auto s = readSample(std::cin);
                 vm->advance(s.ticks);
                 vm->host.display.dissolve.advance(vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks);
+                vm->finishFrame();
+                check(!vm->host.saves.resume, "use schedule to resume a saved sweep");
                 vm->host.input.sample(s, vm->host.display.presentation.canvas);
                 vm->host.sound.advance(unsigned(s.ticks));
                 check(t.ready(s.ticks, vm->host.display.dissolve.kind), "use schedule for a blocked thread");

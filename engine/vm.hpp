@@ -10,6 +10,7 @@
 #include "sound.hpp"
 #include "lips.hpp"
 #include "movie.hpp"
+#include "save.hpp"
 #include <bitset>
 #include <set>
 #include <utility>
@@ -46,6 +47,7 @@ struct Host {
     SoundBank sound;
     Lips lips;
     Movie movie;
+    Saves saves;
 
     void mountImage(Images& bank, int id, Value path, Values& values, bool sheet) {
         if (!resources.enabled()) return;
@@ -78,6 +80,9 @@ struct Host {
 
     Value invoke(const Native& fn, const Value* a, bool& pause, Values& values, bool allowMove) {
         switch (fn.api) {
+        case Api::Load: case Api::SaveCreate: case Api::SaveData: case Api::SaveWrite:
+            return saves.request(fn.api, a, values, pause, display.thumbnail, images,
+                                 graphs, graphRevisions);
         case Api::Movie: return movie.start(a, values, sound);
         case Api::MovieState: return movie.state(a[0]);
         case Api::MovieStop: movie.stop(); break;
@@ -430,6 +435,61 @@ private:
     }
 };
 
+// In-memory continuation. Captures the non-transient globals and all slots,
+// never the directory itself. VM values share pool indices within a snapshot.
+struct SaveState {
+    std::vector<Value> globals;
+    std::array<Thread, 32> threads;
+    Values values;
+    std::array<Timer, 16> timers;
+    bool suspended;
+    std::array<std::uint32_t, 256> palette;
+    Backlog backlog;
+    std::array<Primitive, 4096> primitives;
+    Motion motion;
+    Lips lips;
+    std::array<int, 3> camera;
+    int exitGroup;
+    std::array<Snow, 2> snow;
+    bool mask, cursor;
+    std::size_t bytes;
+
+    SaveState(const std::vector<Value>& vars, unsigned count, const std::array<Thread, 32>& tasks,
+              const Values& v, const Host& host)
+        : globals(vars.begin(), vars.begin() + count), threads(tasks), values(v),
+          timers(host.clock.timers), suspended(host.clock.suspended), palette(host.display.palette),
+          backlog(host.backlog), primitives(host.display.primitives), motion(host.motion),
+          lips(host.lips), camera(host.display.camera), exitGroup(host.display.exitGroup),
+          snow(host.display.snow), mask(host.input.mask), cursor(host.input.visible),
+          bytes(sizeof(SaveState) + v.storage() + count * sizeof(Value)) {
+        for (const auto& line : backlog.lines)
+            for (const auto& text : line.fields) bytes += text.size();
+        for (const auto& f : snow) bytes += f.flakes.size() * (sizeof(Flake)+sizeof(int));
+        for (const auto* tracks : {&motion.alpha, &motion.move, &motion.angle, &motion.scale, &motion.depth})
+            bytes += tracks->size() * (sizeof(Tween) + 64);
+        for (const auto& item : motion.animations)
+            bytes += item.second.frames.size() * sizeof(Animation::Frame) + sizeof(Animation) + 64;
+    }
+
+    void apply(Host& host) const {
+        host.clock.timers = timers;
+        host.clock.suspended = suspended;
+        host.display.palette = palette;
+        host.backlog = backlog;
+        host.display.primitives = primitives;
+        host.motion = motion;
+        host.lips = lips;
+        host.display.camera = camera;
+        host.display.exitGroup = exitGroup;
+        host.display.snow = snow;
+        for (auto& field : host.display.snow)
+            field.populate(host.display.presentation.canvas, host.randomState);
+        host.display.dissolve.kind = 0;
+        host.input.mask = mask;
+        host.input.visible = cursor;
+    }
+};
+
 struct Vm {
     const Program& code;
     Values values;
@@ -453,6 +513,30 @@ struct Vm {
         return Value{Tag::Int, globals[code.globals].bits * 700u}.integer();
     }
     bool forceText() const { return (host.input.state & 2) || host.clock.pulse; }
+    void finishFrame() {
+        auto& s = host.saves;
+        if (s.create) {
+            std::size_t bytes = 0;
+            std::set<const Snapshot*> seen;
+            for (const auto* slots : {&s.files, &s.cache})
+                for (const auto& item : *slots)
+                    if (seen.insert(item.second.get()).second)
+                        bytes += item.second->state->bytes + item.second->prefix.size();
+            auto state = std::make_shared<SaveState>(globals, code.globals, threads, values, host);
+            check(bytes + state->bytes <= (128u << 20), "virtual save memory budget exceeded");
+            s.capture(host.display.thumbnail, std::move(state));
+        }
+        s.flush();
+        if (s.load) {
+            const auto saved = s.restore();
+            const auto& state = *saved->state;
+            std::copy(state.globals.begin(), state.globals.end(), globals.begin());
+            threads = state.threads;
+            for (auto& t : threads) t.result = Value::boolean(true);
+            values.restore(state.values);
+            state.apply(host);
+        }
+    }
     void advance(int ticks, bool renderNext = false) {
         auto& layout = host.typeset;
         layout.uploads.clear();
@@ -561,7 +645,10 @@ struct Vm {
         check(s.ticks >= 0 && s.ticks <= 300000, "scheduler ticks outside model limits");
         host.input.sample(s, host.display.presentation.canvas);
         host.sound.advance(unsigned(s.ticks));
-        for (unsigned i = 0; i < threads.size(); ++i) {
+        // Saved at sweep end with current = 32. A load sets the continuation
+        // flag, so the next sweep starts at this cursor, before a full reset.
+        const bool continuation = std::exchange(host.saves.resume, false);
+        for (unsigned i = continuation ? 32 : 0; i < threads.size(); ++i) {
             if (host.exitOverlay && i != exitThread) continue;
             current = i;
             auto& t = active();
@@ -580,6 +667,7 @@ struct Vm {
             host.display.dissolve.advance(host.exitOverlay ? 0 : host.clock.animationTicks);
         host.input.wheel = 0;
         host.input.repeat = 0;
+        if (!renderNext) finishFrame();
         current = 0;
     }
 };

@@ -366,6 +366,10 @@
       "note": "非 nil 时启用同步，检查声音播放位，按分段时间切换图层引用。",
       "source": "engine/lips.hpp"
     },
+    "Load": {
+      "note": "有效槽设置帧末读请求并让出当前线程。恢复后将所有线程结果置真，从保存的轮询序号续跑。",
+      "source": "engine/save.hpp"
+    },
     "MenuMessSkip": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
       "source": "engine/vm.hpp"
@@ -574,9 +578,21 @@
       "note": "CRT 线程状态更新后返回 15 位非负数，实验初始值固定为 1。",
       "source": "engine/vm.hpp"
     },
+    "SaveCreate": {
+      "note": "0 至 2 更新三条标签。3 请求帧末快照，第二参数为有效槽时同时请求写入。",
+      "source": "engine/save.hpp"
+    },
+    "SaveData": {
+      "note": "0 刷新，1 查存在，2 删除，3 复制，4 至 6 标签，7 至 12 本地日期时间，13 读缩略图到 Graph。",
+      "source": "engine/save.hpp"
+    },
     "SaveThumbSize": {
       "note": "缩略图宽 20 到 200，高 15 到 150。模型只记录尺寸。",
       "source": "engine/vm.hpp"
+    },
+    "SaveWrite": {
+      "note": "写入请求共用槽号。已有缓冲时还会先更新菜单缓存，实际写入在帧末。",
+      "source": "engine/save.hpp"
     },
     "Snow": {
       "note": "配置两组雪花之一，按图集、深度和共享随机数生成 1..1024 片，保留运行开关。",

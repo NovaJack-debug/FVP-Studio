@@ -48,6 +48,67 @@ class OfflineTests(unittest.TestCase):
     def rows(self, name, native):
         return [row for row in self.traces[name] if row.get("native") == native]
 
+    def test_save_layout(self):
+        fields = read_json("save_layout")
+        self.assertEqual(len(fields), 32)
+        self.assertEqual(fields[-1]["key"], "end")
+        self.assertEqual(fields[-1]["sample_offset"], 487781)
+        for a, b in zip(fields, fields[1:]):
+            self.assertEqual(a["sample_offset"] + a["sample_length"], b["sample_offset"])
+        lengths = {s["key"]: s["sample_length"] for s in fields}
+        self.assertEqual(lengths["threads"], 32 * 2845)
+        self.assertEqual(lengths["primitives"], 4096 * 52)
+        self.assertEqual(lengths["thumbnail"], 20 * 15 * 4)
+
+    def test_save_catalog(self):
+        rows = self.rows("save_catalog", "SaveData")
+        self.assertEqual([r["result"][1] for r in rows[5:11]], [2004, 2, 29, 0, 16, 37])
+        self.assertEqual(rows[11]["effect"][17:21], [4095, 23, 15, 220602122])
+        frames = [r["save"] for r in self.traces["save_catalog"] if "save" in r]
+        self.assertEqual(frames[0][15:17], [1406, 98871502])
+        self.assertEqual(frames[1][5:9], [1, 1000, 1, 1000])  # copied to slot 999
+        self.assertEqual(frames[-1][5:9], [0, 0, 0, 0])  # self-copy and missing source
+        self.assertEqual(self.traces["save_catalog"][-2]["globals"], [[1,0]] * 4)
+        self.assertTrue(all(not r["yield"] for r in self.rows("save_limits", "Load")))
+        self.assertTrue(all(r["effect"][:4] == [0]*4 for r in self.rows("save_limits", "Load")))
+
+    def test_save_pending_and_replacement(self):
+        frames = [r["save"] for r in self.traces["save_pending"] if "save" in r]
+        self.assertEqual(frames[0][:5], [0,0,1,0,8])
+        self.assertEqual(frames[2][5:9], [3, 1010, 2, 10])
+        self.assertEqual(frames[2][17:21], [123,96,72,4250224192])
+        self.assertEqual(frames[3][5:9], [2, 10, 2, 10])
+        switched = [r["save"] for r in self.traces["save_switch"] if "save" in r]
+        self.assertEqual(switched[2][9:15], [1, 65, 5, 1592, 0, 0])
+        self.assertEqual(switched[-1][17:20], [3,200,150])
+        self.assertEqual(switched[-1][-3:], [3,1,0])
+        self.assertEqual(self.rows("save_switch", "SaveData")[-1]["globals"][:2], [[1,0],[1,0]])
+
+    def test_saved_thread_and_pools(self):
+        rows = self.traces["save_resume"]
+        frames = [r for r in rows if "save" in r]
+        self.assertEqual([r["save"][-1] for r in frames], [0,1,0,0,0,0])
+        self.assertEqual(frames[0]["threads"], frames[1]["threads"])
+        self.assertEqual(frames[1]["threads"], frames[2]["threads"])
+        self.assertFalse(any("op" in r and r["frame"] == 3 for r in rows))
+        load = self.rows("save_resume", "Load")[0]
+        resumed = self.rows("save_resume", "TimerGet")[0]
+        self.assertEqual(load["globals"][0], [2,222])
+        self.assertEqual(resumed["globals"], [[2,111],[6,0],[1,0],[2,9],[2,42],[2,2]])
+        self.assertEqual(resumed["result"], [2,10])
+        self.assertEqual([r for r in rows if r.get("thread") == 1][-1]["globals"][0], [2,333])
+
+    def test_saved_scene(self):
+        layers = self.rows("save_scene", "PrimSetDraw")
+        self.assertEqual([r["effect"][7:9] for r in layers], [[21,42],[34,68],[47,94],[121,242]])
+        self.assertEqual([r["effect"][3] for r in layers], [255,222,189,0])
+        self.assertEqual(layers[-1]["globals"][:3], [[1,0],[2,42],[1,0]])
+        self.assertEqual(self.rows("save_scene", "V3DMotionTest")[0]["effect"][:3], [59,96,122])
+        self.assertEqual(self.rows("save_scene", "ControlPulse")[0]["effect"], [0,1])
+        colors = self.rows("save_scene", "ColorSet")
+        self.assertEqual(colors[0]["effect"], colors[2]["effect"])
+        self.assertNotEqual(colors[1]["effect"], colors[2]["effect"])
+
     def test_sound_alias_and_status(self):
         st = self.rows("audio_alias", "AudioState")
         self.assertEqual([r["result"][0] for r in st], [0,1,1,0,1,0,0,0])

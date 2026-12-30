@@ -110,6 +110,19 @@ class Values {
 public:
     explicit Values(const Program& program) : code(program) {}
 
+    void restore(const Values& saved) {
+        check(&code == &saved.code, "different script in VM snapshot");
+        strings = saved.strings;
+        tables = saved.tables;
+    }
+
+    std::size_t storage() const {
+        std::size_t bytes = 0;
+        for (const auto& s : strings.objects) bytes += s.size();
+        for (const auto& t : tables.objects) bytes += t.cells.size() * sizeof(Table::Cell);
+        return bytes;
+    }
+
     Value makeString(std::string text) {
         const unsigned id = strings.allocate();
         strings.objects[id] = std::move(text);

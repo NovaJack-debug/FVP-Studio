@@ -129,7 +129,7 @@ struct Display {
     int fontCount = 8; // synthetic font catalogue in the reference probes
     int selectedFont = 0;
     Presentation presentation;
-    Size thumbnail{};
+    Size thumbnail{96, 72};
     std::vector<Size> thumbnailRequests;
     int exitGroup = 0;
     std::array<int, 3> camera{};
