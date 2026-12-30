@@ -5,10 +5,11 @@ from pathlib import Path
 import sys
 
 from layout import ROOT, read_json, require
+from progress import report
 from read import lift, pseudocode
 
 sys.path.insert(0, str(ROOT / "tests"))
-from fixtures import demo  # noqa: E402
+from fixtures import demo, motion_curves, thread_order, FRAMES  # noqa: E402
 from support import DEFAULT_MODEL, trace, digest  # noqa: E402
 from render_cases import predictions, summary  # noqa: E402
 
@@ -49,9 +50,43 @@ def main():
     ui = ROOT / "viewer"
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
-          "renderer", "hardware", "images", "cg_path")}
+          "renderer", "hardware", "images", "cg_path", "progress")}
+    require(db["progress"] == report(), "regenerate progress.json first")
+    for case in (motion_curves, thread_order):
+        name = case.__name__
+        rows = trace(args.model.resolve(), case(), frames=FRAMES[name], schedule=case == thread_order)
+        require(digest(rows) == db["verification"]["tests"][name]["trace_sha256"], name + " drift")
+        if case == motion_curves:
+            rows = [r["effect"] for r in rows if r.get("native") == "MotionAlphaTest"]
+            clock, db["curves"] = 0, []
+            for i, sample in enumerate(FRAMES[name]):
+                clock += sample[0]
+                db["curves"].append(dict(t=clock, layers=rows[5*i:5*i+5]))
+        else:
+            db["sweeps"] = []
+            for row in (r for r in rows if "threads" in r):
+                steps = [r for r in rows if r["frame"] == row["frame"] and "op" in r]
+                row["calls"] = [[r["thread"], r["native"], r["index"]] for r in steps if "native" in r]
+                row["order"] = list(dict.fromkeys(r["thread"] for r in steps))
+                db["sweeps"].append(row)
     frames = predictions(args.model.resolve())
     require(summary(frames)["tests"] == db["renderer"]["tests"], "different renderer results")
+    db["stage"] = []
+    elapsed = 0
+    for i, data in enumerate(FRAMES["stage"], 1):
+        elapsed += data[0]
+        plan = frames[f"stage_{i}"]
+        # Show only the scene quads, before the fit-to-window presentation.
+        quads = []
+        for call in plan["calls"]:
+            if call[:2] == ["target", 0]:
+                break
+            if call[0] in ("solid", "draw"):
+                a, b = call[1], call[4]
+                quads.append([call[0], a[0]+.5, a[1]+.5, b[0]-a[0], b[1]-a[1], a[4] >> 24])
+        db["stage"].append(dict(frame=i, t=elapsed, quads=quads, point=data[4:6],
+                                records=len(plan["calls"]), output=plan["output"],
+                                allocations=sum(c[0] == "alloc" for c in plan["calls"])))
     db["plans"] = {name: compact_plan(frames[name]) for name in (
         "hcb_card", "hcb_overlay", "panel_tiles", "up", "uhd_preview", "history", "mask_test")}
     data = demo()
@@ -66,7 +101,7 @@ def main():
     html = (ui / "index.html").read_text(encoding="utf-8")
     for token, content in (("/*STYLE*/", (ui / "app.css").read_text(encoding="utf-8")),
                            ("/*CODE*/", "\n".join((ui / file).read_text(encoding="utf-8")
-                                                  for file in ("coverage.js", "render.js", "app.js"))),
+                                                  for file in ("coverage.js", "render.js", "runtime.js", "app.js"))),
                            ("/*DATA*/", payload)):
         require(html.count(token) == 1, "bad viewer template marker")
         html = html.replace(token, content)

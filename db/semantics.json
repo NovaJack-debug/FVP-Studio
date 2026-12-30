@@ -218,6 +218,30 @@
       "note": "将控制脉冲字段设为 1。",
       "source": "engine/vm.hpp"
     },
+    "CursorChange": {
+      "note": "光标形状接受 0 到 3。",
+      "source": "engine/controls.hpp"
+    },
+    "CursorMove": {
+      "note": "第三项非 nil 或临时变量 15 是整数 1 时，按客户区尺寸记录移位请求。",
+      "source": "engine/controls.hpp"
+    },
+    "CursorShow": {
+      "note": "非 nil 时显示选定形状。",
+      "source": "engine/controls.hpp"
+    },
+    "Dissolve": {
+      "note": "时长 1 至 300000。调色板编号、空值、字符串分别选择色块覆盖、撤去覆盖和同尺寸遮罩。第 4 和第 5 参都写 X。",
+      "source": "engine/display.hpp"
+    },
+    "DissolveWait": {
+      "note": "转场模式非零时 nil 查询返回 true。其他参数设置位 0x10 并让出，模式不大于 1 时恢复。",
+      "source": "engine/vm.hpp"
+    },
+    "ExitMode": {
+      "note": "1 和 2 写管理器 +0x81，3 和 4 切换退出叠层。模型限无关闭事件的单线程，未处理关闭消息。",
+      "source": "engine/vm.hpp"
+    },
     "FlagGet": {
       "note": "返回指定位的 true 或 nil。",
       "source": "engine/vm.hpp"
@@ -230,17 +254,177 @@
       "note": "对有限范围内的浮点数向零截断，非浮点参数返回整数 0。",
       "source": "engine/vm.hpp"
     },
+    "GraphLoad": {
+      "note": "可绑定解压后的 NVSG 原创卡，类型 0 补不透明 Alpha，类型 1 保留 BGRA。未绑定时只跟踪槽。",
+      "source": "engine/graph.hpp"
+    },
+    "GraphRGB": {
+      "note": "三个通道参数 0 到 200，非法时各自取 100。按当前像素就地调整并保留 Alpha。",
+      "source": "engine/graph.hpp"
+    },
+    "HistoryGet": {
+      "note": "nil 读取计数。其余从当前行向前取文本或整数，未设整数返回 nil。",
+      "source": "engine/history.hpp"
+    },
+    "HistorySet": {
+      "note": "nil 前进一条，0 和 1 复制文本，2 写入非负整数。最多保留 100 条。",
+      "source": "engine/history.hpp"
+    },
+    "InputFlash": {
+      "note": "清空按键状态和事件队列，保留光标、滚轮和前一轮状态。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetCursIn": {
+      "note": "逻辑点在左闭右开区域内且聚焦才为 true。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetCursX": {
+      "note": "客户区横坐标按画布宽度换算后取有符号低 16 位。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetCursY": {
+      "note": "客户区纵坐标按画布高度换算后取有符号低 16 位。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetDown": {
+      "note": "返回本轮新增的位。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetEvent": {
+      "note": "从 64 项队列读取类型及两个有符号值。零填充线程写入表槽 0，返回新表句柄。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetRepeat": {
+      "note": "读取重复按键位图，测试由外部输入。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetState": {
+      "note": "返回经组合位和 ControlMask 过滤的当前位图。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetUp": {
+      "note": "返回上一轮有、本轮清除的位。",
+      "source": "engine/controls.hpp"
+    },
+    "InputGetWheel": {
+      "note": "读取有符号滚轮值。",
+      "source": "engine/controls.hpp"
+    },
+    "IntToText": {
+      "note": "整数转有符号十进制文本，宽度 1 到 10 时在符号后补零。",
+      "source": "engine/controls.hpp"
+    },
     "MenuMessSkip": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
       "source": "engine/vm.hpp"
     },
-    "ExitMode": {
-      "note": "1 和 2 写管理器 +0x81，3 和 4 切换退出叠层。模型限无关闭事件的单线程，未处理关闭消息。",
-      "source": "engine/vm.hpp"
+    "MotionAlpha": {
+      "note": "按起止透明度线性插值，第五参数 1 表示保持到结束。",
+      "source": "engine/motion.hpp"
     },
-    "GraphLoad": {
-      "note": "图片编号 0 至 4095。nil 释放，字符串请求按 256 像素分块并标记引用图层。测试用合成描述代替文件加载。",
-      "source": "engine/vm.hpp"
+    "MotionAlphaStop": {
+      "note": "释放该图层的 MotionAlpha 记录，保留当前图层字段。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionAlphaTest": {
+      "note": "检查图层当前是否有活动的 MotionAlpha 记录。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionAnim": {
+      "note": "第四项 0、1 启动循环，2 启动单次，其余给当前序列追加帧。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionAnimStop": {
+      "note": "释放该图层的 MotionAnim 记录，保留当前图层字段。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionAnimTest": {
+      "note": "检查图层当前是否有活动的 MotionAnim 记录。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMove": {
+      "note": "按 x0、y0、x1、y1 捕获坐标，按 1 到 5 号曲线做整数插值。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveR": {
+      "note": "在两个有符号 16 位角度之间移动。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveRStop": {
+      "note": "释放该图层的 MotionMoveR 记录，保留当前图层字段。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveRTest": {
+      "note": "检查图层当前是否有活动的 MotionMoveR 记录。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveS2": {
+      "note": "按 x0、x1、y0、y1 捕获缩放值，每项 100 到 10000。线性 Y 以起始 X 为基数。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveS2Stop": {
+      "note": "释放该图层的 MotionMoveS2 记录，保留当前图层字段。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveS2Test": {
+      "note": "检查图层当前是否有活动的 MotionMoveS2 记录。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveStop": {
+      "note": "释放该图层的 MotionMove 记录，保留当前图层字段。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveTest": {
+      "note": "检查图层当前是否有活动的 MotionMove 记录。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveZ": {
+      "note": "按 16 位起点和终点改变深度，不自动设置投影位。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveZStop": {
+      "note": "释放该图层的 MotionMoveZ 记录，保留当前图层字段。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionMoveZTest": {
+      "note": "检查图层当前是否有活动的 MotionMoveZ 记录。",
+      "source": "engine/motion.hpp"
+    },
+    "MotionPause": {
+      "note": "参数 nil 时查询，否则接受 0、1。正常帧沿父组查暂停位。",
+      "source": "engine/motion.hpp"
+    },
+    "PartsAssign": {
+      "note": "把 0..63 号帧图关联到 0..4095 号底图，同时停止旧渐变。",
+      "source": "engine/parts.hpp"
+    },
+    "PartsLoad": {
+      "note": "读入指定的 NVSG 类型 2 内存图，nil 卸载。清除暂停并停止渐变。",
+      "source": "engine/parts.hpp"
+    },
+    "PartsMotion": {
+      "note": "让帧图在 1..300000 个时间单位内过渡到目标帧，最多同时运行 8 条。",
+      "source": "engine/parts.hpp"
+    },
+    "PartsMotionPause": {
+      "note": "第二参数为整数 0 或 1，设置局部动画暂停状态。",
+      "source": "engine/parts.hpp"
+    },
+    "PartsMotionStop": {
+      "note": "仅 1..63 号可直接停止。保留当前纹理。",
+      "source": "engine/parts.hpp"
+    },
+    "PartsMotionTest": {
+      "note": "仅 1..63 号可查询，轨道有效时返回真。",
+      "source": "engine/parts.hpp"
+    },
+    "PartsRGB": {
+      "note": "对帧图全部帧原地调整 RGB，不立即改写底图。",
+      "source": "engine/parts.hpp"
+    },
+    "PartsSelect": {
+      "note": "复制选中帧到目标 BGRA 图像，按分块边界裁剪，选择后停止渐变。",
+      "source": "engine/parts.hpp"
     },
     "PrimExitGroup": {
       "note": "选择正常图层之后额外绘制的根。编号 0 关闭额外绘制。",
@@ -258,9 +442,9 @@
       "note": "从父组移除，更新相邻节点和头尾。被移除节点的父编号改成 -1，保留旧兄弟编号。",
       "source": "engine/display.hpp"
     },
-    "V3DSet": {
-      "note": "三个整数参数分别覆盖观察点坐标。非整数保持原值。",
-      "source": "engine/vm.hpp"
+    "PrimHit": {
+      "note": "要求在画布内并接到根或退出组。色块查矩形和层 Alpha，图片查实际源像素。",
+      "source": "engine/graph.hpp"
     },
     "PrimSetAlpha": {
       "note": "图层 1 到 4095，仅接受 0 到 255 的整数。",
@@ -322,8 +506,24 @@
       "note": "整数限制在 100 到 10000。nil 撤销对应标志。",
       "source": "engine/display.hpp"
     },
+    "Rand": {
+      "note": "CRT 线程状态更新后返回 15 位非负数，实验初始值固定为 1。",
+      "source": "engine/vm.hpp"
+    },
     "SaveThumbSize": {
       "note": "缩略图宽 20 到 200，高 15 到 150。模型只记录尺寸。",
+      "source": "engine/vm.hpp"
+    },
+    "Snow": {
+      "note": "配置两组雪花之一，按图集、深度和共享随机数生成 1..1024 片，保留运行开关。",
+      "source": "engine/snow.hpp"
+    },
+    "SnowStart": {
+      "note": "开始或继续指定组，第二个实参不参与选组。",
+      "source": "engine/vm.hpp"
+    },
+    "SnowStop": {
+      "note": "停止指定组，保留已有坐标和配置。",
       "source": "engine/vm.hpp"
     },
     "SysAtSkipName": {
@@ -353,6 +553,14 @@
     "TextFontGet": {
       "note": "返回当前字体编号。测试状态初值 0。",
       "source": "engine/vm.hpp"
+    },
+    "TextFontName": {
+      "note": "非负且在枚举范围内时复制为动态字符串。",
+      "source": "engine/history.hpp"
+    },
+    "TextFontSet": {
+      "note": "−5 到枚举上限。先取名称，再查表，找不到时使用默认名称或第 0 项。",
+      "source": "engine/history.hpp"
     },
     "TextFormat": {
       "note": "设置间距与排版字段，第四个布局参数可推进横坐标。",
@@ -398,29 +606,77 @@
       "note": "接受 −1 到 300000。",
       "source": "engine/display.hpp"
     },
+    "TextSuspendChr": {
+      "note": "将文字槽的一段字符串拆成单字节或双字节字符，双字节按高字节在前保存。",
+      "source": "engine/history.hpp"
+    },
     "TextTest": {
       "note": "按字面量偏移检查并设置已读位。首次访问返回 true。",
       "source": "engine/vm.hpp"
     },
-    "ThreadNext": {
-      "note": "请求暂停本轮执行。模型下一步恢复同一线程。",
+    "ThreadExit": {
+      "note": "nil 选当前线程。0 停止全部并提交退出标记，1 到 31 停止对应槽。",
       "source": "engine/vm.hpp"
+    },
+    "ThreadNext": {
+      "note": "设置让出位，本次轮询不再解释该线程。",
+      "source": "engine/vm.hpp"
+    },
+    "ThreadRaise": {
+      "note": "遍历 32 个槽，唤醒等待此编号的线程，不保存提前发出的信号。",
+      "source": "engine/vm.hpp"
+    },
+    "ThreadSleep": {
+      "note": "整数作为信号编号，置位 4 并让出。",
+      "source": "engine/vm.hpp"
+    },
+    "ThreadStart": {
+      "note": "槽号 0 到 31，第二项为 HCB 入口。启动 0 号会先终止所有线程。",
+      "source": "engine/vm.hpp"
+    },
+    "ThreadWait": {
+      "note": "正整数置位 2 并让出，下一轮起扣减，剩余不大于 0 时继续。",
+      "source": "engine/vm.hpp"
+    },
+    "TimerGet": {
+      "note": "活动时返回已用时间，比例参数 1 到 10000 时按进度取整。结束后分别返回 0 或比例上限。",
+      "source": "engine/controls.hpp"
+    },
+    "TimerSet": {
+      "note": "槽 0 到 15，时长 1 到 100000，重新启用并清零已用时间。",
+      "source": "engine/controls.hpp"
+    },
+    "TimerSuspend": {
+      "note": "仅 true 解除暂停。nil 和整数 1 均暂停。",
+      "source": "engine/controls.hpp"
     },
     "TitleMenu": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
       "source": "engine/vm.hpp"
     },
+    "V3DMotion": {
+      "note": "从相机当前值移向三个目标。线性 Z 中间帧以起始 Y 为基数。",
+      "source": "engine/motion.hpp"
+    },
+    "V3DMotionPause": {
+      "note": "nil 查询相机暂停位，整数 0 或 1 设置。",
+      "source": "engine/motion.hpp"
+    },
+    "V3DMotionStop": {
+      "note": "立即写入三轴终点，清除活动曲线。",
+      "source": "engine/motion.hpp"
+    },
+    "V3DMotionTest": {
+      "note": "曲线非零表示活动。",
+      "source": "engine/motion.hpp"
+    },
+    "V3DSet": {
+      "note": "三个整数参数分别覆盖观察点坐标。非整数保持原值。",
+      "source": "engine/vm.hpp"
+    },
     "WindowMode": {
       "note": "处理 −1 到 6 的请求或查询。−1 分支依赖是否找到同尺寸显示模式。",
       "source": "engine/display.hpp"
-    },
-    "Dissolve": {
-      "note": "时长 1 至 300000。调色板编号、空值、字符串分别选择色块覆盖、撤去覆盖和同尺寸遮罩。第 4 和第 5 参都写 X。",
-      "source": "engine/display.hpp"
-    },
-    "DissolveWait": {
-      "note": "空参查询是否活动。非空参在活动时挂起当前线程，尚未模拟系统调度器恢复。",
-      "source": "engine/vm.hpp"
     }
   }
 }

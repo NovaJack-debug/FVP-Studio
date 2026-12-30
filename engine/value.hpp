@@ -41,6 +41,10 @@ struct Value {
 };
 static_assert(sizeof(Value) == 8 && offsetof(Value, bits) == 4);
 
+inline bool within(Value v, int low, int high) {
+    return v.is(Tag::Int) && v.integer() >= low && v.integer() <= high;
+}
+
 template<class T, std::size_t Capacity>
 struct Pool {
     std::array<T, Capacity> objects{};
@@ -106,6 +110,24 @@ class Values {
 public:
     explicit Values(const Program& program) : code(program) {}
 
+    Value makeString(std::string text) {
+        const unsigned id = strings.allocate();
+        strings.objects[id] = std::move(text);
+        return {Tag::String, id};
+    }
+
+    Value eventTable(int kind, int x, int y) {
+        const unsigned id = tables.allocate();
+        // InputGetEvent reads the word at result+2, unlike the usual payload
+        // at result+4. In a zero-backed thread it fills slot 0 even when
+        // the newly allocated result points at another slot.
+        auto& cells = tables.objects[0].cells;
+        for (const auto& c : cells)
+            check(!c.value.managed(), "InputGetEvent overwrite of managed cells is unsupported");
+        cells = {{0, Value::integer(kind)}, {1, Value::integer(x)}, {2, Value::integer(y)}};
+        return {Tag::Table, id};
+    }
+
     Value copy(Value v) {
         if (v.is(Tag::String)) strings.retain(v.bits);
         if (v.is(Tag::Table)) tables.retain(v.bits);
@@ -159,9 +181,7 @@ public:
         if (op == Op::Add && lhs.text() && rhs.text()) {
             const auto a = text(lhs), b = text(rhs);
             check(a.size() + b.size() <= (1u << 20), "model string size limit");
-            const unsigned id = strings.allocate();
-            strings.objects[id] = std::string(a) + std::string(b);
-            result = {Tag::String, id};
+            result = makeString(std::string(a) + std::string(b));
         } else if (op >= Op::Add && op <= Op::Mod) {
             result = arithmetic(op, lhs, rhs);
         } else if (op == Op::Bittest) {

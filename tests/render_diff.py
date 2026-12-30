@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 from struct import pack, unpack
 
-from render_cases import HD, UHD, PANEL, probes, layer_cases, predictions, summary
+from render_cases import HD, UHD, PANEL, probes, layer_cases, sequences, predictions, summary
 from support import DEFAULT_MODEL
 from layout import DB, json_text, read_json, require, select_games
 from render_oracle import RenderReference
@@ -58,6 +58,15 @@ def main():
             for address, entry in sample.sites.items():
                 require(machine.sites.setdefault(address, entry) == entry, "inconsistent COM call")
             errors.append(compare(observed, outputs[name], name))
+        for group, code, size, slots, frames, mode in sequences():
+            sample = RenderReference(image)
+            actual = list(sample.sequence(code, size, PANEL, slots, frames, mode))
+            require(len(actual) == len(frames), "sequence frame count")
+            for index, frame in enumerate(actual, 1):
+                name = f"{group}_{index}"
+                errors.append(compare(frame, outputs[name], name))
+            for address, entry in sample.sites.items():
+                require(machine.sites.setdefault(address, entry) == entry, "inconsistent COM call")
         for dims, kind in ((HD, 3), ((3840, 1080), 3), (UHD, 2)):
             RenderReference(image).rejected_mask(UHD, dims, kind)
         report["rejected_masks_per_image"] = 3

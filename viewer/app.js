@@ -11,6 +11,8 @@ const pairs = rows => `<dl class="details">${rows.map(([key, val]) => `<div><dt>
 const chips = items => `<div class="chips">${items.map(x => `<span>${escapeText(x)}</span>`).join("")}</div>`;
 const nav = [
   ["home","研究概览","Overview","M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"],
+  ["progress","还原进度","Progress","M4 20V9M12 20V4M20 20V12"],
+  ["runtime","动画与线程","Frame updates","M3 18c9 0 7-12 18-12M3 22h18M3 2v20"],
   ["trace","逐步执行","Trace","M5 4v16l11-8zM20 4v16"],
   ["display","画布与全屏","Display","M3 4h18v13H3zM8 21h8M12 17v4"],
   ["render","4K 渲染实测","D3D9 renderer","M3 3h18v18H3zM3 10h18M11 3v18M15 14l3 3M15 17l3-3"],
@@ -44,7 +46,7 @@ function home(){
   $("view").innerHTML = `<div class="stack">
     <div class="intro">
       <div class="line"><div><div class="eyebrow">FVP HD / x86</div><h2>从脚本到画面，跟着原版走一遍</h2></div>${pill("trace/20","查看原创示例　→","action")}</div>
-      <p>七个构建都通过相同的原创测试。选择一个环节，查看原版入口、C++ 对应逻辑和可复查的执行结果。</p>
+      <p>七个构建都通过相同的原创测试。独立运行目标估计完成约 ${db.progress.estimated_completion}%。${pill("progress","查看已完成项和缺口")}</p>
       <div class="flow">
        <button data-go="fn/${0x38eb0}"><code>01 / HCB</code><b>载入脚本</b><span>入口与画布尺寸</span></button>
        <button data-go="api/PrimSetXY"><code>02 / BIND</code><b>按名称绑定</b><span>脚本编号与参数</span></button>
@@ -312,8 +314,10 @@ function render(){
   $("section").textContent="FVP  /  "+section.toUpperCase();
   $("nav").innerHTML=nav.map(([key,t,,path])=>`${key==="api"?"<h3>研究索引</h3>":""}<button data-go="${key}" ${key===page?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${t}</button>`).join("");
   $("view").onclick=null;
-  $("profile").disabled=page==="trace"||page==="glyph";
+  $("profile").disabled=page==="trace"||page==="glyph"||page==="runtime";
   if(page==="home")home();
+  else if(page==="progress")progressPage();
+  else if(page==="runtime")runtimePage();
   else if(page==="glyph")glyph();
   else if(page==="display")display();
   else if(page==="render")rendererPage(id);

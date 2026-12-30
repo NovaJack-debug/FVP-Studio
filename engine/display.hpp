@@ -1,5 +1,6 @@
 #pragma once
 #include "value.hpp"
+#include "snow.hpp"
 #include <cstddef>
 
 namespace fvp {
@@ -53,7 +54,7 @@ private:
 // Unnamed fields are preserved as holes. No native address is dereferenced.
 struct Primitive {
     std::uint32_t unknown00 = 0;
-    Byte kind = 0, draw = 0, flags = 0, alpha = 0, blend = 0, unknown09 = 0;
+    Byte kind = 0, draw = 0, flags = 0, alpha = 0, blend = 0, motionPaused = 0;
     std::int16_t parent = -1, link0c = -1, previous = 0, next = 0;
     std::int16_t z = 0, x = 0, y = 0, width = 0, height = 0;
     std::int16_t u = 0, v = 0, opX = 0, opY = 0, angle = 0, scaleX = 1000, scaleY = 1000;
@@ -72,11 +73,10 @@ struct TextState {
     int skip = 0, pause = 0, speed = 0, x = 0, y = 0;
     int width = 0, height = 0, lastPrintBytes = 0;
     bool allocated = false;
+    unsigned revision = 0;
+    std::vector<std::uint16_t> suspendChars;
 };
 
-inline bool within(Value v, int low, int high) {
-    return v.is(Tag::Int) && v.integer() >= low && v.integer() <= high;
-}
 inline void assignIf(int& target, Value source, int low, int high) {
     if (within(source, low, high)) target = source.integer();
 }
@@ -111,10 +111,10 @@ struct Dissolve {
         }
     }
     void advance(int ticks) {
-        check(ticks >= 0 && ticks <= 300000, "unsupported frame delta");
+        check(ticks >= -300000 && ticks <= 300000, "unsupported frame delta");
         if (kind <= 1) return;
         elapsed += ticks;
-        if (elapsed >= duration) kind = kind == 3 ? 1 : 0;
+        if (ticks < 0 || elapsed >= duration) kind = kind == 3 ? 1 : 0;
     }
 };
 
@@ -131,6 +131,7 @@ struct Display {
     int exitGroup = 0;
     std::array<int, 3> camera{};
     Dissolve dissolve{};
+    std::array<Snow, 2> snow;
 
     Display() {
         palette[1] = 0xff000000u;
@@ -358,6 +359,7 @@ struct Display {
             t.width = w;
             t.height = h;
             t.allocated = true;
+            ++t.revision;
             t.font = t.rubyFont = -2;
             t.size = 16;
             t.rubySize = 12;

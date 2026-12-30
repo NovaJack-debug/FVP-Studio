@@ -5,7 +5,8 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from fixtures import ROOT, Fixture, demo, header, read_json, numeric, control, NAMES
+from fixtures import (ROOT, Fixture, demo, header, read_json, numeric, control, NAMES, FRAMES,
+                      CARDS, SCHEDULES, card, sample)
 from support import DEFAULT_MODEL, SCREENS, LIMITS, cases, digest, run, screen_args, summary, trace
 from glyphs import glyph_cases, predictions
 from hcb import analyse, bind
@@ -13,6 +14,7 @@ from generate import generate, generate_layout
 from read import lift, pseudocode, query
 import render_cases as rc
 from hardware_report import validate as validate_hardware
+import progress
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -20,7 +22,9 @@ MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1]
 class OfflineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.traces = {name: trace(MODEL, data, screens) for name, data, screens in cases()}
+        cls.traces = {name: trace(MODEL, data, screens, frames=FRAMES.get(name), cards=CARDS.get(name),
+                                  schedule=name in SCHEDULES)
+                      for name, data, screens in cases()}
 
     def test_generated_tables(self):
         self.assertEqual((ROOT / "engine/generated.hpp").read_text(encoding="utf-8"), generate())
@@ -32,6 +36,115 @@ class OfflineTests(unittest.TestCase):
         self.assertEqual([x["name"] for x in read_json("opcodes")], NAMES)
         self.assertEqual([p["id"] for p in read_json("profiles")],
                          read_json("verification")["verified_profiles"])
+
+    def test_report_tracks_verification(self):
+        data = progress.report()
+        self.assertEqual(data, read_json("progress"))
+        self.assertEqual(progress.markdown(data), (ROOT / "progress.md").read_text(encoding="utf-8"))
+        self.assertEqual(sum(g["api"]["total"] for g in data["families"]), 149)
+        self.assertEqual(data["sites"]["total"], 41850)
+        self.assertEqual(sum(data["pending_sites"].values()), data["sites"]["remaining"])
+
+    def rows(self, name, native):
+        return [row for row in self.traces[name] if row.get("native") == native]
+
+    def test_elapsed_is_inclusive_and_suspend_is_typed(self):
+        rows = [r for r in self.rows("timers", "TimerGet") if r["index"] == 0][-54:]
+        self.assertEqual(rows[0]["effect"], [1, 1, 1, 0])
+        self.assertEqual(rows[18]["effect"], [0, 1, 1, 0])
+        self.assertEqual(rows[18]["result"], [2, 0])
+        self.assertEqual(rows[21]["result"], [2, 33])
+        self.assertEqual([r["effect"] for r in self.rows("timers", "TimerSuspend")], [[1],[1],[0]])
+
+    def test_coordinates_and_events(self):
+        data = [r["effect"] for r in self.rows("input_frames", "InputGetCursIn")]
+        self.assertEqual([row[6:9] for row in data[:4]],
+                         [[1,1919,1079], [1,0,0], [0,-1,540], [0,960,540]])
+        self.assertEqual(data[0][:6], [146,0,148,0,148,3])
+        self.assertEqual(data[1][:6], [162,148,42,16,174,128])
+        self.assertEqual(self.rows("event_ring", "InputGetEvent")[-1]["effect"][-2:], [16,16])
+        self.assertEqual(self.traces["occupied_table"][-1]["globals"][2:],
+                         [[2,25],[2,111],[2,0xffffff9d],[0,0],[0,0],[0,0]])
+        self.assertEqual(self.traces["table_growth"][-1]["result"], [2,106])
+
+    def test_numeric_utilities(self):
+        self.assertEqual([r["result"][1] for r in self.rows("conversion", "Rand")[:3]],
+                         [41, 18467, 6334])
+        self.assertTrue(all(r["globals"][0] == [1,0] for r in self.traces["conversion"]
+                            if r["op"] == NAMES.index("setglobal")))
+
+    def test_interpolation_quirks(self):
+        rows = [r["effect"] for r in self.rows("motion_curves", "MotionAlphaTest")]
+        self.assertEqual([r[2] for r in rows[15:20]], [220,91,349,243,243])
+        self.assertEqual(rows[15][7], -412)
+        self.assertEqual(rows[35][6:8], [2704,177])
+        self.assertEqual(rows[35][-6:], [0]*6)
+        eye = [r["effect"] for r in self.rows("camera_curves", "V3DMotionTest")]
+        self.assertEqual(eye[0][:3], [337,-197,-197])
+        self.assertEqual(eye[5][:3], [-304,471,1555])
+
+    def test_graph_upload_and_transparent_hits(self):
+        self.assertEqual("".join(str(r["result"][0]) for r in self.rows("hit_sprite", "PrimHit")),
+                         "0011010100010100")
+        rows = [r["effect"] for r in self.rows("rgb", "GraphLoad")]
+        self.assertEqual(rows[0], rows[1])
+        self.assertEqual(rows[3], rows[4])
+        self.assertEqual(rows[2], [0])
+        self.assertEqual(rows[3][1:8], [1,25,9,-5,4,73,-66])
+
+    def test_parts_slots_and_frames(self):
+        rows = [r["effect"] for r in self.rows("parts_select", "PartsSelect")]
+        self.assertEqual([r[1] for r in rows[1:7]], [0,1,2,2,2,2])
+        self.assertEqual(rows[3][-2:], [1596849385, 539783649])
+        rows = [r["effect"] for r in self.rows("parts_motion", "PartsMotionTest")]
+        self.assertEqual([r[8] for r in rows], [0,1,4,4,6,7,9,0,0,3,0])
+        self.assertEqual(rows[2][-2:], rows[3][-2:])
+        self.assertEqual(rows[7][:6], [14,0,0,1,3,0])
+        pool = self.rows("parts_pool", "PartsMotionTest")
+        self.assertEqual(pool[0]["result"][0], 0)
+        self.assertEqual([r["effect"][6] for r in pool[:10]], [*range(8), -1, -1])
+
+    def test_snow_depth_and_rng(self):
+        first = self.rows("snow_motion", "Snow")[0]["effect"]
+        self.assertEqual(first[0][-4:], [42,46,103,0x8124F618])
+        frames = [r["effect"] for r in self.rows("snow_motion", "SnowStart")]
+        self.assertEqual([p[-1] for p in frames[1][1:]], [3,4,1,2,0])
+        self.assertEqual(frames[5], frames[6])
+        large = self.rows("snow_limit", "SnowStop")[0]["effect"][1:]
+        self.assertEqual(sorted(p[-1] for p in large), list(range(1024)))
+        self.assertEqual([large[p[-1]][1] for p in large], sorted((p[1] for p in large), reverse=True))
+
+    def test_thread_sweeps(self):
+        steps = self.traces["thread_order"]
+        order = [list(dict.fromkeys(r["thread"] for r in steps if r["frame"] == i and "op" in r))
+                 for i in (1,2,3,4,5)]
+        self.assertEqual(order, [[0,3,31],[1,3],[0],[],[0]])
+        self.assertEqual(self.traces["thread_cancel"][-1]["exit"], 1)
+        self.assertEqual(self.traces["thread_replace"][-2]["threads"], [])
+        fades = [r["transition"] for r in self.traces["thread_transition"] if "threads" in r]
+        self.assertEqual(fades[:4], [[2,3],[2,7],[0,10],[1,-2]])
+
+    def test_history_and_fonts(self):
+        self.assertEqual(self.traces["backlog"][-1]["result"], [2,4])
+        self.assertEqual(self.traces["backlog"][-1]["globals"][:3], [[1,0],[1,0],[2,15]])
+        self.assertEqual(self.traces["packed_characters"][-2]["effect"], [2,0x8140 + 2*0xe145])
+        picked = [r["result"][1] for r in self.rows("font_selection", "TextFontGet")]
+        self.assertEqual(picked[:8], [7,7,7,2,2,0,3,2])
+
+    def test_bounded_samples(self):
+        f = Fixture().label("main").emit("init", 0, 0).call("ThreadNext").emit("ret").finish()
+        trace(MODEL, f, frames=[], expected_error="missing or long")
+        trace(MODEL, f, frames=[sample(1),sample(2)], expected_error="unused frame")
+        trace(MODEL, f, frames=[sample(1, client=(0,99))], expected_error="invalid frame")
+        trace(MODEL, f, frames=[sample(300001)], expected_error="frame delta")
+        trace(MODEL, f, frames=[sample(1, events=[(256,1,2)])], expected_error="invalid frame event")
+        trace(MODEL, f, frames=[], schedule=True, expected_error="empty schedule")
+        trace(MODEL, f, cards={1:card(2,2)[:-1]}, expected_error="NVSG pixel length")
+        trace(MODEL, f, cards={1:card(2,2,2)}, expected_error="unsupported NVSG")
+        trace(MODEL, f, cards={64:CARDS["parts_select"][1]}, expected_error="invalid or duplicate")
+        trace(MODEL, f, cards={1:CARDS["parts_select"][1][:-1]}, expected_error="NVSG pixel length")
+        bad = Fixture().label("main").emit("init",0,0).call("ThreadStart",1,5).emit("ret").finish()
+        trace(MODEL, bad, frames=[sample(1)], schedule=True, expected_error="function entry")
 
     def test_against_verified_traces(self):
         report = read_json("verification")
@@ -234,6 +347,19 @@ class RendererTests(unittest.TestCase):
         for case in ("lost", "invalid_call"):
             self.assertFalse(self.frames[case]["success"])
             self.assertEqual(self.frames[case]["calls"][-1][0], "present")
+
+    def test_continuous_frames_and_snow(self):
+        # The actor is paused in the fourth sweep. Its position freezes,
+        # but the cursor still follows each new 2560x1440 input sample.
+        self.assertEqual(self.calls("stage_3", "draw"), self.calls("stage_4", "draw"))
+        self.assertEqual(self.calls("stage_4", "solid")[0][1][:2], [1308.5,764.5])
+        self.assertEqual(self.calls("stage_7", "draw")[0][1][:2], [3319.5,1599.5])
+        self.assertEqual([len(self.calls(f"stage_{i}", "alloc")) for i in range(1,10)],
+                         [10] + [0]*8)
+        self.assertEqual(len(self.calls("stage_9", "solid")), 1)
+        self.assertEqual(len(self.calls("snow_off", "draw")), 0)
+        self.assertEqual([r[1][4] >> 24 for r in self.calls("snow_uhd_0", "draw")],
+                         [48,77,87,83,50])
 
     def test_preview_restores_target(self):
         f = self.frames["uhd_preview"]

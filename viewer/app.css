@@ -210,3 +210,23 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
   .flow span{display:none}
   .tracebar .btn{padding:7px 11px}
 }
+.progress-value .gauge{margin:10px 0}
+.gauge{height:8px;border-radius:8px;overflow:hidden;display:block;background:#e7efec}
+.gauge i{height:100%;background:#208469;display:block;border-radius:8px}
+.milestone{border-bottom:1px solid var(--line)}
+.milestone summary{display:grid;grid-template-columns:minmax(110px,1fr) 3fr 45px;align-items:center;gap:14px;padding:14px 0}
+.milestone summary span:first-child:before{content:"＋";color:var(--green);margin-right:7px}
+.milestone[open] summary span:first-child:before{content:"−"}
+.milestone summary b{text-align:right;font-variant-numeric:tabular-nums}
+.milestone-detail{padding:0 10px 14px 22px}
+.gap-row,.gap-links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gap-row{justify-content:space-between;border-bottom:1px solid var(--line);padding:8px}
+.gap-row span{color:var(--muted);font-variant-numeric:tabular-nums}
+.gap-list,.runtime-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px}
+.runtime-grid{margin-top:16px;gap:12px 22px}
+.chart svg{display:block;width:100%;height:auto;fill:var(--muted);font-size:13px}
+.runtime-grid .tiles{display:flex;flex-wrap:nowrap}
+.runtime-grid table{font-variant-numeric:tabular-nums}
+#timeValue{font:600 16px monospace;color:var(--green)}
+@media(max-width:1100px){.runtime-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:670px){.gap-list{grid-template-columns:minmax(0,1fr)}.milestone summary{font-size:12px;gap:7px}}

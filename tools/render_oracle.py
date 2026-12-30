@@ -413,6 +413,46 @@ class RenderReference(Reference):
         self.invoke(0x42CBD0, VIDEO, 0, stop=guard)
         require(self.word(VIDEO + 0x2D0) == 0, "rejected mask allocated")
 
+    def sequence(self, fixture, canvas, monitor, slots, frames, mode=0):
+        """Keep the x86 threads, scene textures and device alive across sweeps.
+
+        Fixtures use fixed bindings created in the first frame. Only image I/O
+        is represented by metadata. The original code generates every draw.
+        """
+        from controls_oracle import Controls
+        from hcb import header
+        h = header(fixture)
+        self.load_fixture(fixture, h)
+        self.setup(canvas, monitor, mode)
+        self.init_layers()
+        controls = Controls(self, motion=True)
+        self.graph_source()
+        self.start_thread(h.entry)
+        for i in range(1, 32):
+            controls.invoke(0x4454E0, THREAD + i * 0xB28, ENGINE)
+        for frame, sample in enumerate(frames):
+            require(tuple(sample[6:8]) == self.output[:2], "client and presentation size differ")
+            controls.poll(sample)
+            self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
+            self.run(0x43F63B, 0x43F699, 5000000)
+            require(self.cpu.reg_read(ESP) == STACK, "unbalanced thread sweep")
+            if not frame:
+                self.allocate_slots(slots)
+            self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
+            self.run(0x43F6B9, 0x43F7AB, 4000000)
+            require(self.cpu.reg_read(ESP) == STACK, "unbalanced frame")
+            yield dict(matched=self.matched, mode=self.mode, output=list(self.output),
+                       views=self.views, calls=self.calls, success=bool(self.cpu.reg_read(EAX)))
+            self.calls = []
+
+    def allocate_slots(self, slots):
+        for i, (w, height) in slots:
+            graph = TEXT + (i - 4096) * 0x648 + 4 if i >= 4096 else ENGINE + 0x101064 + i * 0x51C
+            if i < 4096:
+                require(self.read(graph + 0x508, "<B") == (1,), "fixture did not load graph")
+            self.cpu.mem_write(graph, bytes(0x51C))
+            self.invoke(0x4289F0, graph, w, height, int(i >= 4096), stop=0x428BBF)
+
     def layers(self, fixture, canvas, monitor, slots, mode=0, ticks=0, mask=None, preview=False):
         """Use a fresh emulator and only the built-in fixtures from tests/fixtures.py."""
         from hcb import header
@@ -420,6 +460,10 @@ class RenderReference(Reference):
         self.load_fixture(fixture, h)
         self.setup(canvas, monitor, mode)
         self.init_layers()
+        controls = None
+        if any(c["name"].startswith(("Motion", "V3DMotion", "Snow")) for c in h.calls):
+            from controls_oracle import Controls
+            controls = Controls(self, motion=True)
         # Delay actual texture allocation until after the script's setup phase.
         self.graph_source()
         if mask:
@@ -432,13 +476,10 @@ class RenderReference(Reference):
                 break
         else:
             raise ValueError("fixture never yielded")
+        if controls is not None:
+            controls.tick((ticks, 0, 0, 0, 0, 0, *canvas, 1, 0))
         self.views[5] = list(self.read(VIDEO + 0x2A8, "<2I"))
-        for i, (w, height) in slots:
-            graph = TEXT + (i - 4096) * 0x648 + 4 if i >= 4096 else ENGINE + 0x101064 + i * 0x51C
-            if i < 4096:
-                require(self.read(graph + 0x508, "<B") == (1,), "fixture did not load graph")
-            self.cpu.mem_write(graph, bytes(0x51C))
-            self.invoke(0x4289F0, graph, w, height, int(i >= 4096), stop=0x428BBF)
+        self.allocate_slots(slots)
         # Run through BeginScene, DrawScene and PresentFrame. Stop before the
         # unrelated object update after Present; EAX still holds its result.
         if preview:

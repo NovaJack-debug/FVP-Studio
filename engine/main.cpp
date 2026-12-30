@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <sstream>
 
 using namespace fvp;
 namespace fs = std::filesystem;
@@ -15,11 +16,11 @@ static_assert(sizeof(Frame) == sizeof(layout32::Frame));
 static_assert(sizeof(Value) == sizeof(layout32::Value));
 static_assert(sizeof(Primitive) == sizeof(layout32::Primitive));
 
-static std::vector<Byte> load(const fs::path& path) {
+static std::vector<Byte> load(const fs::path& path, std::streamoff limit = 64 << 20) {
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     check(bool(in), "cannot open input");
     const std::streamoff n = in.tellg();
-    check(n >= 17 && n <= (64 << 20), "unsupported input length");
+    check(n >= 17 && n <= limit, "unsupported input length");
     std::vector<Byte> result(static_cast<std::size_t>(n));
     in.seekg(0);
     check(bool(in.read(reinterpret_cast<char*>(result.data()), n)), "short read");
@@ -117,7 +118,10 @@ static Size parseResolution(const std::string& input) {
     return s;
 }
 
-static void scene(const Program& code, Size monitor, const std::vector<std::string>& args) {
+static Sample readSample(std::istream& in);
+
+static void scene(const Program& code, Size monitor, const std::vector<std::string>& args,
+                  Images images, Images sheets, bool sequence) {
     render::Request req;
     req.canvas = originalMode(code.mode);
     req.monitor = monitor;
@@ -130,6 +134,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         } else if (arg == "preview") {
             req.preview = true;
         } else if (arg.substr(0, 6) == "ticks=") {
+            check(!sequence, "sequence takes time from frame samples");
             req.ticks = number(arg.substr(6));
         } else if (arg.substr(0, 5) == "mask=") {
             req.mask = parseResolution(arg.substr(5));
@@ -143,20 +148,60 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         }
     }
     auto vm = std::make_unique<Vm>(code);
+    vm->host.input.client = req.canvas;
+    vm->host.images = std::move(images);
+    vm->host.parts.sheets = std::move(sheets);
     auto& d = vm->host.display;
     d.presentation.select(req.canvas, {monitor});
+    for (const auto& entry : vm->host.images)
+        check(!declared.test(entry.first), "duplicate Graph slot");
+    render::Builder renderer(req);
+    auto draw = [&] {
+        std::vector<render::Binding> loaded;
+        std::bitset<4096> ready;
+        for (auto b : bindings) {
+            if (sequence && !vm->host.graphs.test(b.slot)) continue;
+            ready.set(b.slot);
+            b.revision = vm->host.graphRevisions[b.slot];
+            loaded.push_back(b);
+        }
+        for (const auto& [id, img] : vm->host.images) {
+            if (img.pixels.empty()) continue;
+            ready.set(id);
+            loaded.push_back({id, {img.width, img.height}, {img.x, img.y}, {img.pivotX, img.pivotY},
+                              0, vm->host.graphRevisions[id]});
+        }
+        check(ready == vm->host.graphs, "provide SLOT=WIDTHxHEIGHT for every loaded Graph");
+        for (int i = 0; i < int(d.text.size()); ++i) {
+            const auto& t = d.text[i];
+            if (t.allocated)
+                loaded.push_back({4096 + i, {t.width, t.height}, {}, {}, 0, t.revision});
+        }
+        req.mode = d.presentation.request;
+        req.ticks = vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks;
+        render::writePlan(std::cout, renderer.frame(d, std::move(loaded)));
+        req.mask = {};
+    };
+    if (sequence) {
+        unsigned frame = 0, remaining = 100000;
+        while (std::cin >> std::ws && !std::cin.eof()) {
+            check(++frame <= 10000, "sequence frame limit reached");
+            check(!vm->exitRequested, "sample after ThreadExit(0)");
+            vm->runFrame(readSample(std::cin), [](const Vm&, Address) {}, remaining, true);
+            draw();
+        }
+        check(frame != 0, "empty sequence");
+        return;
+    }
     for (int i = 0; i < 100000; ++i) {
         vm->step();
-        if (vm->stopped || vm->yielded) break;
+        check(!vm->lastNative || vm->lastNative->api != Api::ThreadStart,
+              "use sequence for a multi-thread scene");
+        if (vm->active().yielded) break;
     }
-    check(vm->stopped || vm->yielded, "script did not yield");
-    check(declared == vm->host.graphs, "provide SLOT=WIDTHxHEIGHT for every loaded Graph");
-    for (int i = 0; i < int(d.text.size()); ++i)
-        if (d.text[i].allocated)
-            bindings.push_back({4096 + i, {d.text[i].width, d.text[i].height}});
-    req.mode = d.presentation.request;
-    if (vm->host.exitOverlay) req.ticks = 0;
-    render::writePlan(std::cout, render::Builder(req).layers(d, std::move(bindings)));
+    check(vm->active().yielded, "script did not yield");
+    vm->host.advance(req.ticks);
+    draw();
 }
 
 static void display(int raw, const std::vector<Size>& available) {
@@ -172,6 +217,16 @@ static void display(int raw, const std::vector<Size>& available) {
     std::cout << ",\"windowed_request\":[0,0,0]}\n";
 }
 
+static std::array<std::uint32_t, 2> pixelSums(const Images& bank, int id) {
+    std::uint32_t sum = 0, weighted = 0, n = 0;
+    auto it = bank.find(id);
+    if (it != bank.end()) for (auto pixel : it->second.pixels) {
+        sum += pixel;
+        weighted += ++n * pixel;
+    }
+    return {sum, weighted};
+}
+
 // Only the affected record, using the order in db/trace.json. No dialogue.
 static void effect(const Vm& vm) {
     const auto& host = vm.host;
@@ -183,8 +238,40 @@ static void effect(const Vm& vm) {
                 p.width, p.height, p.u, p.v, p.opX, p.opY, p.angle, p.scaleX, p.scaleY,
                 p.resource, p.tile, p.text, p.parent, p.previous, p.next, p.first, p.last,
                 host.display.exitGroup);
-    } else if (name == "GraphLoad" && id >= 0 && id <= 4095) {
-        numbers(host.graphs[unsigned(id)]);
+    } else if ((name == "GraphLoad" || name == "GraphRGB") && id >= 0 && id <= 4095) {
+        auto it = host.images.find(id);
+        if (it == host.images.end() || it->second.pixels.empty()) {
+            numbers(host.graphs[unsigned(id)]);
+        } else {
+            const auto& m = it->second;
+            const auto [sum, weighted] = pixelSums(host.images, id);
+            numbers(1, m.type, m.width, m.height, m.x, m.y, m.pivotX, m.pivotY,
+                    m.color[0], m.color[1], m.color[2], sum, weighted);
+        }
+    } else if (name.substr(0, 5) == "Parts" && id >= 0 && id <= 63) {
+        const auto& p = host.parts;
+        const auto& slot = p.slots[id];
+        const int i = p.find(id);
+        const auto t = i < 0 ? PartTrack{} : p.tracks[i];
+        const auto sheet = p.sheets.find(id);
+        const bool loaded = sheet != p.sheets.end() && !sheet->second.pixels.empty();
+        const auto [sum, weighted] = pixelSums(p.sheets, id);
+        const auto [target, targetWeighted] = pixelSums(host.images, slot.graph);
+        numbers(slot.graph, slot.selected, slot.paused, loaded, loaded ? sheet->second.frames : 0,
+                p.used, i, t.frame, t.elapsed, t.duration, sum, weighted, target, targetWeighted);
+    } else if (name.substr(0, 4) == "Snow" && id >= 0 && id < 2) {
+        const auto& s = host.display.snow[id];
+        std::cout << '[';
+        numbers(s.running, s.width, s.height, s.graph, s.cellW, s.cellH, s.cells,
+                s.nearZ, s.farZ, s.midZ, s.count, s.vy, s.vx, s.vz, s.jitter, s.nearAlpha,
+                s.farAlpha, s.midAlpha, host.randomState);
+        for (int i = 0; i < s.count; ++i) {
+            const auto& f = s.flakes[i];
+            std::cout << ',';
+            numbers(f.sprite, Value::floating(f.depth).bits, Value::floating(f.x).bits,
+                    Value::floating(f.y).bits, s.order[i]);
+        }
+        std::cout << ']';
     } else if (name == "Dissolve" || name == "DissolveWait") {
         const auto& d = host.display.dissolve;
         const auto s = host.display.presentation.canvas;
@@ -192,9 +279,31 @@ static void effect(const Vm& vm) {
                 d.rectangle ? d.width : s.width, d.rectangle ? d.height : s.height);
     } else if (name == "ExitMode") {
         numbers(host.exitPrompt, host.exitOverlay);
+    } else if (name.substr(0, 6) == "Motion" && id >= 0 && id < 4096) {
+        const auto& p = host.display.primitives[unsigned(id)];
+        const auto& m = host.motion;
+        numbers(p.flags, p.motionPaused, p.x, p.y, p.alpha, p.angle, p.scaleX, p.scaleY, p.z,
+                p.link0c, m.alpha.size(), m.animations.size(), m.move.size(), m.angle.size(),
+                m.scale.size(), m.depth.size());
+    } else if (name.substr(0, 9) == "V3DMotion") {
+        const auto& eye = host.display.camera;
+        const auto& t = host.motion.camera;
+        numbers(eye[0], eye[1], eye[2], t.curve, t.resistSkip, host.motion.cameraPaused,
+                t.elapsed, t.duration);
     } else if (name == "V3DSet") {
         const auto& eye = host.display.camera;
         numbers(eye[0], eye[1], eye[2]);
+    } else if (name == "HistorySet" || name == "HistoryGet") {
+        const auto& b = host.backlog;
+        const auto& entry = b.lines[b.cursor];
+        numbers(b.count, b.cursor, entry.fields[0].size(), entry.fields[1].size(), entry.number);
+    } else if (name == "TextFontName" || name == "TextFontSet") {
+        numbers(host.display.selectedFont);
+    } else if (name == "TextSuspendChr" && id >= 0 && id <= 31) {
+        const auto& words = host.display.text[unsigned(id)].suspendChars;
+        std::uint32_t sum = 0, position = 0;
+        for (auto ch : words) sum += ++position * ch;
+        numbers(words.size(), sum);
     } else if (name.substr(0, 4) == "Text" && id >= 0 && id <= 31) {
         const auto& t = host.display.text[unsigned(id)];
         numbers(t.font, t.size, t.rubyFont, t.rubySize, t.outline, t.rubyOutline, t.shadow,
@@ -211,7 +320,21 @@ static void effect(const Vm& vm) {
     } else if ((name == "FlagSet" || name == "FlagGet") && id >= 0 && id < 2048) {
         numbers(host.flags.test(unsigned(id)));
     } else if (name == "ControlMask" || name == "ControlPulse") {
-        numbers(host.inputMask, host.pulse);
+        numbers(host.input.mask, host.clock.pulse);
+    } else if (name == "TimerSuspend") {
+        numbers(host.clock.suspended);
+    } else if ((name == "TimerGet" || name == "TimerSet") && id >= 0 && id < 16) {
+        const auto& t = host.clock.timers[unsigned(id)];
+        numbers(t.active, t.elapsed, t.duration, host.clock.suspended);
+    } else if (name.substr(0, 5) == "Input") {
+        const auto& b = host.input;
+        numbers(b.raw, b.previous, b.down, b.up, b.state, b.repeat, b.inside, b.x, b.y,
+                b.wheel, b.tail, b.head);
+    } else if (name.substr(0, 6) == "Cursor") {
+        const auto& b = host.input;
+        numbers(b.shape, b.visible, b.moves, b.moveX, b.moveY);
+    } else if (name == "Rand") {
+        numbers(host.randomState);
     } else {
         std::cout << "[]";
     }
@@ -219,18 +342,22 @@ static void effect(const Vm& vm) {
 
 static void value(Value v) { numbers(unsigned(v.tag), v.bits); }
 
-static void trace(const Vm& vm, Address at) {
+static void trace(const Vm& vm, Address at, unsigned frame = 0) {
+    const auto& t = vm.active();
     std::cout << "{\"at\":" << at << ",\"op\":" << unsigned(vm.code.bytes[at])
-              << ",\"pc\":" << vm.pc << ",\"sp\":" << vm.sp << ",\"bp\":" << vm.bp
-              << ",\"yield\":" << int(vm.yielded) << ",\"result\":";
-    value(vm.result);
+              << ",\"pc\":" << t.pc << ",\"sp\":" << t.sp << ",\"bp\":" << t.bp
+              << ",\"yield\":" << int(t.yielded) << ",\"result\":";
+    value(t.result);
+    if (frame)
+        std::cout << ",\"frame\":" << frame << ",\"thread\":" << vm.current
+                  << ",\"state\":" << t.state << ",\"wait\":" << t.wait;
     std::cout << ",\"stack\":[";
-    for (unsigned i = 0; i < vm.sp; ++i) {
+    for (unsigned i = 0; i < t.sp; ++i) {
         if (i) std::cout << ',';
-        if (vm.isFrame.test(i)) {
-            const Frame f = vm.frames[i];
+        if (t.isFrame.test(i)) {
+            const Frame f = t.frames[i];
             numbers(7, f.args, f.locals, f.previous, f.resume);
-        } else value(vm.stack[i]);
+        } else value(t.stack[i]);
     }
     std::cout << "],\"globals\":[";
     for (std::size_t i = 0; i < std::min<std::size_t>(8, vm.globals.size()); ++i) {
@@ -244,6 +371,56 @@ static void trace(const Vm& vm, Address at) {
         effect(vm);
     }
     std::cout << "}\n";
+}
+
+// One sample per nonterminal yield in 'frames' or per sweep in 'schedule'.
+static Sample readSample(std::istream& in) {
+    std::string line;
+    check(bool(std::getline(in, line)) && line.size() <= 4096, "missing or long frame sample");
+    std::istringstream row(line);
+    Sample s;
+    int focused, count;
+    check(bool(row >> s.ticks >> s.raw >> s.repeat >> s.wheel >> s.x >> s.y
+                   >> s.client.width >> s.client.height >> focused >> count)
+          && s.client.width > 0 && s.client.height > 0 && s.client.width <= 65535
+          && s.client.height <= 65535 && (focused == 0 || focused == 1)
+          && count >= 0 && count <= 63, "invalid frame sample");
+    s.focused = focused != 0;
+    for (int i = 0; i < count; ++i) {
+        Event item;
+        check(bool(row >> item.kind >> item.x >> item.y) && item.kind >= 0 && item.kind <= 255
+              && item.x >= -32768 && item.x <= 32767 && item.y >= -32768 && item.y <= 32767,
+              "invalid frame event");
+        s.events.push_back(item);
+    }
+    check((row >> std::ws).eof(), "extra frame fields");
+    return s;
+}
+
+static void schedule(Vm& vm, std::istream& in) {
+    unsigned frame = 0, ticksLeft = 100000;
+    while (in >> std::ws && !in.eof()) {
+        check(++frame <= 10000, "scheduler frame limit reached");
+        check(!vm.exitRequested, "sample after ThreadExit(0)");
+        const auto sample = readSample(in);
+        vm.runFrame(sample, [frame](const Vm& state, Address at) {
+            trace(state, at, frame);
+        }, ticksLeft);
+        std::cout << "{\"frame\":" << frame << ",\"ticks\":" << sample.ticks
+                  << ",\"exit\":" << int(vm.exitRequested) << ",\"threads\":[";
+        bool first = true;
+        for (unsigned i = 0; i < vm.threads.size(); ++i) {
+            const auto& t = vm.threads[i];
+            if (!t.state) continue;
+            if (!std::exchange(first, false)) std::cout << ',';
+            numbers(i, t.state, t.wait, t.pc, t.sp, t.bp);
+        }
+        const auto& fade = vm.host.display.dissolve;
+        std::cout << "],\"transition\":";
+        numbers(fade.kind, fade.elapsed);
+        std::cout << "}\n";
+    }
+    check(frame != 0, "empty schedule");
 }
 
 #ifdef _WIN32
@@ -261,10 +438,28 @@ int main(int argc, char** argv) {
             return 0;
         }
         const fs::path command = argc >= 2 ? fs::path(argv[1]) : fs::path{};
-        if (command == "scene" && argc >= 4) {
+        Images images, sheets;
+        std::size_t imageBytes = 0;
+        auto addImage = [&](int& i) {
+            check(i + 2 < argc, "expected --nvsg SLOT FILE");
+            const int id = number(fs::path(argv[++i]).string());
+            auto data = load(fs::path(argv[++i]), (64 << 20) + 32);
+            imageBytes += data.size();
+            check(imageBytes <= (128u << 20), "synthetic image budget exceeded");
+            Image card(std::move(data));
+            auto& bank = card.type == 2 ? sheets : images;
+            check(id <= (card.type == 2 ? 63 : 4095) && !bank.count(id),
+                  "invalid or duplicate NVSG slot");
+            bank.emplace(id, std::move(card));
+        };
+        if ((command == "scene" || command == "sequence") && argc >= 4) {
             std::vector<std::string> args;
-            for (int i = 4; i < argc; ++i) args.push_back(fs::path(argv[i]).string());
-            scene(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()), args);
+            for (int i = 4; i < argc; ++i) {
+                if (fs::path(argv[i]) == "--nvsg") addImage(i);
+                else args.push_back(fs::path(argv[i]).string());
+            }
+            scene(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
+                  args, std::move(images), std::move(sheets), command == "sequence");
             return 0;
         }
         if (command == "render" && argc >= 4) {
@@ -301,16 +496,20 @@ int main(int argc, char** argv) {
             while (std::cin >> std::ws && !std::cin.eof()) glyphProbe(std::cin);
             return 0;
         }
-        if (argc < 3 || (command != "inspect" && command != "trace" && command != "display")
+        if (argc < 3 || (command != "inspect" && command != "trace" && command != "frames"
+                         && command != "schedule" && command != "display")
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
-                         " | trace <fixture.hcb> [WxH ...] | glyph <16 mask indices>"
+                         " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE] | glyph <16 mask indices>"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square]"
-                         " | scene <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [slot=WxH ...]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [ticks=N] [mask=WxH] [slot=WxH ...] [--nvsg SLOT FILE]\n";
             return 2;
         }
         std::vector<Size> available;
-        for (int i = 3; i < argc; ++i) available.push_back(parseResolution(fs::path(argv[i]).string()));
+        for (int i = 3; i < argc; ++i) {
+            if (command != "display" && fs::path(argv[i]) == "--nvsg") addImage(i);
+            else available.push_back(parseResolution(fs::path(argv[i]).string()));
+        }
         if (command == "display") {
             display(number(fs::path(argv[2]).string()), available);
             return 0;
@@ -321,18 +520,38 @@ int main(int argc, char** argv) {
             return 0;
         }
         auto vm = std::make_unique<Vm>(program);
+        vm->host.images = std::move(images);
+        vm->host.parts.sheets = std::move(sheets);
         vm->host.display.presentation.select(originalMode(program.mode), available);
+        vm->host.input.client = vm->host.display.presentation.canvas;
+        if (command == "schedule") {
+            schedule(*vm, std::cin);
+            return 0;
+        }
+        auto& t = vm->active();
         for (int i = 0; i < 100000; ++i) {
-            const auto at = vm->pc;
+            const auto at = t.pc;
             try {
                 vm->step();
+                check(!vm->lastNative || vm->lastNative->api != Api::ThreadStart,
+                      "use schedule for a multi-thread script");
             } catch (const std::exception& e) {
                 std::cerr << "HCB offset " << at << " | ";
                 throw;
             }
             trace(*vm, at);
-            if (vm->stopped) return 0;
-            vm->yielded = false; // resume this one synthetic thread on the next step
+            if (!t.state) {
+                if (command == "frames") check((std::cin >> std::ws).eof(), "unused frame sample");
+                return 0;
+            }
+            if (t.yielded && command == "frames") {
+                const auto s = readSample(std::cin);
+                vm->host.advance(s.ticks);
+                vm->host.display.dissolve.advance(vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks);
+                vm->host.input.sample(s, vm->host.display.presentation.canvas);
+                check(t.ready(s.ticks, vm->host.display.dissolve.kind), "use schedule for a blocked thread");
+            }
+            t.yielded = false;
         }
         throw std::runtime_error("model step limit reached");
     } catch (const std::exception& error) {

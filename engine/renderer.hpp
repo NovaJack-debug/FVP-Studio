@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <vector>
 
 // A platform-independent record of the D3D9 requests. Resource 0 denotes the
@@ -29,6 +30,7 @@ struct Binding {
     Size size;
     Point origin{}, pivot{};
     U32 first = 0;
+    unsigned revision = 0;
 };
 struct Request {
     Size canvas{}, monitor{};
@@ -85,6 +87,7 @@ inline Size fit(Size canvas, Size monitor) {
 class Builder {
     const Request& req;
     Plan plan{};
+    std::map<int, Binding> resident;
     U32 count = 0, thumbnail = 0;
     static constexpr U32 black = 0xff000000;
     static constexpr U32 white = 0xffffffff;
@@ -229,6 +232,49 @@ class Builder {
         for (int i = 0; i < rows * cols; ++i) allocate(tex, 1);
         return first;
     }
+    void texturedState(U32 id, int blend) {
+        add(Op::Render, 19, 5);
+        if (blend < 2) add(Op::Render, 20, blend == 0 ? 6 : 2);
+        add(Op::Stage, 0, 1, 4);
+        add(Op::Stage, 0, 2, 2);
+        add(Op::Stage, 0, 3, 0);
+        add(Op::Stage, 0, 4, 4);
+        add(Op::Stage, 0, 5, 2);
+        add(Op::Stage, 0, 6, 0);
+        add(Op::Fvf, 0x144);
+        add(Op::Texture, id);
+    }
+
+    void snowfall(const Snow& s, U32 atlas) {
+        if (!s.running) return;
+        texturedState(atlas, 0);
+        for (int i : s.order) {
+            const auto& f = s.flakes[i];
+            int alpha = s.nearAlpha;
+            if (f.depth > s.nearZ) {
+                if (f.depth < s.midZ) {
+                    alpha = int(s.nearAlpha + (double(f.depth) - s.nearZ) *
+                                (s.midAlpha - s.nearAlpha) / (s.midZ - s.nearZ));
+                } else if (f.depth < s.farZ) {
+                    alpha = int(s.midAlpha + (double(f.depth) - s.midZ) *
+                                (s.farAlpha - s.midAlpha) / (s.farZ - s.midZ));
+                } else alpha = s.farAlpha;
+            }
+            const auto color = (U32(alpha) << 24) | 0xFFFFFFu;
+            const float k = 1000.f / f.depth;
+            const double hw = (s.cellW - 1) * 0.5 * k, hh = (s.cellH - 1) * 0.5 * k;
+            auto corner = [&](bool right, bool bottom) {
+                const float u = float(f.sprite * s.cellW + (right ? s.cellW - 1 : 0)) / 256;
+                const float v = bottom ? float(s.cellH - 1) / 256 : 0.f;
+                return Vertex{float(f.x + (right ? hw : -hw) - 0.5),
+                              float(f.y + (bottom ? hh : -hh) - 0.5), .5f, 1, color, u, v};
+            };
+            add(Op::Draw);
+            plan.calls.back().vertices = {corner(false, false), corner(true, false),
+                                          corner(false, true), corner(true, true)};
+        }
+    }
+
     void sprite(const Sprite& image, U32 first, bool history = false) {
         const auto& p = image.prim;
         const Size s = image.size;
@@ -277,16 +323,7 @@ class Builder {
                     return Vertex{px - .5f, py - .5f, .5f, 1, diffuse,
                                   float(i - x) / tex.width, float(j - y) / tex.height};
                 };
-                add(Op::Render, 19, 5);
-                if (p.blend < 2) add(Op::Render, 20, p.blend == 0 ? 6 : 2);
-                add(Op::Stage, 0, 1, 4);
-                add(Op::Stage, 0, 2, 2);
-                add(Op::Stage, 0, 3, 0);
-                add(Op::Stage, 0, 4, 4);
-                add(Op::Stage, 0, 5, 2);
-                add(Op::Stage, 0, 6, 0);
-                add(Op::Fvf, 0x144);
-                add(Op::Texture, id);
+                texturedState(id, p.blend);
                 add(Op::Draw);
                 auto& q = plan.calls.back().vertices;
                 q = {point(l, t), point(r, t), point(l, b), point(r, b)};
@@ -366,34 +403,59 @@ public:
         return std::move(plan);
     }
     Plan layers(Display& display, std::vector<Binding> images) && {
-        configure();
+        frame(display, std::move(images));
+        return std::move(plan);
+    }
+    // A sequence reuses the device, the three scene textures, and unchanged
+    // image slots. The caller consumes each command list before the next frame.
+    const Plan& frame(Display& display, std::vector<Binding> images) {
+        if (!count) configure();
+        else {
+            check(req.mode == plan.mode, "mode changes during a sequence are unsupported");
+            plan.calls.clear();
+        }
         // Video::SetThumbnailSize replaces the SYSTEMMEM texture only on change.
         for (const auto size : display.thumbnailRequests) {
             if (equal(size, plan.views[5])) continue;
             plan.views[5] = size;
             thumbnail = allocate(backing(size, req.square), 2);
         }
+        display.thumbnailRequests.clear();
         if (display.dissolve.capture) {
             check(equal(req.mask, req.canvas), "type-3 mask must match canvas");
             add(Op::Read, plan.scene, 1);
             add(Op::Mask, 1, req.mask.width, req.mask.height);
             add(Op::Upload, 1, plan.auxiliary);
+            display.dissolve.capture = false;
         } else {
             check(!req.mask.width && !req.mask.height, "no mask requested");
         }
         std::array<const Binding*, 4128> slots{};
+        std::map<int, Binding> updated;
         for (auto& binding : images) {
             check(binding.slot >= 0 && binding.slot < int(slots.size()) && !slots[binding.slot],
                   "invalid or duplicate image slot");
             slots[binding.slot] = &binding;
-            binding.first = allocateImage(binding.size, binding.slot >= 4096);
+            const auto old = resident.find(binding.slot);
+            if (old != resident.end() && old->second.revision == binding.revision &&
+                equal(old->second.size, binding.size)) binding.first = old->second.first;
+            else binding.first = allocateImage(binding.size, binding.slot >= 4096);
+            updated.emplace(binding.slot, binding);
         }
+        resident.swap(updated);
         begin();
         display.walk([&](int, const Primitive& p, int x, int y) {
             if (p.kind == 2) {
                 if (!p.alpha) return;
                 check(p.tile >= 0 && p.tile <= 255, "dynamic tile color is not modeled");
                 solid(p, x, y, display.palette[p.tile]);
+                return;
+            }
+            if (p.kind == 7) {
+                const auto& s = display.snow.at(p.resource);
+                if (!s.running) return;
+                check(slots[s.graph] != nullptr, "missing snow texture");
+                snowfall(s, slots[s.graph]->first);
                 return;
             }
             check(p.kind == 4 || p.kind == 5, "unsupported layer effect");
@@ -415,7 +477,7 @@ public:
         }, [&] { transition(display); });
         if (req.preview) preview();
         present();
-        return std::move(plan);
+        return plan;
     }
 };
 inline Plan build(const Request& request) { return Builder(request).build(); }

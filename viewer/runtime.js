@@ -1,0 +1,137 @@
+"use strict";
+
+function progressPage(){
+  const p = db.progress, local = p.profiles[profile];
+  const meter = n => `<span class="gauge"><i style="width:${n}%"></i></span>`;
+  const ratio = v => `${fmt(v.done)} / ${fmt(v.total)}`;
+  const summary = (title, value, detail) => `<div class="metric progress-value"><small>${title}</small>
+    <b>${value}%</b>${meter(value)}<span>${detail}</span></div>`;
+  const pending = Object.entries(p.pending_sites).slice(0, 8).map(([name, n]) =>
+    `<div class="gap-row">${pill("api/"+name, name)}<span>${fmt(n)} 处</span></div>`).join("");
+  const groupRows = p.families.map(g => [escapeText(g.name),ratio(g.api),ratio(g.sites),
+    g.pending.length ? `<details><summary>${g.pending.length} 项待查</summary><div class="gap-links">${
+      g.pending.map(k=>pill("api/"+k,k)).join("")}</div></details>` : tag("都有样例","good")]);
+  $("view").innerHTML = `<div class="stack">
+    <div class="intro"><div class="line"><h2>离独立运行还有多远？</h2>${pill("runtime","看逐帧对照","action")}</div>
+      <p>目标是脱离原 EXE 执行七作，画面、输入和存读档都能正常工作。工程进度采用模块加权估计。其余三项由七作测试和脚本扫描计算。</p></div>
+    <div class="stats">
+      ${summary("整体工程估计",p.estimated_completion,"尚余约 "+(100-p.estimated_completion)+"%")}
+      ${summary("调用名有行为样例",p.api.percent,ratio(p.api)+" 个注册名")}
+      ${summary("七作静态位置",p.sites.percent,ratio(p.sites)+" 处")}
+      ${summary("当前样本静态位置",local.percent,ratio(local)+" 处")}
+    </div>
+    <div class="card"><div class="line"><h2>按模块拆分</h2>${tag("人工评估")}</div>
+      <p class="hint space">展开模块查看已完成项和缺口。权重总计 100%，覆盖单个接口的部分行为仅计入对应阶段。</p>
+      <div id="milestones">${p.scope.map(s=>`<details class="milestone">
+        <summary><span>${escapeText(s.name)}</span>${meter(s.assessment)}<b>${s.assessment}%</b></summary>
+        <div class="milestone-detail"><p><b>已做到</b>　${escapeText(s.done)}</p>
+        <p><b>待完成</b>　${escapeText(s.todo)}</p><small>工程权重 ${s.weight}%</small></div>
+      </details>`).join("")}</div>
+    </div>
+    <div class="card"><div class="line"><h2>接口与缺口</h2>${tag(fmt(p.steps)+" 步对照","good")}</div>
+      <p class="note">名称有样例表示部分行为经过原版函数核对，也包含四个共享空实现的名称。调用位置的数量受脚本结构影响，不能等同于实际执行频次和游戏完成度。</p>
+      ${table(["类别","名称","静态位置","待还原"],groupRows)}
+      <h3 class="panel-title">优先检查的高频调用</h3>
+      <div class="gap-list">${pending}</div>
+    </div></div>`;
+}
+
+function runtimePage(){
+  const curves = ["匀速","加速","减速","先加后减","先减后加"];
+  const colors = ["#146451","#934521","#2e6398","#754192","#906704"];
+  const px = n => 48 + n * 39;
+  const py = x => 178 - (x + 15) * 0.3;
+  const paths = curves.map((_, i) => `<polyline stroke="${colors[i]}" stroke-width="2.5"
+    stroke-linejoin="round" fill="none" points="${db.curves.map(f=>px(f.t)+","+py(f.layers[i][2])).join(" ")}"/>`).join("");
+  const sweeps = db.sweeps.map((f,i)=>`<button data-sweep="${i}" class="btn">第 ${f.frame} 帧</button>`).join("");
+  $("view").innerHTML = `<div class="stack">
+    <div class="intro"><h2>从脚本指令观察一帧</h2><p>数据取自 C++ 模型的原创测试轨迹，已和七个 EXE 逐条核对。折线连接实测采样点，拖动滑块可以读到中间值和终点。</p></div>
+    <div class="card"><div class="line"><h2>同一台设备上的九帧</h2>${pill("fn/"+0x38d20,"绘制图层")}</div>
+      <p class="note">青色表示两块相邻纹理，橙色标记光标，黑色表示渐隐遮罩。图中用色块标出绘制区域，坐标与透明度来自逐帧记录。</p>
+      <div class="runtime-grid"><div class="chart"><svg id="stagePlot" viewBox="0 0 3840 2160" role="img" aria-label="连续九帧的图层和光标位置"></svg>
+        <div class="tiles"><button class="btn" id="stagePrev" aria-label="上一帧">←</button>
+        <input type="range" aria-label="连续绘制帧号" id="stageNumber" min="1" max="${db.stage.length}" value="5">
+        <button class="btn" id="stageNext" aria-label="下一帧">→</button></div></div>
+        <div><div class="line"><h3 id="stageTitle"></h3><output id="stageClock"></output></div>
+        <div id="stageData"></div><p id="stageNote" class="hint space"></p></div>
+      </div>
+    </div>
+    <div class="card"><div class="line"><h2>同一段位移的五种曲线</h2>${pill("api/MotionMove","MotionMove")}</div>
+      <p class="note">起点为 (−15, 117)，终点为 (502, −1390)，持续 11 个时间单位。第 12 个单位用来检查停止后的位置。</p>
+      <div class="runtime-grid"><div class="chart">
+        <svg viewBox="0 0 555 218" role="img" aria-label="五种曲线在各采样时刻的横坐标">
+        ${[-15,250,502].map(x=>`<path d="M48 ${py(x)}H516" stroke="#d2dedc"/><text x="38" y="${py(x)+4}" text-anchor="end">${x}</text>`).join("")}
+        ${db.curves.map(f=>`<text x="${px(f.t)}" y="201" text-anchor="middle">${f.t}</text>`).join("")}
+        ${paths}<g id="curveCursor"></g></svg>
+        <div class="tiles"><button id="timePrev" class="btn" aria-label="前一采样点">←</button>
+        <input aria-label="动画采样时间" type="range" id="timeSample" min="0" max="${db.curves.length-1}" value="3">
+        <button id="timeNext" class="btn" aria-label="后一采样点">→</button></div></div>
+        <div><div class="line"><h3>图层状态</h3><output id="timeValue"></output></div>
+        <div id="curveValues"></div></div></div>
+      <p class="hint space">各层还同时控制透明度、角度、缩放和深度。匀速缩放的 Y 中间值使用 X 起点，完成时直接写入 Y 终点。</p>
+    </div>
+    <div class="card"><div class="line"><h2>32 个线程槽如何轮询</h2>${pill("fn/"+0x3f570,"主循环")}</div>
+      <p class="note">0 号启动 3 号，3 号再启动 1 和 31 号。轮询从小到大，当帧会先执行新建的 31 号，1 号要等下一帧。</p>
+      <div id="sweepControls" class="tiles">${sweeps}</div><div id="sweepData"></div>
+    </div></div>`;
+  const slider = $("timeSample");
+  const frame = $("stageNumber");
+  function stage(){
+    const i = Number(frame.value), s = db.stage[i-1];
+    $("stagePrev").disabled = i===1;
+    $("stageNext").disabled = i===db.stage.length;
+    $("stageTitle").textContent = `第 ${i} 帧 · ${s.records} 条记录`;
+    $("stageClock").textContent = "t = "+s.t;
+    const image = s.quads.find(q=>q[0]==="draw");
+    const cursor = s.quads.find(q=>q[3]===12);
+    const fade = s.quads.find(q=>q[3]===3840);
+    let svg = '<rect width="3840" height="2160" fill="#f0f5f3"/>';
+    for (let x=480;x<3840;x+=480) svg += `<path d="M${x} 0v2160" stroke="#d3e2dd" stroke-width="5"/>`;
+    for (let y=270;y<2160;y+=270) svg += `<path d="M0 ${y}h3840" stroke="#d3e2dd" stroke-width="5"/>`;
+    for (const [op,x,y,w,h,a] of s.quads){
+      const ink = op==="draw" ? (w===256?"#097c61":"#2ea886") : w===12?"#a44918":w===3840?"#000":"#4766a8";
+      svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${ink}" opacity="${a/255}"/>`;
+      if (w===12) svg += `<circle cx="${x+6}" cy="${y+6}" r="46" fill="none" stroke="${ink}" stroke-width="13"/>`;
+    }
+    $("stagePlot").innerHTML = svg;
+    const pos = q => q ? q.slice(1,3).join(", ") : "未绘制";
+    $("stageData").innerHTML = table(["检查点","记录值"],[
+      ["输入坐标",s.point.join(", ")],["画布光标",pos(cursor)],["纹理左上角",pos(image)],
+      ["纹理 / 遮罩 Alpha",(image?.[5]??0)+" / "+(fade?.[5]??0)],["新建纹理",s.allocations],
+      ["适配输出",s.output.slice(0,2).join(" × ")]]);
+    $("stageNote").textContent = ["初始化设备和纹理。遮罩完全不透明。","纹理分成 256 和 144 像素两块，开始移动。",
+      "下一帧将暂停图层。","图层位置与第 3 帧相同，光标继续移动。","这一帧完成转场，等待线程还没恢复。",
+      "主线程恢复，蓝色横条首次出现。","一次快进使纹理直接进入终点。","纹理保持终点，光标继续移动。",
+      "主线程停止光标线程，隐藏光标。"][i-1];
+  }
+  frame.oninput = stage;
+  $("stagePrev").onclick = ()=>{frame.stepDown();stage()};
+  $("stageNext").onclick = ()=>{frame.stepUp();stage()};
+  stage();
+  function refresh(){
+    const i = Number(slider.value), s = db.curves[i];
+    $("timePrev").disabled = i === 0;
+    $("timeNext").disabled = i === db.curves.length-1;
+    $("timeValue").textContent = "t = " + s.t;
+    $("curveCursor").innerHTML = `<path d="M${px(s.t)} 12V182" stroke="#345355" stroke-dasharray="3 4"/>`+
+       s.layers.map((layer,k)=>`<circle cx="${px(s.t)}" cy="${py(layer[2])}" r="4.5" stroke="#fff" fill="${colors[k]}"/>`).join("");
+    $("curveValues").innerHTML = table(["曲线","X","Y","纵向缩放"],s.layers.map((row,k)=>[
+       `<span style="color:${colors[k]}">● ${curves[k]}</span>`,row[2],row[3],row[7]]));
+  }
+  slider.oninput = refresh;
+  $("timePrev").onclick = ()=>{slider.stepDown();refresh()};
+  $("timeNext").onclick = ()=>{slider.stepUp();refresh()};
+  refresh();
+  function sweep(i){
+    const f = db.sweeps[i];
+    for (const b of $("sweepControls").children) b.classList.toggle("active", Number(b.dataset.sweep)===i);
+    $("sweepData").innerHTML = `<div class="line space"><strong id="executed">${f.order.length ? "执行顺序　"+f.order.join(" → ") : "无可运行线程"}</strong>
+      ${tag("时间增量 "+f.ticks)}</div>
+      <div class="runtime-grid"><div><h3 class="panel-title">本帧调用</h3>${f.calls.length?
+      table(["槽号","名称","首个整数参数"], f.calls.map(([n,k,a])=>[n,pill("api/"+k,k),a===-1?"—":a])):"<p>此帧没有系统调用。</p>"}</div>
+      <div><h3 class="panel-title">帧末仍保留的线程</h3>${f.threads.length?
+      table(["槽号","状态","等待值","下一条"],f.threads.map(([n,state,wait,pc])=>[n,state&2?"计时等待":state&4?"睡眠":"可运行",state&6?wait:"—",hex(pc,4)])):"<p>所有线程都已结束。</p>"}</div></div>`;
+  }
+  $("sweepControls").onclick = e=>{if (e.target.dataset.sweep!==undefined) sweep(Number(e.target.dataset.sweep))};
+  sweep(0);
+}

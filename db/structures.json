@@ -13,12 +13,17 @@
       {"offset":120,"type":"i32","name":"activeWindowMode","note":"已设置的窗口模式","evidence_rva":269008},
       {"offset":128,"type":"u8","name":"windowOption","note":"WindowMode 4、5、6 操作的开关","evidence_rva":250376},
       {"offset":129,"type":"u8","name":"exitOption","note":"ExitMode 1、2 写入的开关","evidence_rva":238086},
+      {"offset":132,"type":"u8","name":"focused","note":"失焦时光标一定在区外","evidence_rva":268075},
+      {"offset":133,"type":"u8","name":"cursorVisible","note":"是否使用选择的光标","evidence_rva":268441},
+      {"offset":136,"type":"i32","name":"cursorShape","note":"光标序号 0 到 3","evidence_rva":268361},
       {"offset":140,"type":"Video*","name":"video","note":"显示对象","evidence_rva":279591},
       {"offset":144,"type":"FontRaster*","name":"raster","note":"字形工作区对象","evidence_rva":279346},
       {"offset":148,"type":"FontList*","name":"fontList","note":"字体列表","evidence_rva":279411},
       {"offset":152,"type":"Text*[32]","name":"texts","note":"文本槽指针","evidence_rva":249217},
+      {"offset":288,"type":"Input","name":"input","note":"原始输入、坐标与事件队列","evidence_rva":259624},
       {"offset":1112,"type":"u8","name":"controlMask","note":"ControlMask 以 nil 写入 1","evidence_rva":226384},
       {"offset":1116,"type":"Engine","name":"engine","note":"内嵌对象，区分两种基址","evidence_rva":279500},
+      {"offset":6974356,"type":"u8","name":"exitRequested","note":"ThreadExit 目标为 0 时设置","evidence_rva":228144},
       {"offset":6979176,"type":"char*","name":"title","note":"HCB 标题副本","evidence_rva":233628},
       {"offset":6979180,"type":"i32","name":"tickDelta","note":"等待计数扣减量，时间单位未定","evidence_rva":283731}
     ]
@@ -41,15 +46,26 @@
       {"offset":1052764,"type":"i32","name":"systemDuration","note":"系统覆盖时长","evidence_rva":225615},
       {"offset":1052768,"type":"i32","name":"systemElapsed","note":"系统覆盖进度","evidence_rva":225599},
       {"offset":1052772,"type":"Graph[4096]","name":"graphs","note":"图片槽数组，步长 0x51C","evidence_rva":232298},
+      {"offset":6410340,"type":"Part[64]","name":"parts","note":"局部帧图像槽，与 Graph 独立编号","evidence_rva":242621},
       {"offset":6413668,"type":"Primitive[4096]","name":"primitives","note":"编号 × 0x34","evidence_rva":245695},
       {"offset":6626660,"type":"i32","name":"exitGroup","note":"非零时最后绘制的额外根图层编号","evidence_rva":244087},
       {"offset":6626664,"type":"u8","name":"exitOverlay","note":"ExitMode 3 写入，影响额外绘制参数","evidence_rva":238133},
       {"offset":6626668,"type":"i32","name":"exitThread","note":"ExitMode 3 记录当前线程","evidence_rva":238145},
+      {"offset":6626672,"type":"PartPool","name":"partPool","note":"最多同时运行八条局部动画","evidence_rva":242526},
+      {"offset":6626820,"type":"AlphaPool","name":"alphaPool","note":"透明度任务池","evidence_rva":259850},
+      {"offset":6633484,"type":"FramesPool","name":"framesPool","note":"帧引用任务池","evidence_rva":259862},
+      {"offset":6666836,"type":"PositionPool","name":"positionPool","note":"平移任务池","evidence_rva":259874},
+      {"offset":6789724,"type":"ScalarPool","name":"anglePool","note":"旋转任务池","evidence_rva":259886},
+      {"offset":6803044,"type":"ScalePool","name":"scalePool","note":"缩放任务池","evidence_rva":259898},
+      {"offset":6818412,"type":"ScalarPool","name":"depthPool","note":"深度任务池","evidence_rva":259910},
+      {"offset":6831876,"type":"CameraTrack","name":"cameraTrack","note":"单个相机运动记录","evidence_rva":259934},
+      {"offset":6831900,"type":"Snow[2]","name":"snow","note":"两组独立雪花","evidence_rva":246990},
       {"offset":6873004,"type":"Reader","name":"script","note":"HCB 内存读取器","evidence_rva":233283},
       {"offset":6873020,"type":"Value*","name":"globals","note":"两类全局值的连续存储","evidence_rva":233453},
       {"offset":6873024,"type":"Thread[32]","name":"threads","note":"启动时循环初始化，步长 0xB28","evidence_rva":266047},
       {"offset":6964416,"type":"u32[256]","name":"palette","note":"小端字节顺序为 BGRA","evidence_rva":226339},
       {"offset":6965440,"type":"u8[256]","name":"flags","note":"2048 个标志位","evidence_rva":265987},
+      {"offset":6965696,"type":"History","name":"history","note":"对话历史的循环记录表","evidence_rva":238851},
       {"offset":6965736,"type":"i32","name":"stringsUsed","note":"当前占用的字符串编号数","evidence_rva":232001},
       {"offset":6965740,"type":"char*[128]","name":"strings","note":"动态字节串指针","evidence_rva":281347},
       {"offset":6966252,"type":"i16[128]","name":"stringIds","note":"字符串空闲编号栈","evidence_rva":265933},
@@ -59,6 +75,9 @@
       {"offset":6971888,"type":"i16[256]","name":"tableIds","note":"表空闲编号栈","evidence_rva":265961},
       {"offset":6972400,"type":"i16[256]","name":"tableRefs","note":"总引用计数","evidence_rva":231981},
       {"offset":6972912,"type":"i32[3]","name":"camera","note":"V3DSet 设置的投影参考位置","evidence_rva":228638},
+      {"offset":6972924,"type":"Timer[16]","name":"timers","note":"计时器数组","evidence_rva":259781},
+      {"offset":6973116,"type":"u8","name":"timerPaused","note":"仅 TimerSuspend(true) 清零","evidence_rva":228538},
+      {"offset":6973120,"type":"char*","name":"selectedFontName","note":"字体选择时复制的名称","evidence_rva":252941},
       {"offset":6973124,"type":"i32","name":"selectedFont","note":"启动时先设为 -1，随后由字体选择程序调整","evidence_rva":266027},
       {"offset":6973128,"type":"i32","name":"globalCount","note":"HCB 中为有符号 16 位","evidence_rva":233352},
       {"offset":6973132,"type":"i32","name":"volatileCount","note":"HCB 中为有符号 16 位","evidence_rva":233381},
@@ -154,8 +173,9 @@
       {"offset":6,"type":"u8","name":"flags","note":"0x40 为更新标记","evidence_rva":245726},
       {"offset":7,"type":"u8","name":"alpha","note":"0 到 255","evidence_rva":227728},
       {"offset":8,"type":"u8","name":"blend","note":"混合开关","evidence_rva":244256},
+      {"offset":9,"type":"u8","name":"motionPaused","note":"1 暂停自己及下级正常帧动画","evidence_rva":240532},
       {"offset":10,"type":"i16","name":"parent","note":"所在组，−1 表示没有父组","evidence_rva":251512},
-      {"offset":12,"type":"i16","name":"link0c","note":"切换类型时写 -1","evidence_rva":236645},
+      {"offset":12,"type":"i16","name":"link0c","note":"帧动画的重定向目标，−1 表示自身","evidence_rva":236645},
       {"offset":14,"type":"i16","name":"previous","note":"同组前驱","evidence_rva":251554},
       {"offset":16,"type":"i16","name":"next","note":"同组后继","evidence_rva":251520},
       {"offset":18,"type":"i16","name":"z","note":"整数限制在 100 到 10000","evidence_rva":245806},
@@ -198,6 +218,7 @@
       {"offset":1500,"type":"i16[2]","name":"sizePixels","note":"缓冲宽、高","evidence_rva":200397},
       {"offset":1504,"type":"i32","name":"speed","note":"-1 到 300000","evidence_rva":249456},
       {"offset":1512,"type":"i16[2]","name":"position","note":"当前写入位置","evidence_rva":248384},
+      {"offset":1516,"type":"PackedText","name":"suspendChars","note":"TextSuspendChr 设置的列表","evidence_rva":256315},
       {"offset":1584,"type":"i32[4]","name":"dirty","note":"脏矩形依次存放左、上、右、下四个边界","evidence_rva":149014}
     ]
   },
@@ -273,12 +294,15 @@
     "name": "Graph", "size": 1308, "description": "图片和文本共用的纹理记录，分块上限为 16 × 16。",
     "fields": [
       {"offset":4,"type":"IDirect3DTexture9*[256]","name":"textures","note":"纹理指针表","evidence_rva":177810},
+      {"offset":1028,"type":"u8[3]","name":"rgb","note":"上次三个通道的调整参数，载入后均为 100","evidence_rva":166319},
       {"offset":1031,"type":"u8","name":"single","note":"分配时的单纹理标志","evidence_rva":166798},
       {"offset":1032,"type":"u32[16]","name":"columnWidths","note":"各列分配宽度","evidence_rva":166507},
       {"offset":1096,"type":"u32[16]","name":"rowHeights","note":"各行分配高度","evidence_rva":166552},
       {"offset":1160,"type":"u32[16]","name":"validColumnWidths","note":"各列有效像素宽度","evidence_rva":166460},
       {"offset":1224,"type":"u32[16]","name":"validRowHeights","note":"各行有效像素高度","evidence_rva":166421},
       {"offset":1288,"type":"u8","name":"ready","note":"纹理已分配","evidence_rva":166827},
+      {"offset":1289,"type":"u8","name":"pixelType","note":"在图像类型 0、1 路径上分别设置为 0、1","evidence_rva":167526},
+      {"offset":1290,"type":"u8","name":"uploaded","note":"图像载入完成标记，GraphRGB 执行前检查","evidence_rva":167815},
       {"offset":1292,"type":"char*","name":"path","note":"载入时复制的资源名","evidence_rva":166877},
       {"offset":1296,"type":"i16[2]","name":"size","note":"图片像素宽高","evidence_rva":166767},
       {"offset":1300,"type":"i16[2]","name":"origin","note":"NVSG 给出的显示偏移","evidence_rva":167029},
@@ -294,6 +318,266 @@
       {"offset":12,"type":"u32","name":"height","note":"有效高度","evidence_rva":188035},
       {"offset":16,"type":"f32","name":"minZ","note":"最小深度","evidence_rva":188003},
       {"offset":20,"type":"f32","name":"maxZ","note":"最大深度","evidence_rva":188017}
+    ]
+  },
+  {
+    "name": "Input", "size": null, "description": "管理器内的输入字段，末端相邻的 controlMask 单列。",
+    "fields": [
+      {"offset":256,"type":"InputEvent[64]","name":"events","note":"循环事件队列","evidence_rva":267860},
+      {"offset":768,"type":"ptr32","name":"mutex","note":"重置时等待并释放","evidence_rva":271363},
+      {"offset":772,"type":"u8","name":"tail","note":"下次写入的序号","evidence_rva":267848},
+      {"offset":773,"type":"u8","name":"head","note":"下次读取的序号","evidence_rva":267840},
+      {"offset":776,"type":"u32","name":"raw","note":"输入位图","evidence_rva":267922},
+      {"offset":780,"type":"u32","name":"previous","note":"上次合成的状态","evidence_rva":267916},
+      {"offset":784,"type":"InputEvent","name":"currentEvent","note":"出队时复制一份","evidence_rva":267868},
+      {"offset":792,"type":"i32","name":"clickOption","note":"InputSetClick 处理函数写入 0 或 1，注册参数数目为 0","evidence_rva":227643},
+      {"offset":796,"type":"u32","name":"down","note":"本轮新按下","evidence_rva":268015},
+      {"offset":800,"type":"u32","name":"up","note":"本轮抬起","evidence_rva":268004},
+      {"offset":804,"type":"u32","name":"state","note":"合成与过滤后状态","evidence_rva":267982},
+      {"offset":808,"type":"u32","name":"repeat","note":"重复按键位图","evidence_rva":227456},
+      {"offset":812,"type":"u8","name":"inside","note":"已聚焦且在画布内","evidence_rva":268044},
+      {"offset":814,"type":"i16","name":"x","note":"逻辑横坐标","evidence_rva":268055},
+      {"offset":816,"type":"i16","name":"y","note":"逻辑纵坐标","evidence_rva":268062},
+      {"offset":820,"type":"i32","name":"wheel","note":"滚轮增量","evidence_rva":227600}
+    ]
+  },
+  {
+    "name": "InputEvent", "size": 8, "description": "InputGetEvent 从队列读取的 8 字节记录。",
+    "fields": [
+      {"offset":0,"type":"u8","name":"kind","note":"事件类型","evidence_rva":227324},
+      {"offset":4,"type":"i16","name":"x","note":"有符号第一项","evidence_rva":227350},
+      {"offset":6,"type":"i16","name":"y","note":"有符号第二项","evidence_rva":227375}
+    ]
+  },
+  {
+    "name": "Timer", "size": 12, "description": "16 个独立计时器共用一个暂停位。",
+    "fields": [
+      {"offset":0,"type":"u8","name":"active","note":"计时中","evidence_rva":249800},
+      {"offset":4,"type":"i32","name":"elapsed","note":"已累加量","evidence_rva":249803},
+      {"offset":8,"type":"i32","name":"duration","note":"设定时长 1 到 100000","evidence_rva":249810}
+    ]
+  },
+  {
+    "name": "AlphaTrack", "size": 24, "description": "透明度动画记录。",
+    "fields": [
+      {"offset":4,"type":"u8","name":"active","note":"非零时执行","evidence_rva":185531},
+      {"offset":5,"type":"u8","name":"resistSkip","note":"忽略快进跳转","evidence_rva":185502},
+      {"offset":6,"type":"u8","name":"from","note":"初始透明度","evidence_rva":185517},
+      {"offset":7,"type":"u8","name":"to","note":"目标透明度","evidence_rva":185524},
+      {"offset":8,"type":"u8","name":"mode","note":"0 渐变或 1 保持","evidence_rva":185539},
+      {"offset":10,"type":"i16","name":"slot","note":"池序号","evidence_rva":185509},
+      {"offset":12,"type":"i16","name":"primitive","note":"目标图层","evidence_rva":185535},
+      {"offset":16,"type":"i32","name":"elapsed","note":"已用时间","evidence_rva":185542},
+      {"offset":20,"type":"i32","name":"duration","note":"时长","evidence_rva":185549}
+    ]
+  },
+  {
+    "name": "PositionTrack", "size": 28, "description": "平移动画记录。",
+    "fields": [
+      {"offset":4,"type":"u8","name":"curve","note":"0 空闲，1 到 5 选择曲线","evidence_rva":185765},
+      {"offset":5,"type":"u8","name":"resistSkip","note":"非零时取时间增量绝对值","evidence_rva":185780},
+      {"offset":6,"type":"i16","name":"slot","note":"本池序号","evidence_rva":185768},
+      {"offset":8,"type":"i16","name":"primitive","note":"目标图层","evidence_rva":185814},
+      {"offset":10,"type":"i16","name":"x0","note":"起始 X","evidence_rva":185788},
+      {"offset":12,"type":"i16","name":"y0","note":"起始 Y","evidence_rva":185797},
+      {"offset":14,"type":"i16","name":"x1","note":"目标 X","evidence_rva":185806},
+      {"offset":16,"type":"i16","name":"y1","note":"目标 Y","evidence_rva":185818},
+      {"offset":20,"type":"i32","name":"elapsed","note":"已用时间","evidence_rva":185822},
+      {"offset":24,"type":"i32","name":"duration","note":"时长","evidence_rva":185829}
+    ]
+  },
+  {
+    "name": "ScaleTrack", "size": 28, "description": "缩放动画记录。",
+    "fields": [
+      {"offset":4,"type":"u8","name":"curve","note":"曲线编号","evidence_rva":186037},
+      {"offset":5,"type":"u8","name":"resistSkip","note":"忽略快进跳转","evidence_rva":186052},
+      {"offset":6,"type":"i16","name":"slot","note":"池序号","evidence_rva":186040},
+      {"offset":8,"type":"i16","name":"primitive","note":"目标图层","evidence_rva":186086},
+      {"offset":10,"type":"i16","name":"x0","note":"起始 X","evidence_rva":186060},
+      {"offset":12,"type":"i16","name":"x1","note":"目标 X","evidence_rva":186069},
+      {"offset":14,"type":"i16","name":"y0","note":"起始 Y","evidence_rva":186078},
+      {"offset":16,"type":"i16","name":"y1","note":"目标 Y","evidence_rva":186090},
+      {"offset":20,"type":"i32","name":"elapsed","note":"已用时间","evidence_rva":186094},
+      {"offset":24,"type":"i32","name":"duration","note":"时长","evidence_rva":186101}
+    ]
+  },
+  {
+    "name": "ScalarTrack", "size": 24, "description": "旋转或深度动画记录。",
+    "fields": [
+      {"offset":4,"type":"u8","name":"curve","note":"曲线编号","evidence_rva":185903},
+      {"offset":5,"type":"u8","name":"resistSkip","note":"忽略快进跳转","evidence_rva":185918},
+      {"offset":6,"type":"i16","name":"slot","note":"池序号","evidence_rva":185906},
+      {"offset":8,"type":"i16","name":"primitive","note":"目标图层","evidence_rva":185934},
+      {"offset":10,"type":"i16","name":"from","note":"起点","evidence_rva":185926},
+      {"offset":12,"type":"i16","name":"to","note":"终点","evidence_rva":185938},
+      {"offset":16,"type":"i32","name":"elapsed","note":"已用时间","evidence_rva":185942},
+      {"offset":20,"type":"i32","name":"duration","note":"时长","evidence_rva":185949}
+    ]
+  },
+  {
+    "name": "FramesTrack", "size": 1040, "description": "帧引用动画记录。",
+    "fields": [
+      {"offset":4,"type":"u8","name":"mode","note":"活动模式，脚本可建立 2 循环或 3 单次","evidence_rva":185646},
+      {"offset":5,"type":"u8","name":"count","note":"读取时会按有符号字节扩展","evidence_rva":185666},
+      {"offset":6,"type":"u8","name":"index","note":"当前帧下标","evidence_rva":185670},
+      {"offset":8,"type":"i16","name":"slot","note":"池序号","evidence_rva":185653},
+      {"offset":10,"type":"i16","name":"primitive","note":"目标图层","evidence_rva":185662},
+      {"offset":12,"type":"i16","name":"remaining","note":"本帧剩余时间","evidence_rva":185674},
+      {"offset":14,"type":"i16[256]","name":"links","note":"各帧重定向目标","evidence_rva":185678},
+      {"offset":526,"type":"i16[256]","name":"durations","note":"各帧持续时间","evidence_rva":185682}
+    ]
+  },
+  {
+    "name": "CameraTrack", "size": 24, "description": "相机更新状态。",
+    "fields": [
+      {"offset":0,"type":"u8","name":"curve","note":"0 表示空闲","evidence_rva":164657},
+      {"offset":1,"type":"u8","name":"resistSkip","note":"忽略快进跳转","evidence_rva":164662},
+      {"offset":2,"type":"u8","name":"paused","note":"暂停位","evidence_rva":249994},
+      {"offset":4,"type":"i16[3]","name":"from","note":"三轴起点","evidence_rva":164677},
+      {"offset":10,"type":"i16[3]","name":"to","note":"三轴终点","evidence_rva":164723},
+      {"offset":16,"type":"i32","name":"elapsed","note":"已用时间","evidence_rva":164744},
+      {"offset":20,"type":"i32","name":"duration","note":"时长","evidence_rva":164751}
+    ]
+  },
+  {
+    "name": "AlphaPool", "size": 6664, "description": "256 项的动画池，保留可用索引。",
+    "fields": [
+      {"offset":4,"type":"AlphaTrack[256]","name":"entries","note":"活动记录与空槽","evidence_rva":157573},
+      {"offset":6148,"type":"i16[256]","name":"indices","note":"空闲索引从 used 开始","evidence_rva":141676},
+      {"offset":6660,"type":"i16","name":"used","note":"活动数量","evidence_rva":141666}
+    ]
+  },
+  {
+    "name": "FramesPool", "size": 33352, "description": "32 项的动画池，保留可用索引。",
+    "fields": [
+      {"offset":4,"type":"FramesTrack[32]","name":"entries","note":"活动记录与空槽","evidence_rva":158741},
+      {"offset":33284,"type":"i16[32]","name":"indices","note":"空闲索引从 used 开始","evidence_rva":142146},
+      {"offset":33348,"type":"i16","name":"used","note":"活动数量","evidence_rva":142130}
+    ]
+  },
+  {
+    "name": "PositionPool", "size": 122888, "description": "4096 项的动画池，保留可用索引。",
+    "fields": [
+      {"offset":4,"type":"PositionTrack[4096]","name":"entries","note":"活动记录与空槽","evidence_rva":159381},
+      {"offset":114692,"type":"i16[4096]","name":"indices","note":"空闲索引从 used 开始","evidence_rva":143737},
+      {"offset":122884,"type":"i16","name":"used","note":"活动数量","evidence_rva":143730}
+    ]
+  },
+  {
+    "name": "ScalarPool", "size": 13320, "description": "512 项的动画池，保留可用索引。",
+    "fields": [
+      {"offset":4,"type":"ScalarTrack[512]","name":"entries","note":"活动记录与空槽","evidence_rva":159829},
+      {"offset":12292,"type":"i16[512]","name":"indices","note":"空闲索引从 used 开始","evidence_rva":144809},
+      {"offset":13316,"type":"i16","name":"used","note":"活动数量","evidence_rva":144802}
+    ]
+  },
+  {
+    "name": "ScalePool", "size": 15368, "description": "512 项的动画池，保留可用索引。",
+    "fields": [
+      {"offset":4,"type":"ScaleTrack[512]","name":"entries","note":"活动记录与空槽","evidence_rva":160517},
+      {"offset":14340,"type":"i16[512]","name":"indices","note":"空闲索引从 used 开始","evidence_rva":146345},
+      {"offset":15364,"type":"i16","name":"used","note":"活动数量","evidence_rva":146338}
+    ]
+  },
+  {
+    "name": "NvsgHeader", "size": 32, "description": "图像解压后的内层头，类型 0、1、2 的像素从 0x20 开始。",
+    "fields": [
+      {"offset":0,"type":"u8[4]","name":"magic","note":"NVSG 标识","evidence_rva":166921},
+      {"offset":6,"type":"u16","name":"type","note":"类型 0 BGR，类型 1 BGRA，类型 2 多帧 BGRA","evidence_rva":166991},
+      {"offset":8,"type":"i16","name":"width","note":"宽度上限 4096","evidence_rva":166960},
+      {"offset":10,"type":"i16","name":"height","note":"高度上限 4096","evidence_rva":166978},
+      {"offset":12,"type":"i16[2]","name":"origin","note":"图像偏移","evidence_rva":167025},
+      {"offset":16,"type":"i16[2]","name":"pivot","note":"变换基点","evidence_rva":167058},
+      {"offset":20,"type":"i16","name":"frames","note":"类型 2 的 BGRA 帧数","evidence_rva":169161}
+    ]
+  },
+  {
+    "name": "History", "size": 12, "description": "对话历史管理器。",
+    "fields": [
+      {"offset":0,"type":"i32","name":"count","note":"有效记录数 1 到 100","evidence_rva":273482},
+      {"offset":4,"type":"i32","name":"cursor","note":"当前下标 0 到 99","evidence_rva":273420},
+      {"offset":8,"type":"HistoryLine*","name":"lines","note":"100 个记录","evidence_rva":273472}
+    ]
+  },
+  {
+    "name": "HistoryLine", "size": 12, "description": "独立持有的两段文本和一个整数。",
+    "fields": [
+      {"offset":0,"type":"char*","name":"first","note":"字段 0","evidence_rva":273346},
+      {"offset":4,"type":"char*","name":"second","note":"字段 1","evidence_rva":273352},
+      {"offset":8,"type":"i32","name":"number","note":"字段 2，−1 表示未设置","evidence_rva":273359}
+    ]
+  },
+  {
+    "name": "PackedText", "size": 28, "description": "保存 16 位打包字符的容器。",
+    "fields": [
+      {"offset":4,"type":"u16[8]","name":"small","note":"容量小于 8 时就地保存，否则首 4 字节为指针","evidence_rva":203029},
+      {"offset":20,"type":"u32","name":"length","note":"已用字符数","evidence_rva":203032},
+      {"offset":24,"type":"u32","name":"capacity","note":"当前容量","evidence_rva":203016}
+    ]
+  },
+  {
+    "name": "Part", "size": 52, "description": "写入已加载 Graph 的局部帧图像。",
+    "fields": [
+      {"offset":0,"type":"i16","name":"graph","note":"目标 Graph 槽号","evidence_rva":242510},
+      {"offset":2,"type":"i16","name":"selected","note":"当前已提交的帧号","evidence_rva":269410},
+      {"offset":4,"type":"u32","name":"pixels","note":"多帧连续像素的指针","evidence_rva":169212},
+      {"offset":8,"type":"char*","name":"resource","note":"资源标识","evidence_rva":169149},
+      {"offset":12,"type":"NvsgHeader","name":"header","note":"类型 2，宽高和起点决定写入区域","evidence_rva":169132},
+      {"offset":48,"type":"u8[3]","name":"rgb","note":"色调，初始化为 100","evidence_rva":169251},
+      {"offset":51,"type":"u8","name":"paused","note":"非零时冻结该槽动画","evidence_rva":169039}
+    ]
+  },
+  {
+    "name": "PartTrack", "size": 16, "description": "两个选帧之间的一次渐变。",
+    "fields": [
+      {"offset":0,"type":"u8","name":"active","note":"有效标志","evidence_rva":185406},
+      {"offset":1,"type":"u8","name":"part","note":"帧图编号","evidence_rva":185409},
+      {"offset":2,"type":"u8","name":"target","note":"目标帧","evidence_rva":185412},
+      {"offset":4,"type":"i16","name":"index","note":"池中记录序号","evidence_rva":185398},
+      {"offset":8,"type":"i32","name":"elapsed","note":"已用时间","evidence_rva":185415},
+      {"offset":12,"type":"i32","name":"duration","note":"总时间","evidence_rva":185422}
+    ]
+  },
+  {
+    "name": "PartPool", "size": 148, "description": "局部动画池和编号管理。",
+    "fields": [
+      {"offset":0,"type":"PartTrack[8]","name":"tracks","note":"按编号更新","evidence_rva":141283},
+      {"offset":128,"type":"i16[8]","name":"indices","note":"空闲编号栈","evidence_rva":141273},
+      {"offset":144,"type":"i16","name":"used","note":"使用中的轨道数","evidence_rva":141266}
+    ]
+  },
+  {
+    "name": "Flake", "size": 16, "description": "一个雪花粒子，坐标为单精度浮点数。",
+    "fields": [
+      {"offset":0,"type":"i32","name":"sprite","note":"图集格号","evidence_rva":171577},
+      {"offset":4,"type":"f32","name":"depth","note":"深度","evidence_rva":171656},
+      {"offset":8,"type":"f32","name":"x","note":"中心横坐标","evidence_rva":171596},
+      {"offset":12,"type":"f32","name":"y","note":"中心纵坐标","evidence_rva":171649}
+    ]
+  },
+  {
+    "name": "Snow", "size": 20552, "description": "雪花场、排序表与运动参数。",
+    "fields": [
+      {"offset":0,"type":"Flake[1024]","name":"flakes","note":"按产生编号存放的粒子","evidence_rva":203313},
+      {"offset":16384,"type":"Flake*[1024]","name":"order","note":"按深度排序的指针表","evidence_rva":203300},
+      {"offset":20480,"type":"u8","name":"running","note":"运行开关","evidence_rva":203430},
+      {"offset":20484,"type":"i32","name":"width","note":"0 采用画布宽度","evidence_rva":204216},
+      {"offset":20488,"type":"i32","name":"height","note":"0 采用画布高度","evidence_rva":204226},
+      {"offset":20492,"type":"i32","name":"graph","note":"雪花图集编号","evidence_rva":204236},
+      {"offset":20496,"type":"i32","name":"cellWidth","note":"单格宽度","evidence_rva":204246},
+      {"offset":20500,"type":"i32","name":"cellHeight","note":"单格高度","evidence_rva":204256},
+      {"offset":20504,"type":"i32","name":"cellCount","note":"横向格数","evidence_rva":204266},
+      {"offset":20508,"type":"i32","name":"nearZ","note":"最近深度","evidence_rva":204276},
+      {"offset":20512,"type":"i32","name":"farZ","note":"最远深度","evidence_rva":204286},
+      {"offset":20516,"type":"i32","name":"midZ","note":"透明度中间点","evidence_rva":204296},
+      {"offset":20520,"type":"i32","name":"count","note":"粒子数 1..1024","evidence_rva":204306},
+      {"offset":20524,"type":"i32","name":"velocityY","note":"垂直速度","evidence_rva":204316},
+      {"offset":20528,"type":"i32","name":"velocityX","note":"水平速度","evidence_rva":204326},
+      {"offset":20532,"type":"i32","name":"velocityZ","note":"深度速度","evidence_rva":204336},
+      {"offset":20536,"type":"i32","name":"jitter","note":"随机速度扰动幅度","evidence_rva":204346},
+      {"offset":20540,"type":"i32","name":"nearAlpha","note":"近端透明度","evidence_rva":204356},
+      {"offset":20544,"type":"i32","name":"farAlpha","note":"远端透明度","evidence_rva":204366},
+      {"offset":20548,"type":"i32","name":"midAlpha","note":"中间透明度","evidence_rva":204372}
     ]
   }
 ]

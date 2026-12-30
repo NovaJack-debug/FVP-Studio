@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "offset_unit": "HCB file byte",
   "slot": [
     "tag",
@@ -139,7 +139,190 @@
       "y",
       "width",
       "height"
+    ],
+    "TimerSet": [
+      "active",
+      "elapsed",
+      "duration",
+      "suspended"
+    ],
+    "TimerGet": [
+      "active",
+      "elapsed",
+      "duration",
+      "suspended"
+    ],
+    "TimerSuspend": [
+      "suspended"
+    ],
+    "Input": [
+      "raw",
+      "previous",
+      "down",
+      "up",
+      "state",
+      "repeat",
+      "inside",
+      "x",
+      "y",
+      "wheel",
+      "tail",
+      "head"
+    ],
+    "Cursor": [
+      "shape",
+      "visible",
+      "requests",
+      "clientX",
+      "clientY"
+    ],
+    "Rand": [
+      "crtState"
+    ],
+    "Motion": [
+      "flags",
+      "motionPaused",
+      "x",
+      "y",
+      "alpha",
+      "angle",
+      "scaleX",
+      "scaleY",
+      "z",
+      "link0c",
+      "alphaCount",
+      "animationCount",
+      "moveCount",
+      "angleCount",
+      "scaleCount",
+      "depthCount"
+    ],
+    "V3DMotion": [
+      "x",
+      "y",
+      "z",
+      "curve",
+      "resistSkip",
+      "paused",
+      "elapsed",
+      "duration"
+    ],
+    "GraphRGB": [
+      "ready"
+    ],
+    "GraphWithPixels": [
+      "ready",
+      "type",
+      "width",
+      "height",
+      "offsetX",
+      "offsetY",
+      "pivotX",
+      "pivotY",
+      "red",
+      "green",
+      "blue",
+      "sum32",
+      "weightedSum32"
+    ],
+    "History": [
+      "count",
+      "cursor",
+      "firstLength",
+      "secondLength",
+      "number"
+    ],
+    "TextFontSet": [
+      "selected"
+    ],
+    "TextFontName": [
+      "selected"
+    ],
+    "TextSuspendChr": [
+      "length",
+      "weightedSum32"
+    ],
+    "Parts": [
+      "graph",
+      "selected",
+      "paused",
+      "loaded",
+      "frames",
+      "used",
+      "track",
+      "target",
+      "elapsed",
+      "duration",
+      "sum32",
+      "weightedSum32",
+      "graphSum32",
+      "graphWeightedSum32"
+    ],
+    "Snow": [
+      "settings",
+      "flake[0..count)"
+    ],
+    "SnowSettings": [
+      "running",
+      "width",
+      "height",
+      "graph",
+      "cellWidth",
+      "cellHeight",
+      "cellCount",
+      "nearZ",
+      "farZ",
+      "midZ",
+      "count",
+      "velocityY",
+      "velocityX",
+      "velocityZ",
+      "jitter",
+      "nearAlpha",
+      "farAlpha",
+      "midAlpha",
+      "randomState"
+    ],
+    "SnowFlake": [
+      "sprite",
+      "depthF32Bits",
+      "xF32Bits",
+      "yF32Bits",
+      "drawOrderIndex"
     ]
   },
-  "remarks": "Only valid selected indices produce a record. Empty effects do not assert absence of other side effects. The frame marker 7 belongs to this trace format."
+  "remarks": "Only valid selected indices produce a record. Empty effects do not assert absence of other side effects. The frame marker 7 belongs to this trace format.",
+  "schedule": {
+    "instruction": [
+      "frame",
+      "thread",
+      "state",
+      "wait"
+    ],
+    "frame_end": [
+      "frame",
+      "ticks",
+      "exit",
+      "threads",
+      "transition"
+    ],
+    "threads": [
+      "id",
+      "state",
+      "wait",
+      "pc",
+      "sp",
+      "bp"
+    ],
+    "transition": [
+      "kind",
+      "elapsed"
+    ],
+    "flags": {
+      "running": 1,
+      "waiting": 2,
+      "sleeping": 4,
+      "transition": 16
+    }
+  }
 }

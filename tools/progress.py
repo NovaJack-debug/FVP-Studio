@@ -1,0 +1,103 @@
+"""Count seven-build x86 comparisons separately from milestone estimates."""
+import argparse
+from collections import Counter
+from layout import ROOT, DB, json_text, read_json, require
+
+FAMILIES = (
+    ("图层与命中", ("Prim",)), ("动画和镜头", ("Motion", "V3D")),
+    ("图像与转场", ("Graph", "Dissolve", "Color")), ("输入和计时", ("Control", "Input", "Cursor", "Timer")),
+    ("文字和历史", ("Text", "Gaiji", "History")), ("线程", ("Thread",)),
+    ("存档与读档", ("Save", "Load")), ("零件与雪花", ("Parts", "Snow")),
+    ("音频和影片", ("Audio", "Sound", "Movie", "Lip")),
+    ("数值与标志", ("Flag", "Float", "Int", "Rand")),
+    ("窗口和系统", ("Window", "Exit", "Title", "Sys", "Menu", "Debmess", "BREAKPOINT")),
+)
+
+
+def counts(done, total):
+    require(0 <= done <= total, "inconsistent coverage")
+    return dict(done=done, remaining=total - done, total=total,
+                percent=round(100 * done / total, 1) if total else None)
+
+
+def report():
+    verified = read_json("verification")
+    samples = read_json("samples")
+    profiles = {p["id"] for p in read_json("profiles")}
+    require(profiles == set(verified["verified_profiles"]) == set(samples), "incomplete profile set")
+    names = {s["name"] for s in read_json("syscalls")}
+    known = {n for n, steps in verified["syscall_steps"].items() if steps > 0}
+    require(known <= names and known == set(read_json("semantics")["syscalls"]), "unverified semantics")
+    require(verified["registrations_per_image"] == len(names), "registration count")
+    require({o["name"] for o in read_json("opcodes")} == set(verified["opcode_steps"]), "opcode coverage")
+    sites, by_game = Counter(), {}
+    for key, sample in samples.items():
+        local = Counter(sample["syscall_sites"])
+        require(set(local) <= names and sum(local.values()) == sample["opcodes"]["sys"], "site count")
+        sites.update(local)
+        by_game[key] = counts(sum(local[k] for k in known), sum(local.values()))
+    families = []
+    processed = set()
+    for label, prefix in FAMILIES:
+        group = {n for n in names if n.startswith(prefix)}
+        require(group and not group.intersection(processed), "ambiguous group")
+        processed.update(group)
+        families.append(dict(name=label, api=counts(len(group & known), len(group)),
+                             sites=counts(sum(sites[n] for n in group & known), sum(sites[n] for n in group)),
+                             covered=sorted(group & known), pending=sorted(group - known)))
+    require(processed == names, "unassigned API")
+    scope = read_json("scope")
+    require(sum(row["weight"] for row in scope) == 100 and
+            all(0 <= row["assessment"] <= 100 and row["weight"] > 0 for row in scope), "scope weights")
+    estimate = round(sum(row["weight"] * row["assessment"] for row in scope) / 100)
+    return dict(estimated_completion=estimate, scope=scope, opcodes=len(verified["opcode_steps"]),
+                registered=len(names), api=counts(len(known), len(names)),
+                sites=counts(sum(sites[n] for n in known), sum(sites.values())),
+                functions=len(read_json("functions")), layouts=len(read_json("structures")),
+                profiles=by_game, steps=verified["steps_per_image"] * len(profiles),
+                families=families, pending_sites=dict(sorted(((n, sites[n]) for n in names - known),
+                                                             key=lambda item: (-item[1], item[0]))))
+
+
+def ratio(c):
+    return f"{c['done']:,}/{c['total']:,}（{c['percent']:.1f}%）" if c["total"] else "无调用点"
+
+
+def markdown(r):
+    pct = r["estimated_completion"]
+    rows = [
+        "# 原版 FVP HD 引擎还原进度", "",
+        "[研究首页](README.md) · [可执行模型](engine.md) · [实验记录](verification.md) · [机器可读进度](db/progress.json)",
+        "", f"以脱离原 EXE、独立执行七作且能正确显示、输入和存读档为目标，**估计完成约 {pct}%，剩余约 {100-pct}%**。",
+        "下表按模块列出已验证的范围和主要缺口。权重及阶段判断由研究者给出，调整依据在[范围表](db/scope.json)。总估计取加权平均并四舍五入。没有把 EXE 字节数或函数总数作为分母。",
+        "", "## 工程估计", "", "| 模块 | 权重 | 模块估计 | 已做到 | 仍需完成 |",
+        "| --- | ---: | ---: | --- | --- |",
+        *(f"| {s['name']} | {s['weight']}% | {s['assessment']}% | {s['done']} | {s['todo']} |" for s in r["scope"]),
+        "", "## 可复核的覆盖率", "",
+        f"- 七个构建均核对了 {r['opcodes']} 条 VM 指令及 {r['registered']} 个原生注册名。共逐步对照 {r['steps']:,} 步。",
+        f"- 已有行为测试的调用名为 **{ratio(r['api'])}**，尚有 {r['api']['remaining']} 项。包含 4 个共享空实现的名称。",
+        f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
+        f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",
+        "", "有测试表示用原创夹具对照过特定行为。一个调用可以只覆盖部分参数或只还原到系统边界。例如 GraphLoad 的文件接口和图像槽可以分开验证。各模块仍需连起来运行。",
+        "", "| 分类 | 行为覆盖 | 静态调用点 | 待还原的注册名 |", "| --- | ---: | ---: | --- |",
+        *(f"| {g['name']} | {ratio(g['api'])} | {ratio(g['sites'])} | " +
+          ("、".join(f"`{n}`" for n in g["pending"]) or "本组名称均有样例") + " |" for g in r["families"]),
+        "", "## 按样本统计", "", "| 样本 | 已涉及的静态调用点 | 其余位置 |", "| --- | ---: | ---: |",
+        *(f"| {k} | {ratio(v)} | {v['remaining']:,} |" for k, v in r["profiles"].items()),
+        "", "## 尚未覆盖的高频调用", "",
+        "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10]) or "均有样例。",
+        "", "更新时先复核七个构建，再运行 `python tools/progress.py --write`。省略 `--write` 可检查进度表是否与数据库一致。", ""]
+    return "\n".join(rows)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    data = report()
+    for path, content in [(DB / "progress.json", json_text(data)), (ROOT / "progress.md", markdown(data))]:
+        if args.write:
+            path.write_text(content, encoding="utf-8", newline="\n")
+        else:
+            require(path.read_text(encoding="utf-8") == content, path.name + " is stale")
+    print(f"Estimate ~{data['estimated_completion']}% | API {ratio(data['api'])} | sites {ratio(data['sites'])}")

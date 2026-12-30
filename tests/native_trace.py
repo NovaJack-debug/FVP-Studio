@@ -1,5 +1,6 @@
 """Observe only the fields that the C++ trace exports, in the same order."""
 from fixtures import header, require
+from controls_oracle import Controls
 from oracle import Reference, ENGINE, MANAGER, THREAD, GLOBALS, TEXT, VIDEO
 
 
@@ -10,14 +11,30 @@ def effect(r, name, i):
                 *r.read(addr + 18, "<12h"), *r.read(addr + 46, "<3h"),
                 *r.read(addr + 10, "<h"), *r.read(addr + 14, "<2h"), *r.read(addr + 42, "<2h"),
                 r.word(ENGINE + 0x651D64)]
-    if name == "GraphLoad" and 0 <= i <= 4095:
+    if name in ("GraphLoad", "GraphRGB") and 0 <= i <= 4095:
+        if r.cards:
+            return r.cards.effect(i)
         return list(r.read(ENGINE + 0x101064 + i * 0x51C + 0x508, "<B"))
+    if name.startswith("Parts") and 0 <= i <= 63:
+        return r.cards.parts_effect(i)
     if name == "ExitMode":
         return [*r.read(MANAGER + 0x81, "<B"), *r.read(ENGINE + 0x651D68, "<B")]
     if name in ("Dissolve", "DissolveWait"):
         return [*r.read(ENGINE + 0x101010, "<4i"), *r.read(ENGINE + 0x100FF0, "<4h")]
     if name == "V3DSet":
         return list(r.read(ENGINE + 0x6A65F0, "<3i"))
+    if name in ("HistorySet", "HistoryGet"):
+        count, current, data = r.read(ENGINE + 0x6A49C0, "<3I")
+        a, b, num = r.read(data + 12*current, "<IIi")
+        return [count, current, *(len(r.cstring(ptr)) if ptr else 0 for ptr in (a, b)), num]
+    if name in ("TextFontSet", "TextFontName"):
+        return [r.word(ENGINE + 0x6A66C4)]
+    if name == "TextSuspendChr" and 0 <= i < 32:
+        obj = TEXT + i * 0x648 + 0x5EC
+        length, capacity = r.read(obj + 20, "<2I")
+        require(length <= capacity < 256, "character buffer")
+        words = r.read(obj + 4 if capacity < 8 else r.word(obj + 4), f"<{length}H")
+        return [length, sum(n * w for n, w in enumerate(words, 1))]
     if name.startswith("Text") and 0 <= i < 32:
         addr = TEXT + i * 0x648
         return [*r.read(addr + 0x590, "<hBbBBBBIII"), r.read(addr + 0x5A5, "<B")[0],
@@ -37,51 +54,132 @@ def effect(r, name, i):
         return [(r.read(ENGINE + 0x6A48C0 + (i >> 3), "<B")[0] >> (i & 7)) & 1]
     if name in ("ControlMask", "ControlPulse"):
         return [r.read(MANAGER + 0x458, "<B")[0], r.read(ENGINE + 0xFD8, "<B")[0]]
-    return []
+    return r.controls.effect(name, i)
 
 
-def native_trace(image, fixture, available=(), limit=20000):
+def begin_step(r, thread, h, fixture):
+    at, sp, bp = r.read(thread + 0x81C, "<3I")
+    require(4 <= at < h.end and sp <= 256 and bp <= 256 and (bp <= sp or fixture[at] == 1),
+            "unexpected reference state")
+    op = fixture[at]
+    row = dict(at=at, op=op)
+    if op == 3:
+        call = h.calls[int.from_bytes(fixture[at + 1:at + 3], "little")]
+        require(sp >= call["arity"], "syscall frame")
+        first = thread + 8 + 8 * (sp - call["arity"])
+        row["native"] = call["name"]
+        row["index"] = (r.read(first + 4, "<i")[0] if call["arity"]
+                        and r.slot(first)[0] == 2 else -1)
+    return row
+
+
+def end_step(r, thread, h, row):
+    pc, sp, bp = r.read(thread + 0x81C, "<3I")
+    require(sp <= 256 and bp <= sp, "invalid reference stack")
+    stack = [list(r.slot(thread + 8 + i * 8)) for i in range(sp)]
+    parent = bp
+    while parent:
+        frame = r.read(thread + 8 * parent, "<BBHI")
+        stack[parent - 1] = [7, *frame]
+        require(frame[2] < parent, "invalid frame chain")
+        parent = frame[2]
+    row.update(pc=pc, sp=sp, bp=bp, stack=stack,
+               result=list(r.slot(thread + 0x814)),
+               globals=[list(r.slot(GLOBALS + 8 * i)) for i in
+                        range(min(8, h.globals + h.volatile))])
+    row["yield"] = r.read(thread + 0x810, "<B")[0]
+    if row["op"] == 3:
+        row["effect"] = effect(r, row["native"], row["index"])
+
+
+def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False):
     """Internal tests pass original synthetic programs from fixtures.py only."""
     h = header(fixture)
     r = Reference(image)
     r.display(h.mode, available)
     r.load_fixture(fixture, h)
     r.init_layers()
-    r.graph_source()
+    r.cards = None
+    if cards:
+        from graph_oracle import GraphProbe
+        r.cards = GraphProbe(r, cards)
+    else:
+        r.graph_source()
+    parts = any(c["name"].startswith("Parts") for c in h.calls)
+    moving = any(c["name"].startswith(("Motion", "V3DMotion", "Snow")) for c in h.calls)
+    r.controls = Controls(r, parts or moving)
+    if parts:
+        from graph_oracle import PARTS, TRACKS
+        require(r.cards, "Parts fixtures require test cards")
+        r.controls.invoke(0x4227D0, TRACKS)
+        for i in range(64):
+            r.controls.invoke(0x441C50, PARTS + i * 0x34)
+    if any(c["name"].startswith("History") for c in h.calls):
+        r.controls.invoke(0x442BE0, ENGINE + 0x6A49C0)
+    if any(c["name"] == "TextSuspendChr" for c in h.calls):
+        for i in range(32):
+            r.pack(TEXT + i * 0x648 + 0x5EC + 24, "<I", 7)
+    samples = iter(frames or ())
     r.start_thread(h.entry)
+    if schedule:
+        yield from scheduled(r, h, fixture, frames, limit)
+        return
     r.resume()
     for _ in range(limit):
-        at, sp, bp = r.read(THREAD + 0x81C, "<3I")
-        require(4 <= at < h.end and sp <= 256 and bp <= sp, "unexpected reference state")
-        op = fixture[at]
-        row = dict(at=at, op=op)
-        if op == 3:
-            call = h.calls[int.from_bytes(fixture[at + 1:at + 3], "little")]
-            require(sp >= call["arity"], "syscall frame")
-            first = THREAD + 8 + 8 * (sp - call["arity"])
-            row["native"] = call["name"]
-            row["index"] = (r.read(first + 4, "<i")[0] if call["arity"]
-                            and r.slot(first)[0] == 2 else -1)
-        r.step()
-        pc, sp, bp = r.read(THREAD + 0x81C, "<3I")
-        require(sp <= 256 and bp <= sp, "invalid reference stack")
-        stack = [list(r.slot(THREAD + 8 + i * 8)) for i in range(sp)]
-        parent = bp
-        while parent:
-            frame = r.read(THREAD + 8 * parent, "<BBHI")
-            stack[parent - 1] = [7, *frame]
-            require(frame[2] < parent, "invalid frame chain")
-            parent = frame[2]
-        row.update(pc=pc, sp=sp, bp=bp, stack=stack,
-                   result=list(r.slot(THREAD + 0x814)),
-                   globals=[list(r.slot(GLOBALS + 8 * i)) for i in
-                            range(min(8, h.globals + h.volatile))])
-        row["yield"] = r.read(THREAD + 0x810, "<B")[0]
-        if op == 3:
-            row["effect"] = effect(r, row["native"], row["index"])
+        row = begin_step(r, THREAD, h, fixture)
+        heavy = row.get("native", "").startswith(("Graph", "Parts", "Snow"))
+        r.step(8000000 if heavy else 50000)
+        end_step(r, THREAD, h, row)
         yield row
-        if row["yield"] and not sp:
+        if row["yield"] and not row["sp"]:
+            require(next(samples, None) is None, "unused input sample")
             return
         if row["yield"]:
+            if frames is not None:
+                r.controls.tick(next(samples))
             r.resume()
     raise ValueError("reference instruction budget reached")
+
+
+def scheduled(r, h, fixture, frames, limit):
+    """Run the actual 32-slot sweep. Observe the interpreter before/after dispatch."""
+    from oracle import STEP, AFTER, ESI, EBX, ESP, STACK, UC_HOOK_CODE
+    for i in range(1, 32):
+        r.controls.invoke(0x4454E0, THREAD + i * 0xB28, ENGINE)
+    pending = None
+
+    def observe(cpu, pc, size, _):
+        nonlocal pending, limit
+        slot = r.word(ENGINE + 0x6A66D0)
+        thread = THREAD + slot * 0xB28
+        require(slot < 32 and cpu.reg_read(ESI) == thread, "unexpected scheduler thread")
+        if pc == STEP:
+            limit -= 1
+            require(limit >= 0 and pending is None, "invalid scheduler step")
+            pending = begin_step(r, thread, h, fixture)
+        else:
+            end_step(r, thread, h, pending)
+            state, wait = r.read(thread + 0x808, "<Ii")
+            pending.update(thread=slot, frame=frame, state=state, wait=wait)
+            output.append(pending)
+            pending = None
+
+    for site in (STEP, AFTER):
+        r.cpu.hook_add(UC_HOOK_CODE, observe, begin=site, end=site)
+    for frame, sample in enumerate(frames, 1):
+        r.controls.poll(sample)
+        output = []
+        r.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
+        r.run(0x43F63B, 0x43F699, 5000000)
+        require(pending is None and r.cpu.reg_read(ESP) == STACK, "scheduler state")
+        yield from output
+        r.controls.advance(sample[0])
+        threads = []
+        for i in range(32):
+            t = THREAD + i * 0xB28
+            state, wait = r.read(t + 0x808, "<Ii")
+            if state:
+                threads.append([i, state, wait, *r.read(t + 0x81C, "<3I")])
+        yield dict(frame=frame, ticks=sample[0], exit=r.read(MANAGER + 0x6A6B94, "<B")[0],
+                   threads=threads, transition=[r.word(ENGINE + 0x101010),
+                                               r.read(ENGINE + 0x10101C, "<i")[0]])

@@ -1,0 +1,514 @@
+{
+  "estimated_completion": 52,
+  "scope": [
+    {
+      "name": "脚本与虚拟机",
+      "weight": 15,
+      "assessment": 80,
+      "done": "HCB 绑定、40 条指令、值栈和表操作",
+      "todo": "扩展声明、复杂引用生命周期、错误路径"
+    },
+    {
+      "name": "线程与主循环",
+      "weight": 10,
+      "assessment": 65,
+      "done": "32 槽顺序轮询、启动、退出、计时等待、信号睡眠、唤醒和转场等待",
+      "todo": "真实时钟、存档恢复后的线程、复杂引用和异常重入"
+    },
+    {
+      "name": "图层与渲染",
+      "weight": 20,
+      "assessment": 65,
+      "done": "图层树、裁剪、深度投影、D3D9 命令和 4K 窗口测试",
+      "todo": "长期运行、设备恢复、更多混合和转场、实体 4K 全屏验收"
+    },
+    {
+      "name": "动画与特效",
+      "weight": 10,
+      "assessment": 85,
+      "done": "五种整数曲线、透明度、帧引用、相机、暂停和快进、局部帧混合、雪花模拟和绘制",
+      "todo": "长序列、复杂嵌套、特效组合与极端参数"
+    },
+    {
+      "name": "文字",
+      "weight": 10,
+      "assessment": 45,
+      "done": "字体选择、文字设置、双字节字符列表、100 条历史和字形掩模合成",
+      "todo": "完整排版、逐字重绘、外字、真实字体和注音显示"
+    },
+    {
+      "name": "输入与计时",
+      "weight": 5,
+      "assessment": 65,
+      "done": "模拟按键、鼠标双向映射、事件出队、16 个计时器、图层和像素命中",
+      "todo": "真实消息循环、键位映射、重复按键与事件生产"
+    },
+    {
+      "name": "资源加载",
+      "weight": 10,
+      "assessment": 40,
+      "done": "归档索引与图头分析、NVSG 类型 0、1、2 的内存载入、调色、分块与释放",
+      "todo": "完整文件读取、解压、生命周期、其他资源类型和版本"
+    },
+    {
+      "name": "持久化与系统",
+      "weight": 10,
+      "assessment": 5,
+      "done": "标志位、部分已读标记和缩略图尺寸",
+      "todo": "完整存档生成、读回、全局设置、路径和对话框"
+    },
+    {
+      "name": "音视频",
+      "weight": 10,
+      "assessment": 0,
+      "done": "已定位脚本入口",
+      "todo": "播放、混音、同步、影片与口型控制"
+    }
+  ],
+  "opcodes": 40,
+  "registered": 149,
+  "api": {
+    "done": 119,
+    "remaining": 30,
+    "total": 149,
+    "percent": 79.9
+  },
+  "sites": {
+    "done": 39992,
+    "remaining": 1858,
+    "total": 41850,
+    "percent": 95.6
+  },
+  "functions": 371,
+  "layouts": 42,
+  "profiles": {
+    "iroseka": {
+      "done": 4799,
+      "remaining": 265,
+      "total": 5064,
+      "percent": 94.8
+    },
+    "irohika": {
+      "done": 5299,
+      "remaining": 266,
+      "total": 5565,
+      "percent": 95.2
+    },
+    "akaseka": {
+      "done": 4611,
+      "remaining": 262,
+      "total": 4873,
+      "percent": 94.6
+    },
+    "hoshi": {
+      "done": 4721,
+      "remaining": 262,
+      "total": 4983,
+      "percent": 94.7
+    },
+    "hoshi-eh": {
+      "done": 4580,
+      "remaining": 262,
+      "total": 4842,
+      "percent": 94.6
+    },
+    "astral": {
+      "done": 7335,
+      "remaining": 269,
+      "total": 7604,
+      "percent": 96.5
+    },
+    "finale": {
+      "done": 8647,
+      "remaining": 272,
+      "total": 8919,
+      "percent": 97.0
+    }
+  },
+  "steps": 100387,
+  "families": [
+    {
+      "name": "图层与命中",
+      "api": {
+        "done": 20,
+        "remaining": 0,
+        "total": 20,
+        "percent": 100.0
+      },
+      "sites": {
+        "done": 14419,
+        "remaining": 0,
+        "total": 14419,
+        "percent": 100.0
+      },
+      "covered": [
+        "PrimExitGroup",
+        "PrimGroupIn",
+        "PrimGroupMove",
+        "PrimGroupOut",
+        "PrimHit",
+        "PrimSetAlpha",
+        "PrimSetBlend",
+        "PrimSetDraw",
+        "PrimSetNull",
+        "PrimSetOP",
+        "PrimSetRS",
+        "PrimSetRS2",
+        "PrimSetSnow",
+        "PrimSetSprt",
+        "PrimSetText",
+        "PrimSetTile",
+        "PrimSetUV",
+        "PrimSetWH",
+        "PrimSetXY",
+        "PrimSetZ"
+      ],
+      "pending": []
+    },
+    {
+      "name": "动画和镜头",
+      "api": {
+        "done": 24,
+        "remaining": 0,
+        "total": 24,
+        "percent": 100.0
+      },
+      "sites": {
+        "done": 13456,
+        "remaining": 0,
+        "total": 13456,
+        "percent": 100.0
+      },
+      "covered": [
+        "MotionAlpha",
+        "MotionAlphaStop",
+        "MotionAlphaTest",
+        "MotionAnim",
+        "MotionAnimStop",
+        "MotionAnimTest",
+        "MotionMove",
+        "MotionMoveR",
+        "MotionMoveRStop",
+        "MotionMoveRTest",
+        "MotionMoveS2",
+        "MotionMoveS2Stop",
+        "MotionMoveS2Test",
+        "MotionMoveStop",
+        "MotionMoveTest",
+        "MotionMoveZ",
+        "MotionMoveZStop",
+        "MotionMoveZTest",
+        "MotionPause",
+        "V3DMotion",
+        "V3DMotionPause",
+        "V3DMotionStop",
+        "V3DMotionTest",
+        "V3DSet"
+      ],
+      "pending": []
+    },
+    {
+      "name": "图像与转场",
+      "api": {
+        "done": 5,
+        "remaining": 0,
+        "total": 5,
+        "percent": 100.0
+      },
+      "sites": {
+        "done": 3201,
+        "remaining": 0,
+        "total": 3201,
+        "percent": 100.0
+      },
+      "covered": [
+        "ColorSet",
+        "Dissolve",
+        "DissolveWait",
+        "GraphLoad",
+        "GraphRGB"
+      ],
+      "pending": []
+    },
+    {
+      "name": "输入和计时",
+      "api": {
+        "done": 18,
+        "remaining": 1,
+        "total": 19,
+        "percent": 94.7
+      },
+      "sites": {
+        "done": 3468,
+        "remaining": 0,
+        "total": 3468,
+        "percent": 100.0
+      },
+      "covered": [
+        "ControlMask",
+        "ControlPulse",
+        "CursorChange",
+        "CursorMove",
+        "CursorShow",
+        "InputFlash",
+        "InputGetCursIn",
+        "InputGetCursX",
+        "InputGetCursY",
+        "InputGetDown",
+        "InputGetEvent",
+        "InputGetRepeat",
+        "InputGetState",
+        "InputGetUp",
+        "InputGetWheel",
+        "TimerGet",
+        "TimerSet",
+        "TimerSuspend"
+      ],
+      "pending": [
+        "InputSetClick"
+      ]
+    },
+    {
+      "name": "文字和历史",
+      "api": {
+        "done": 23,
+        "remaining": 2,
+        "total": 25,
+        "percent": 92.0
+      },
+      "sites": {
+        "done": 2109,
+        "remaining": 14,
+        "total": 2123,
+        "percent": 99.3
+      },
+      "covered": [
+        "HistoryGet",
+        "HistorySet",
+        "TextBuff",
+        "TextClear",
+        "TextColor",
+        "TextFont",
+        "TextFontCount",
+        "TextFontGet",
+        "TextFontName",
+        "TextFontSet",
+        "TextFormat",
+        "TextFunction",
+        "TextOutSize",
+        "TextPause",
+        "TextPos",
+        "TextPrint",
+        "TextShadowDist",
+        "TextSize",
+        "TextSkip",
+        "TextSpace",
+        "TextSpeed",
+        "TextSuspendChr",
+        "TextTest"
+      ],
+      "pending": [
+        "GaijiLoad",
+        "TextRepaint"
+      ]
+    },
+    {
+      "name": "线程",
+      "api": {
+        "done": 6,
+        "remaining": 0,
+        "total": 6,
+        "percent": 100.0
+      },
+      "sites": {
+        "done": 1208,
+        "remaining": 0,
+        "total": 1208,
+        "percent": 100.0
+      },
+      "covered": [
+        "ThreadExit",
+        "ThreadNext",
+        "ThreadRaise",
+        "ThreadSleep",
+        "ThreadStart",
+        "ThreadWait"
+      ],
+      "pending": []
+    },
+    {
+      "name": "存档与读档",
+      "api": {
+        "done": 1,
+        "remaining": 4,
+        "total": 5,
+        "percent": 20.0
+      },
+      "sites": {
+        "done": 14,
+        "remaining": 450,
+        "total": 464,
+        "percent": 3.0
+      },
+      "covered": [
+        "SaveThumbSize"
+      ],
+      "pending": [
+        "Load",
+        "SaveCreate",
+        "SaveData",
+        "SaveWrite"
+      ]
+    },
+    {
+      "name": "零件与雪花",
+      "api": {
+        "done": 11,
+        "remaining": 0,
+        "total": 11,
+        "percent": 100.0
+      },
+      "sites": {
+        "done": 1188,
+        "remaining": 0,
+        "total": 1188,
+        "percent": 100.0
+      },
+      "covered": [
+        "PartsAssign",
+        "PartsLoad",
+        "PartsMotion",
+        "PartsMotionPause",
+        "PartsMotionStop",
+        "PartsMotionTest",
+        "PartsRGB",
+        "PartsSelect",
+        "Snow",
+        "SnowStart",
+        "SnowStop"
+      ],
+      "pending": []
+    },
+    {
+      "name": "音频和影片",
+      "api": {
+        "done": 0,
+        "remaining": 20,
+        "total": 20,
+        "percent": 0.0
+      },
+      "sites": {
+        "done": 0,
+        "remaining": 1193,
+        "total": 1193,
+        "percent": 0.0
+      },
+      "covered": [],
+      "pending": [
+        "AudioLoad",
+        "AudioPlay",
+        "AudioSilentOn",
+        "AudioState",
+        "AudioStop",
+        "AudioType",
+        "AudioVol",
+        "LipAnim",
+        "LipSync",
+        "Movie",
+        "MovieState",
+        "MovieStop",
+        "SoundLoad",
+        "SoundMasterVol",
+        "SoundPlay",
+        "SoundSilentOn",
+        "SoundStop",
+        "SoundType",
+        "SoundTypeVol",
+        "SoundVol"
+      ]
+    },
+    {
+      "name": "数值与标志",
+      "api": {
+        "done": 5,
+        "remaining": 0,
+        "total": 5,
+        "percent": 100.0
+      },
+      "sites": {
+        "done": 739,
+        "remaining": 0,
+        "total": 739,
+        "percent": 100.0
+      },
+      "covered": [
+        "FlagGet",
+        "FlagSet",
+        "FloatToInt",
+        "IntToText",
+        "Rand"
+      ],
+      "pending": []
+    },
+    {
+      "name": "窗口和系统",
+      "api": {
+        "done": 6,
+        "remaining": 3,
+        "total": 9,
+        "percent": 66.7
+      },
+      "sites": {
+        "done": 190,
+        "remaining": 201,
+        "total": 391,
+        "percent": 48.6
+      },
+      "covered": [
+        "BREAKPOINT",
+        "ExitMode",
+        "MenuMessSkip",
+        "SysAtSkipName",
+        "TitleMenu",
+        "WindowMode"
+      ],
+      "pending": [
+        "Debmess",
+        "ExitDialog",
+        "SysProjFolder"
+      ]
+    }
+  ],
+  "pending_sites": {
+    "SaveData": 289,
+    "Debmess": 194,
+    "AudioStop": 168,
+    "AudioVol": 150,
+    "SoundLoad": 147,
+    "AudioLoad": 121,
+    "SoundTypeVol": 105,
+    "SoundStop": 98,
+    "SaveCreate": 77,
+    "AudioState": 66,
+    "AudioPlay": 64,
+    "Load": 63,
+    "SoundPlay": 56,
+    "SoundType": 56,
+    "AudioType": 42,
+    "MovieState": 24,
+    "MovieStop": 24,
+    "Movie": 23,
+    "SaveWrite": 21,
+    "SoundMasterVol": 21,
+    "SoundVol": 21,
+    "AudioSilentOn": 7,
+    "GaijiLoad": 7,
+    "SysProjFolder": 7,
+    "TextRepaint": 7,
+    "ExitDialog": 0,
+    "InputSetClick": 0,
+    "LipAnim": 0,
+    "LipSync": 0,
+    "SoundSilentOn": 0
+  }
+}

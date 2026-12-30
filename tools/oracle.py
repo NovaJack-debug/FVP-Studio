@@ -25,7 +25,6 @@ ADAPTER = FONTS + 0x2000
 NATIVES = 0x1830000
 INDEX = 0x1832000
 BOUND = 0x1833000
-NODES = 0x1840000
 HEAP = 0x1900000
 HCB = 0x2000000
 STACK = 0x3008000
@@ -58,7 +57,7 @@ class Reference:
         self.pack(0x481368, "<I", MANAGER)
         self.pack(MANAGER + 0x94, "<I", FONTS)
         self.pack(MANAGER + 0x8C, "<I", VIDEO)
-        self.pack(FONTS + 0x10, "<II", 0, 4 * 8)  # eight synthetic font slots
+        self.font_cards()
         self.pack(READER, "<I", HCB)
         self.pack(ENGINE + 0x68DFBC, "<I", GLOBALS)
         for i in range(32):
@@ -73,6 +72,18 @@ class Reference:
 
     def pack(self, address, fmt, *values):
         self.cpu.mem_write(address, struct.pack(fmt, *values))
+
+    def font_cards(self):
+        first = FONTS + 0x4000
+        names = [f"Face{i}" for i in range(8)] + ["Absent4", "Absent5"]
+        addresses = [first + 0x100 + 32 * i for i in range(len(names))]
+        for addr, name in zip(addresses, names):
+            self.cpu.mem_write(addr, name.encode("ascii") + b"\0")
+        self.pack(first, "<8I", *addresses[:8])
+        self.pack(FONTS + 0x10, "<II", first, first + 4 * 8)
+        self.pack(0x47F0D0, "<4I", *(addresses[i] for i in (2, 3, 8, 9)))
+        self.pack(0x47F3B0, "<I", addresses[2])
+        self.pack(ENGINE + 0x6A66C0, "<I", 0x481364)
 
     def read(self, address, fmt):
         return struct.unpack(fmt, self.cpu.mem_read(address, struct.calcsize(fmt)))
@@ -265,25 +276,35 @@ class Reference:
         self.pack(ENGINE + 0x6A4BEC, "<128H", *range(128))
         self.pack(ENGINE + 0x6A61F0, "<256H", *range(256))
         self.pack(ENGINE + 0x6A49EC, "<128I", *([0x481364] * 128))
-        for i in range(256):
-            self.pack(ENGINE + 0x6A4DF0 + 20 * i, "<5I", 20, 0, 0, 0, NODES + i * 256)
+        # The constructor sets a growth step of 16. A final release sets
+        # capacity to zero, so preallocated storage alone cannot model reuse.
+        self.pack(STACK, "<I", 0x41A550)
+        self.regs([(ECX, ENGINE + 0x6A4DF0), (ESP, STACK)])
+        self.run(0x441D40, 0x41A550)
+        table = bytes(self.cpu.mem_read(ENGINE + 0x6A4DF0, 20))
+        self.cpu.mem_write(ENGINE + 0x6A4DF0, table * 256)
 
         def service(cpu, pc, size, _):
             sp = cpu.reg_read(ESP)
             dst = self.word(sp)
-            if pc in (0x433C9E, 0x433CED, 0x433D32, 0x433E8E, 0x433EE0, 0x433F25):
-                require(dst < 4096 and self.heap + dst < HEAP + 0x100000, "string probe too large")
+            if pc in (0x433C9E, 0x433CED, 0x433D32, 0x433E8E, 0x433EE0, 0x433F25, 0x44613E,
+                      0x437E61, 0x437EB3, 0x442C0F):
+                require(dst < 4096 and self.heap + dst < HEAP + 0x100000, "probe allocation too large")
                 cpu.reg_write(EAX, self.heap)
                 self.heap += (dst + 15) & ~15
-            elif pc not in (0x433C6E, 0x433D57, 0x433E5E, 0x433F4C, 0x4460FF):
+            elif pc == 0x4318ED:
+                cpu.reg_write(EAX, int(0x81 <= dst <= 0x9F or 0xE0 <= dst <= 0xFC))
+            elif pc not in (0x433C6E, 0x433D57, 0x433E5E, 0x433F4C, 0x4460FF, 0x446187,
+                             0x437E3B, 0x437E8C):
                 dst, src, n = self.read(sp, "<III")
-                require(n < 4096 and (HEAP <= dst < HEAP + 0x100000 or
-                                     NODES <= dst < NODES + 65536), "unexpected copy")
+                require(n < 4096 and HEAP <= dst and dst+n <= self.heap, "unexpected copy")
                 cpu.mem_write(dst, bytes(cpu.mem_read(src, n)))
                 cpu.reg_write(EAX, dst)
             cpu.reg_write(EIP, pc + size)
 
-        for site in (0x4460FF, 0x4461EF, 0x433C6E, 0x433C9E, 0x433CA8, 0x433CED, 0x433CF8,
+        for site in (0x4460FF, 0x4461EF, 0x44613E, 0x44617E, 0x446187,
+                     0x437E61, 0x437EB3, 0x437E3B, 0x437E8C, 0x442C0F, 0x4318ED,
+                     0x433C6E, 0x433C9E, 0x433CA8, 0x433CED, 0x433CF8,
                      0x433D32, 0x433D3F, 0x433D4E, 0x433D57, 0x433E5E, 0x433E8E,
                      0x433E9A, 0x433EE0, 0x433EED, 0x433F25, 0x433F32, 0x433F43, 0x433F4C):
             self.cpu.hook_add(UC_HOOK_CODE, service, begin=site, end=site)

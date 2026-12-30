@@ -7,6 +7,57 @@ namespace fvp::layout32 {
 using ptr32 = std::uint32_t;
 #pragma pack(push, 1)
 
+struct InputEvent {
+    std::uint8_t kind; // +0x0
+    std::uint8_t gap_1[0x3];
+    std::int16_t x; // +0x4
+    std::int16_t y; // +0x6
+};
+static_assert(sizeof(InputEvent) == 0x8);
+static_assert(offsetof(InputEvent, kind) == 0x0);
+static_assert(offsetof(InputEvent, x) == 0x4);
+static_assert(offsetof(InputEvent, y) == 0x6);
+
+struct InputPrefix {
+    std::uint8_t gap_0[0x100];
+    InputEvent events[64]; // +0x100
+    ptr32 mutex; // +0x300
+    std::uint8_t tail; // +0x304
+    std::uint8_t head; // +0x305
+    std::uint8_t gap_306[0x2];
+    std::uint32_t raw; // +0x308
+    std::uint32_t previous; // +0x30c
+    InputEvent currentEvent; // +0x310
+    std::int32_t clickOption; // +0x318
+    std::uint32_t down; // +0x31c
+    std::uint32_t up; // +0x320
+    std::uint32_t state; // +0x324
+    std::uint32_t repeat; // +0x328
+    std::uint8_t inside; // +0x32c
+    std::uint8_t gap_32D[0x1];
+    std::int16_t x; // +0x32e
+    std::int16_t y; // +0x330
+    std::uint8_t gap_332[0x2];
+    std::int32_t wheel; // +0x334
+};
+static_assert(sizeof(InputPrefix) == 0x338);
+static_assert(offsetof(InputPrefix, events) == 0x100);
+static_assert(offsetof(InputPrefix, mutex) == 0x300);
+static_assert(offsetof(InputPrefix, tail) == 0x304);
+static_assert(offsetof(InputPrefix, head) == 0x305);
+static_assert(offsetof(InputPrefix, raw) == 0x308);
+static_assert(offsetof(InputPrefix, previous) == 0x30c);
+static_assert(offsetof(InputPrefix, currentEvent) == 0x310);
+static_assert(offsetof(InputPrefix, clickOption) == 0x318);
+static_assert(offsetof(InputPrefix, down) == 0x31c);
+static_assert(offsetof(InputPrefix, up) == 0x320);
+static_assert(offsetof(InputPrefix, state) == 0x324);
+static_assert(offsetof(InputPrefix, repeat) == 0x328);
+static_assert(offsetof(InputPrefix, inside) == 0x32c);
+static_assert(offsetof(InputPrefix, x) == 0x32e);
+static_assert(offsetof(InputPrefix, y) == 0x330);
+static_assert(offsetof(InputPrefix, wheel) == 0x334);
+
 struct Primitive {
     std::uint8_t gap_0[0x4];
     std::uint8_t kind; // +0x4
@@ -14,7 +65,7 @@ struct Primitive {
     std::uint8_t flags; // +0x6
     std::uint8_t alpha; // +0x7
     std::uint8_t blend; // +0x8
-    std::uint8_t gap_9[0x1];
+    std::uint8_t motionPaused; // +0x9
     std::int16_t parent; // +0xa
     std::int16_t link0c; // +0xc
     std::int16_t previous; // +0xe
@@ -39,6 +90,7 @@ static_assert(offsetof(Primitive, draw) == 0x5);
 static_assert(offsetof(Primitive, flags) == 0x6);
 static_assert(offsetof(Primitive, alpha) == 0x7);
 static_assert(offsetof(Primitive, blend) == 0x8);
+static_assert(offsetof(Primitive, motionPaused) == 0x9);
 static_assert(offsetof(Primitive, parent) == 0xa);
 static_assert(offsetof(Primitive, link0c) == 0xc);
 static_assert(offsetof(Primitive, previous) == 0xe);
@@ -60,14 +112,16 @@ static_assert(offsetof(Primitive, text) == 0x32);
 struct Graph {
     std::uint8_t gap_0[0x4];
     ptr32 textures[256]; // +0x4
-    std::uint8_t gap_404[0x3];
+    std::uint8_t rgb[3]; // +0x404
     std::uint8_t single; // +0x407
     std::uint32_t columnWidths[16]; // +0x408
     std::uint32_t rowHeights[16]; // +0x448
     std::uint32_t validColumnWidths[16]; // +0x488
     std::uint32_t validRowHeights[16]; // +0x4c8
     std::uint8_t ready; // +0x508
-    std::uint8_t gap_509[0x3];
+    std::uint8_t pixelType; // +0x509
+    std::uint8_t uploaded; // +0x50a
+    std::uint8_t gap_50B[0x1];
     ptr32 path; // +0x50c
     std::int16_t size[2]; // +0x510
     std::int16_t origin[2]; // +0x514
@@ -75,16 +129,345 @@ struct Graph {
 };
 static_assert(sizeof(Graph) == 0x51c);
 static_assert(offsetof(Graph, textures) == 0x4);
+static_assert(offsetof(Graph, rgb) == 0x404);
 static_assert(offsetof(Graph, single) == 0x407);
 static_assert(offsetof(Graph, columnWidths) == 0x408);
 static_assert(offsetof(Graph, rowHeights) == 0x448);
 static_assert(offsetof(Graph, validColumnWidths) == 0x488);
 static_assert(offsetof(Graph, validRowHeights) == 0x4c8);
 static_assert(offsetof(Graph, ready) == 0x508);
+static_assert(offsetof(Graph, pixelType) == 0x509);
+static_assert(offsetof(Graph, uploaded) == 0x50a);
 static_assert(offsetof(Graph, path) == 0x50c);
 static_assert(offsetof(Graph, size) == 0x510);
 static_assert(offsetof(Graph, origin) == 0x514);
 static_assert(offsetof(Graph, pivot) == 0x518);
+
+struct NvsgHeader {
+    std::uint8_t magic[4]; // +0x0
+    std::uint8_t gap_4[0x2];
+    std::uint16_t type; // +0x6
+    std::int16_t width; // +0x8
+    std::int16_t height; // +0xa
+    std::int16_t origin[2]; // +0xc
+    std::int16_t pivot[2]; // +0x10
+    std::int16_t frames; // +0x14
+    std::uint8_t gap_16[0xa];
+};
+static_assert(sizeof(NvsgHeader) == 0x20);
+static_assert(offsetof(NvsgHeader, magic) == 0x0);
+static_assert(offsetof(NvsgHeader, type) == 0x6);
+static_assert(offsetof(NvsgHeader, width) == 0x8);
+static_assert(offsetof(NvsgHeader, height) == 0xa);
+static_assert(offsetof(NvsgHeader, origin) == 0xc);
+static_assert(offsetof(NvsgHeader, pivot) == 0x10);
+static_assert(offsetof(NvsgHeader, frames) == 0x14);
+
+struct Part {
+    std::int16_t graph; // +0x0
+    std::int16_t selected; // +0x2
+    std::uint32_t pixels; // +0x4
+    ptr32 resource; // +0x8
+    NvsgHeader header; // +0xc
+    std::uint8_t gap_2C[0x4];
+    std::uint8_t rgb[3]; // +0x30
+    std::uint8_t paused; // +0x33
+};
+static_assert(sizeof(Part) == 0x34);
+static_assert(offsetof(Part, graph) == 0x0);
+static_assert(offsetof(Part, selected) == 0x2);
+static_assert(offsetof(Part, pixels) == 0x4);
+static_assert(offsetof(Part, resource) == 0x8);
+static_assert(offsetof(Part, header) == 0xc);
+static_assert(offsetof(Part, rgb) == 0x30);
+static_assert(offsetof(Part, paused) == 0x33);
+
+struct PartTrack {
+    std::uint8_t active; // +0x0
+    std::uint8_t part; // +0x1
+    std::uint8_t target; // +0x2
+    std::uint8_t gap_3[0x1];
+    std::int16_t index; // +0x4
+    std::uint8_t gap_6[0x2];
+    std::int32_t elapsed; // +0x8
+    std::int32_t duration; // +0xc
+};
+static_assert(sizeof(PartTrack) == 0x10);
+static_assert(offsetof(PartTrack, active) == 0x0);
+static_assert(offsetof(PartTrack, part) == 0x1);
+static_assert(offsetof(PartTrack, target) == 0x2);
+static_assert(offsetof(PartTrack, index) == 0x4);
+static_assert(offsetof(PartTrack, elapsed) == 0x8);
+static_assert(offsetof(PartTrack, duration) == 0xc);
+
+struct PartPool {
+    PartTrack tracks[8]; // +0x0
+    std::int16_t indices[8]; // +0x80
+    std::int16_t used; // +0x90
+    std::uint8_t gap_92[0x2];
+};
+static_assert(sizeof(PartPool) == 0x94);
+static_assert(offsetof(PartPool, tracks) == 0x0);
+static_assert(offsetof(PartPool, indices) == 0x80);
+static_assert(offsetof(PartPool, used) == 0x90);
+
+struct AlphaTrack {
+    std::uint8_t gap_0[0x4];
+    std::uint8_t active; // +0x4
+    std::uint8_t resistSkip; // +0x5
+    std::uint8_t from; // +0x6
+    std::uint8_t to; // +0x7
+    std::uint8_t mode; // +0x8
+    std::uint8_t gap_9[0x1];
+    std::int16_t slot; // +0xa
+    std::int16_t primitive; // +0xc
+    std::uint8_t gap_E[0x2];
+    std::int32_t elapsed; // +0x10
+    std::int32_t duration; // +0x14
+};
+static_assert(sizeof(AlphaTrack) == 0x18);
+static_assert(offsetof(AlphaTrack, active) == 0x4);
+static_assert(offsetof(AlphaTrack, resistSkip) == 0x5);
+static_assert(offsetof(AlphaTrack, from) == 0x6);
+static_assert(offsetof(AlphaTrack, to) == 0x7);
+static_assert(offsetof(AlphaTrack, mode) == 0x8);
+static_assert(offsetof(AlphaTrack, slot) == 0xa);
+static_assert(offsetof(AlphaTrack, primitive) == 0xc);
+static_assert(offsetof(AlphaTrack, elapsed) == 0x10);
+static_assert(offsetof(AlphaTrack, duration) == 0x14);
+
+struct AlphaPool {
+    std::uint8_t gap_0[0x4];
+    AlphaTrack entries[256]; // +0x4
+    std::int16_t indices[256]; // +0x1804
+    std::int16_t used; // +0x1a04
+    std::uint8_t gap_1A06[0x2];
+};
+static_assert(sizeof(AlphaPool) == 0x1a08);
+static_assert(offsetof(AlphaPool, entries) == 0x4);
+static_assert(offsetof(AlphaPool, indices) == 0x1804);
+static_assert(offsetof(AlphaPool, used) == 0x1a04);
+
+struct FramesTrack {
+    std::uint8_t gap_0[0x4];
+    std::uint8_t mode; // +0x4
+    std::uint8_t count; // +0x5
+    std::uint8_t index; // +0x6
+    std::uint8_t gap_7[0x1];
+    std::int16_t slot; // +0x8
+    std::int16_t primitive; // +0xa
+    std::int16_t remaining; // +0xc
+    std::int16_t links[256]; // +0xe
+    std::int16_t durations[256]; // +0x20e
+    std::uint8_t gap_40E[0x2];
+};
+static_assert(sizeof(FramesTrack) == 0x410);
+static_assert(offsetof(FramesTrack, mode) == 0x4);
+static_assert(offsetof(FramesTrack, count) == 0x5);
+static_assert(offsetof(FramesTrack, index) == 0x6);
+static_assert(offsetof(FramesTrack, slot) == 0x8);
+static_assert(offsetof(FramesTrack, primitive) == 0xa);
+static_assert(offsetof(FramesTrack, remaining) == 0xc);
+static_assert(offsetof(FramesTrack, links) == 0xe);
+static_assert(offsetof(FramesTrack, durations) == 0x20e);
+
+struct FramesPool {
+    std::uint8_t gap_0[0x4];
+    FramesTrack entries[32]; // +0x4
+    std::int16_t indices[32]; // +0x8204
+    std::int16_t used; // +0x8244
+    std::uint8_t gap_8246[0x2];
+};
+static_assert(sizeof(FramesPool) == 0x8248);
+static_assert(offsetof(FramesPool, entries) == 0x4);
+static_assert(offsetof(FramesPool, indices) == 0x8204);
+static_assert(offsetof(FramesPool, used) == 0x8244);
+
+struct PositionTrack {
+    std::uint8_t gap_0[0x4];
+    std::uint8_t curve; // +0x4
+    std::uint8_t resistSkip; // +0x5
+    std::int16_t slot; // +0x6
+    std::int16_t primitive; // +0x8
+    std::int16_t x0; // +0xa
+    std::int16_t y0; // +0xc
+    std::int16_t x1; // +0xe
+    std::int16_t y1; // +0x10
+    std::uint8_t gap_12[0x2];
+    std::int32_t elapsed; // +0x14
+    std::int32_t duration; // +0x18
+};
+static_assert(sizeof(PositionTrack) == 0x1c);
+static_assert(offsetof(PositionTrack, curve) == 0x4);
+static_assert(offsetof(PositionTrack, resistSkip) == 0x5);
+static_assert(offsetof(PositionTrack, slot) == 0x6);
+static_assert(offsetof(PositionTrack, primitive) == 0x8);
+static_assert(offsetof(PositionTrack, x0) == 0xa);
+static_assert(offsetof(PositionTrack, y0) == 0xc);
+static_assert(offsetof(PositionTrack, x1) == 0xe);
+static_assert(offsetof(PositionTrack, y1) == 0x10);
+static_assert(offsetof(PositionTrack, elapsed) == 0x14);
+static_assert(offsetof(PositionTrack, duration) == 0x18);
+
+struct PositionPool {
+    std::uint8_t gap_0[0x4];
+    PositionTrack entries[4096]; // +0x4
+    std::int16_t indices[4096]; // +0x1c004
+    std::int16_t used; // +0x1e004
+    std::uint8_t gap_1E006[0x2];
+};
+static_assert(sizeof(PositionPool) == 0x1e008);
+static_assert(offsetof(PositionPool, entries) == 0x4);
+static_assert(offsetof(PositionPool, indices) == 0x1c004);
+static_assert(offsetof(PositionPool, used) == 0x1e004);
+
+struct ScalarTrack {
+    std::uint8_t gap_0[0x4];
+    std::uint8_t curve; // +0x4
+    std::uint8_t resistSkip; // +0x5
+    std::int16_t slot; // +0x6
+    std::int16_t primitive; // +0x8
+    std::int16_t from; // +0xa
+    std::int16_t to; // +0xc
+    std::uint8_t gap_E[0x2];
+    std::int32_t elapsed; // +0x10
+    std::int32_t duration; // +0x14
+};
+static_assert(sizeof(ScalarTrack) == 0x18);
+static_assert(offsetof(ScalarTrack, curve) == 0x4);
+static_assert(offsetof(ScalarTrack, resistSkip) == 0x5);
+static_assert(offsetof(ScalarTrack, slot) == 0x6);
+static_assert(offsetof(ScalarTrack, primitive) == 0x8);
+static_assert(offsetof(ScalarTrack, from) == 0xa);
+static_assert(offsetof(ScalarTrack, to) == 0xc);
+static_assert(offsetof(ScalarTrack, elapsed) == 0x10);
+static_assert(offsetof(ScalarTrack, duration) == 0x14);
+
+struct ScalarPool {
+    std::uint8_t gap_0[0x4];
+    ScalarTrack entries[512]; // +0x4
+    std::int16_t indices[512]; // +0x3004
+    std::int16_t used; // +0x3404
+    std::uint8_t gap_3406[0x2];
+};
+static_assert(sizeof(ScalarPool) == 0x3408);
+static_assert(offsetof(ScalarPool, entries) == 0x4);
+static_assert(offsetof(ScalarPool, indices) == 0x3004);
+static_assert(offsetof(ScalarPool, used) == 0x3404);
+
+struct ScaleTrack {
+    std::uint8_t gap_0[0x4];
+    std::uint8_t curve; // +0x4
+    std::uint8_t resistSkip; // +0x5
+    std::int16_t slot; // +0x6
+    std::int16_t primitive; // +0x8
+    std::int16_t x0; // +0xa
+    std::int16_t x1; // +0xc
+    std::int16_t y0; // +0xe
+    std::int16_t y1; // +0x10
+    std::uint8_t gap_12[0x2];
+    std::int32_t elapsed; // +0x14
+    std::int32_t duration; // +0x18
+};
+static_assert(sizeof(ScaleTrack) == 0x1c);
+static_assert(offsetof(ScaleTrack, curve) == 0x4);
+static_assert(offsetof(ScaleTrack, resistSkip) == 0x5);
+static_assert(offsetof(ScaleTrack, slot) == 0x6);
+static_assert(offsetof(ScaleTrack, primitive) == 0x8);
+static_assert(offsetof(ScaleTrack, x0) == 0xa);
+static_assert(offsetof(ScaleTrack, x1) == 0xc);
+static_assert(offsetof(ScaleTrack, y0) == 0xe);
+static_assert(offsetof(ScaleTrack, y1) == 0x10);
+static_assert(offsetof(ScaleTrack, elapsed) == 0x14);
+static_assert(offsetof(ScaleTrack, duration) == 0x18);
+
+struct ScalePool {
+    std::uint8_t gap_0[0x4];
+    ScaleTrack entries[512]; // +0x4
+    std::int16_t indices[512]; // +0x3804
+    std::int16_t used; // +0x3c04
+    std::uint8_t gap_3C06[0x2];
+};
+static_assert(sizeof(ScalePool) == 0x3c08);
+static_assert(offsetof(ScalePool, entries) == 0x4);
+static_assert(offsetof(ScalePool, indices) == 0x3804);
+static_assert(offsetof(ScalePool, used) == 0x3c04);
+
+struct CameraTrack {
+    std::uint8_t curve; // +0x0
+    std::uint8_t resistSkip; // +0x1
+    std::uint8_t paused; // +0x2
+    std::uint8_t gap_3[0x1];
+    std::int16_t from[3]; // +0x4
+    std::int16_t to[3]; // +0xa
+    std::int32_t elapsed; // +0x10
+    std::int32_t duration; // +0x14
+};
+static_assert(sizeof(CameraTrack) == 0x18);
+static_assert(offsetof(CameraTrack, curve) == 0x0);
+static_assert(offsetof(CameraTrack, resistSkip) == 0x1);
+static_assert(offsetof(CameraTrack, paused) == 0x2);
+static_assert(offsetof(CameraTrack, from) == 0x4);
+static_assert(offsetof(CameraTrack, to) == 0xa);
+static_assert(offsetof(CameraTrack, elapsed) == 0x10);
+static_assert(offsetof(CameraTrack, duration) == 0x14);
+
+struct Flake {
+    std::int32_t sprite; // +0x0
+    float depth; // +0x4
+    float x; // +0x8
+    float y; // +0xc
+};
+static_assert(sizeof(Flake) == 0x10);
+static_assert(offsetof(Flake, sprite) == 0x0);
+static_assert(offsetof(Flake, depth) == 0x4);
+static_assert(offsetof(Flake, x) == 0x8);
+static_assert(offsetof(Flake, y) == 0xc);
+
+struct Snow {
+    Flake flakes[1024]; // +0x0
+    ptr32 order[1024]; // +0x4000
+    std::uint8_t running; // +0x5000
+    std::uint8_t gap_5001[0x3];
+    std::int32_t width; // +0x5004
+    std::int32_t height; // +0x5008
+    std::int32_t graph; // +0x500c
+    std::int32_t cellWidth; // +0x5010
+    std::int32_t cellHeight; // +0x5014
+    std::int32_t cellCount; // +0x5018
+    std::int32_t nearZ; // +0x501c
+    std::int32_t farZ; // +0x5020
+    std::int32_t midZ; // +0x5024
+    std::int32_t count; // +0x5028
+    std::int32_t velocityY; // +0x502c
+    std::int32_t velocityX; // +0x5030
+    std::int32_t velocityZ; // +0x5034
+    std::int32_t jitter; // +0x5038
+    std::int32_t nearAlpha; // +0x503c
+    std::int32_t farAlpha; // +0x5040
+    std::int32_t midAlpha; // +0x5044
+};
+static_assert(sizeof(Snow) == 0x5048);
+static_assert(offsetof(Snow, flakes) == 0x0);
+static_assert(offsetof(Snow, order) == 0x4000);
+static_assert(offsetof(Snow, running) == 0x5000);
+static_assert(offsetof(Snow, width) == 0x5004);
+static_assert(offsetof(Snow, height) == 0x5008);
+static_assert(offsetof(Snow, graph) == 0x500c);
+static_assert(offsetof(Snow, cellWidth) == 0x5010);
+static_assert(offsetof(Snow, cellHeight) == 0x5014);
+static_assert(offsetof(Snow, cellCount) == 0x5018);
+static_assert(offsetof(Snow, nearZ) == 0x501c);
+static_assert(offsetof(Snow, farZ) == 0x5020);
+static_assert(offsetof(Snow, midZ) == 0x5024);
+static_assert(offsetof(Snow, count) == 0x5028);
+static_assert(offsetof(Snow, velocityY) == 0x502c);
+static_assert(offsetof(Snow, velocityX) == 0x5030);
+static_assert(offsetof(Snow, velocityZ) == 0x5034);
+static_assert(offsetof(Snow, jitter) == 0x5038);
+static_assert(offsetof(Snow, nearAlpha) == 0x503c);
+static_assert(offsetof(Snow, farAlpha) == 0x5040);
+static_assert(offsetof(Snow, midAlpha) == 0x5044);
 
 struct ReaderPrefix {
     ptr32 data; // +0x0
@@ -133,6 +516,16 @@ static_assert(offsetof(Thread, bp) == 0x824);
 static_assert(offsetof(Thread, stringRefs) == 0x828);
 static_assert(offsetof(Thread, tableRefs) == 0x928);
 
+struct History {
+    std::int32_t count; // +0x0
+    std::int32_t cursor; // +0x4
+    ptr32 lines; // +0x8
+};
+static_assert(sizeof(History) == 0xc);
+static_assert(offsetof(History, count) == 0x0);
+static_assert(offsetof(History, cursor) == 0x4);
+static_assert(offsetof(History, lines) == 0x8);
+
 struct Table {
     std::int32_t capacity; // +0x0
     std::int32_t lastProbe; // +0x4
@@ -146,6 +539,17 @@ static_assert(offsetof(Table, lastProbe) == 0x4);
 static_assert(offsetof(Table, size) == 0x8);
 static_assert(offsetof(Table, growth) == 0xc);
 static_assert(offsetof(Table, entries) == 0x10);
+
+struct Timer {
+    std::uint8_t active; // +0x0
+    std::uint8_t gap_1[0x3];
+    std::int32_t elapsed; // +0x4
+    std::int32_t duration; // +0x8
+};
+static_assert(sizeof(Timer) == 0xc);
+static_assert(offsetof(Timer, active) == 0x0);
+static_assert(offsetof(Timer, elapsed) == 0x4);
+static_assert(offsetof(Timer, duration) == 0x8);
 
 struct PointerList {
     std::int32_t capacity; // +0x0
@@ -177,20 +581,30 @@ struct EnginePrefix {
     std::int32_t systemDuration; // +0x10105c
     std::int32_t systemElapsed; // +0x101060
     Graph graphs[4096]; // +0x101064
-    std::uint8_t gap_61D064[0xd00];
+    Part parts[64]; // +0x61d064
     Primitive primitives[4096]; // +0x61dd64
     std::int32_t exitGroup; // +0x651d64
     std::uint8_t exitOverlay; // +0x651d68
     std::uint8_t gap_651D69[0x3];
     std::int32_t exitThread; // +0x651d6c
-    std::uint8_t gap_651D70[0x3c23c];
+    PartPool partPool; // +0x651d70
+    AlphaPool alphaPool; // +0x651e04
+    FramesPool framesPool; // +0x65380c
+    PositionPool positionPool; // +0x65ba54
+    ScalarPool anglePool; // +0x679a5c
+    ScalePool scalePool; // +0x67ce64
+    ScalarPool depthPool; // +0x680a6c
+    std::uint8_t gap_683E74[0x90];
+    CameraTrack cameraTrack; // +0x683f04
+    Snow snow[2]; // +0x683f1c
     ReaderPrefix script; // +0x68dfac
     std::uint8_t gap_68DFB8[0x4];
     ptr32 globals; // +0x68dfbc
     Thread threads[32]; // +0x68dfc0
     std::uint32_t palette[256]; // +0x6a44c0
     std::uint8_t flags[256]; // +0x6a48c0
-    std::uint8_t gap_6A49C0[0x28];
+    History history; // +0x6a49c0
+    std::uint8_t gap_6A49CC[0x1c];
     std::int32_t stringsUsed; // +0x6a49e8
     ptr32 strings[128]; // +0x6a49ec
     std::int16_t stringIds[128]; // +0x6a4bec
@@ -200,7 +614,10 @@ struct EnginePrefix {
     std::int16_t tableIds[256]; // +0x6a61f0
     std::int16_t tableRefs[256]; // +0x6a63f0
     std::int32_t camera[3]; // +0x6a65f0
-    std::uint8_t gap_6A65FC[0xc8];
+    Timer timers[16]; // +0x6a65fc
+    std::uint8_t timerPaused; // +0x6a66bc
+    std::uint8_t gap_6A66BD[0x3];
+    ptr32 selectedFontName; // +0x6a66c0
     std::int32_t selectedFont; // +0x6a66c4
     std::int32_t globalCount; // +0x6a66c8
     std::int32_t volatileCount; // +0x6a66cc
@@ -226,15 +643,26 @@ static_assert(offsetof(EnginePrefix, systemMode) == 0x101058);
 static_assert(offsetof(EnginePrefix, systemDuration) == 0x10105c);
 static_assert(offsetof(EnginePrefix, systemElapsed) == 0x101060);
 static_assert(offsetof(EnginePrefix, graphs) == 0x101064);
+static_assert(offsetof(EnginePrefix, parts) == 0x61d064);
 static_assert(offsetof(EnginePrefix, primitives) == 0x61dd64);
 static_assert(offsetof(EnginePrefix, exitGroup) == 0x651d64);
 static_assert(offsetof(EnginePrefix, exitOverlay) == 0x651d68);
 static_assert(offsetof(EnginePrefix, exitThread) == 0x651d6c);
+static_assert(offsetof(EnginePrefix, partPool) == 0x651d70);
+static_assert(offsetof(EnginePrefix, alphaPool) == 0x651e04);
+static_assert(offsetof(EnginePrefix, framesPool) == 0x65380c);
+static_assert(offsetof(EnginePrefix, positionPool) == 0x65ba54);
+static_assert(offsetof(EnginePrefix, anglePool) == 0x679a5c);
+static_assert(offsetof(EnginePrefix, scalePool) == 0x67ce64);
+static_assert(offsetof(EnginePrefix, depthPool) == 0x680a6c);
+static_assert(offsetof(EnginePrefix, cameraTrack) == 0x683f04);
+static_assert(offsetof(EnginePrefix, snow) == 0x683f1c);
 static_assert(offsetof(EnginePrefix, script) == 0x68dfac);
 static_assert(offsetof(EnginePrefix, globals) == 0x68dfbc);
 static_assert(offsetof(EnginePrefix, threads) == 0x68dfc0);
 static_assert(offsetof(EnginePrefix, palette) == 0x6a44c0);
 static_assert(offsetof(EnginePrefix, flags) == 0x6a48c0);
+static_assert(offsetof(EnginePrefix, history) == 0x6a49c0);
 static_assert(offsetof(EnginePrefix, stringsUsed) == 0x6a49e8);
 static_assert(offsetof(EnginePrefix, strings) == 0x6a49ec);
 static_assert(offsetof(EnginePrefix, stringIds) == 0x6a4bec);
@@ -244,6 +672,9 @@ static_assert(offsetof(EnginePrefix, tables) == 0x6a4df0);
 static_assert(offsetof(EnginePrefix, tableIds) == 0x6a61f0);
 static_assert(offsetof(EnginePrefix, tableRefs) == 0x6a63f0);
 static_assert(offsetof(EnginePrefix, camera) == 0x6a65f0);
+static_assert(offsetof(EnginePrefix, timers) == 0x6a65fc);
+static_assert(offsetof(EnginePrefix, timerPaused) == 0x6a66bc);
+static_assert(offsetof(EnginePrefix, selectedFontName) == 0x6a66c0);
 static_assert(offsetof(EnginePrefix, selectedFont) == 0x6a66c4);
 static_assert(offsetof(EnginePrefix, globalCount) == 0x6a66c8);
 static_assert(offsetof(EnginePrefix, volatileCount) == 0x6a66cc);
@@ -267,16 +698,23 @@ struct ManagerPrefix {
     std::uint8_t gap_7C[0x4];
     std::uint8_t windowOption; // +0x80
     std::uint8_t exitOption; // +0x81
-    std::uint8_t gap_82[0xa];
+    std::uint8_t gap_82[0x2];
+    std::uint8_t focused; // +0x84
+    std::uint8_t cursorVisible; // +0x85
+    std::uint8_t gap_86[0x2];
+    std::int32_t cursorShape; // +0x88
     ptr32 video; // +0x8c
     ptr32 raster; // +0x90
     ptr32 fontList; // +0x94
     ptr32 texts[32]; // +0x98
-    std::uint8_t gap_118[0x340];
+    std::uint8_t gap_118[0x8];
+    InputPrefix input; // +0x120
     std::uint8_t controlMask; // +0x458
     std::uint8_t gap_459[0x3];
     EnginePrefix engine; // +0x45c
-    std::uint8_t gap_6A6B54[0x1314];
+    std::uint8_t gap_6A6B54[0x40];
+    std::uint8_t exitRequested; // +0x6a6b94
+    std::uint8_t gap_6A6B95[0x12d3];
     ptr32 title; // +0x6a7e68
     std::int32_t tickDelta; // +0x6a7e6c
 };
@@ -292,12 +730,17 @@ static_assert(offsetof(ManagerPrefix, outputY) == 0x74);
 static_assert(offsetof(ManagerPrefix, activeWindowMode) == 0x78);
 static_assert(offsetof(ManagerPrefix, windowOption) == 0x80);
 static_assert(offsetof(ManagerPrefix, exitOption) == 0x81);
+static_assert(offsetof(ManagerPrefix, focused) == 0x84);
+static_assert(offsetof(ManagerPrefix, cursorVisible) == 0x85);
+static_assert(offsetof(ManagerPrefix, cursorShape) == 0x88);
 static_assert(offsetof(ManagerPrefix, video) == 0x8c);
 static_assert(offsetof(ManagerPrefix, raster) == 0x90);
 static_assert(offsetof(ManagerPrefix, fontList) == 0x94);
 static_assert(offsetof(ManagerPrefix, texts) == 0x98);
+static_assert(offsetof(ManagerPrefix, input) == 0x120);
 static_assert(offsetof(ManagerPrefix, controlMask) == 0x458);
 static_assert(offsetof(ManagerPrefix, engine) == 0x45c);
+static_assert(offsetof(ManagerPrefix, exitRequested) == 0x6a6b94);
 static_assert(offsetof(ManagerPrefix, title) == 0x6a7e68);
 static_assert(offsetof(ManagerPrefix, tickDelta) == 0x6a7e6c);
 
@@ -337,6 +780,17 @@ static_assert(sizeof(Cell) == 0xc);
 static_assert(offsetof(Cell, value) == 0x0);
 static_assert(offsetof(Cell, key) == 0x8);
 
+struct PackedText {
+    std::uint8_t gap_0[0x4];
+    std::uint16_t small[8]; // +0x4
+    std::uint32_t length; // +0x14
+    std::uint32_t capacity; // +0x18
+};
+static_assert(sizeof(PackedText) == 0x1c);
+static_assert(offsetof(PackedText, small) == 0x4);
+static_assert(offsetof(PackedText, length) == 0x14);
+static_assert(offsetof(PackedText, capacity) == 0x18);
+
 struct Text {
     std::uint8_t gap_0[0x4];
     Graph graph; // +0x4
@@ -368,7 +822,8 @@ struct Text {
     std::int32_t speed; // +0x5e0
     std::uint8_t gap_5E4[0x4];
     std::int16_t position[2]; // +0x5e8
-    std::uint8_t gap_5EC[0x44];
+    PackedText suspendChars; // +0x5ec
+    std::uint8_t gap_608[0x28];
     std::int32_t dirty[4]; // +0x630
     std::uint8_t gap_640[0x8];
 };
@@ -395,6 +850,7 @@ static_assert(offsetof(Text, pause) == 0x5da);
 static_assert(offsetof(Text, sizePixels) == 0x5dc);
 static_assert(offsetof(Text, speed) == 0x5e0);
 static_assert(offsetof(Text, position) == 0x5e8);
+static_assert(offsetof(Text, suspendChars) == 0x5ec);
 static_assert(offsetof(Text, dirty) == 0x630);
 
 struct Viewport {
@@ -536,6 +992,16 @@ static_assert(offsetof(ComposeStylePrefix, bodySpacing) == 0x18);
 static_assert(offsetof(ComposeStylePrefix, bodyBottom) == 0x1a);
 static_assert(offsetof(ComposeStylePrefix, rubySpacing) == 0x20);
 static_assert(offsetof(ComposeStylePrefix, rubyBottom) == 0x24);
+
+struct HistoryLine {
+    ptr32 first; // +0x0
+    ptr32 second; // +0x4
+    std::int32_t number; // +0x8
+};
+static_assert(sizeof(HistoryLine) == 0xc);
+static_assert(offsetof(HistoryLine, first) == 0x0);
+static_assert(offsetof(HistoryLine, second) == 0x4);
+static_assert(offsetof(HistoryLine, number) == 0x8);
 
 #pragma pack(pop)
 } // namespace fvp::layout32

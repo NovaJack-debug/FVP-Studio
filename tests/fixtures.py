@@ -65,6 +65,11 @@ class Fixture:
             self.push(v)
         return self.emit("sys", name)
 
+    def spawn(self, index, label):
+        self.push(index).push(0)
+        self.fixups.append((len(self.code) - 4, label))
+        return self.emit("sys", "ThreadStart")
+
     def finish(self, start="main"):
         b = bytearray(struct.pack("<I", len(self.code) + 4)) + self.code
         for offset, label in self.fixups:
@@ -397,9 +402,647 @@ def entry_args():
     return f.finish()
 
 
+def sample(ticks, raw=0, repeat=0, wheel=0, point=(0, 0), client=(3840, 2160), focused=1, events=()):
+    return (ticks, raw, repeat, wheel, *point, *client, focused, len(events),
+            *(value for record in events for value in record))
+
+
+FRAMES = {
+    "timers": [sample(t) for t in (1, 5, 7, 4, 3, 1, 1, 99987, 100000)],
+    "input_frames": [
+        sample(16, 0x92, 3, -120, (3839, 2159), events=((5, -9, 18), (255, 92, -32768))),
+        sample(16, 0xA2, 0x80, 120, (-1, -1)),
+        sample(10, 0x80000042, 0x80000000, 1, (-2, 1080)),
+        sample(4, 0x60, 0, -1, (1920, 1080), focused=0),
+        sample(15, 0x12, point=(1366, 767), client=(1366, 768)),
+        sample(9, 0, point=(1365, 768), client=(1366, 768)),
+        sample(1, 0xFF, point=(641, 527), client=(1280, 720), events=((2, 7, 8),)),
+    ],
+    "event_ring": [sample(1, events=tuple((n, n - 6, -n) for n in range(40))) for _ in range(2)],
+}
+
+
+def timers():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for i in (None, 1.0, -1, 0, 15, 16):
+        f.call("TimerGet", i, None).call("TimerGet", i, 77).call("TimerSet", i, 10)
+    f.call("TimerSet", 0, 1).call("TimerSet", 7, 100000)
+    for duration in (0, -1, None, True, 100001):
+        f.call("TimerSet", 15, duration)
+    for i in range(len(FRAMES["timers"])):
+        if i in (1, 2, 3):
+            f.call("TimerSuspend", [None, 1, True][i - 1])
+        if i in (4, 5):
+            f.call("ExitMode", i - 1)
+        if i == 6:
+            f.call("ControlPulse")
+        f.call("ThreadNext")
+        for slot in (0, 7, 15):
+            for scale in (None, 0, 1, 33, 10000, 10001):
+                f.call("TimerGet", slot, scale)
+    return f.emit("ret").finish()
+
+
+def input_frames():
+    f = Fixture(counts=(4, 16)).label("main").emit("init", 0, 0)
+    f.call("InputGetEvent").call("CursorChange", 2).call("CursorShow", True)
+    for i in range(len(FRAMES["input_frames"])):
+        if i in (1, 4):
+            f.call("ControlMask", None if i == 1 else 0)
+        f.call("ThreadNext")
+        for name in ("State", "Down", "Repeat", "Up", "Wheel", "CursX", "CursY", "CursIn"):
+            f.call("InputGet" + name)
+        if i < 2:
+            f.call("InputGetEvent").emit("result").emit("setglobal", 0)
+            for k in (0, 1, 2):
+                f.push(k).emit("gtable", 0).emit("setglobal", 1 + k)
+            f.push(None).emit("setglobal", 0)
+        f.call("CursorChange", i - 1).call("CursorShow", (0, None, True)[i % 3])
+        f.call("CursorMove", 10, 11, None).call("CursorMove", 110, None, 1)
+        f.call("CursorMove", -57, 541, True).call("InputGetCursX")
+        f.push(i % 2).emit("setglobal", 19)
+    f.call("InputFlash").call("InputGetEvent").call("InputGetWheel")
+    return f.emit("ret").finish()
+
+
+def event_ring():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for _ in FRAMES["event_ring"]:
+        f.call("ThreadNext")
+        for _ in range(41):
+            f.call("InputGetEvent")
+    return f.emit("ret").finish()
+
+
+def conversion():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for v in (-2147483648, -31, 0, 9, 123, 2147483647):
+        for n in (None, 0, 1, 5, 9, 10, 11, 3.0):
+            width = n if type(n) is int and 1 <= n <= 10 else 0
+            f.call("IntToText", v, n).emit("result").push(str(v).zfill(width))
+            f.emit("eq").emit("setglobal", 0)
+    for v in (None, True, 3.5, "text"):
+        f.call("IntToText", v, 4)
+    for _ in range(32):
+        f.call("Rand")
+    return f.emit("ret").finish()
+
+
+FRAMES["occupied_table"] = [sample(1, events=((25, 111, -99),))]
+
+
+def occupied_table():
+    f = Fixture(counts=(8, 0)).label("main").emit("init", 0, 0)
+    f.push(0).push(777).emit("setgtable", 0)
+    f.call("ThreadNext").call("InputGetEvent").emit("result").emit("setglobal", 1)
+    for table in (0, 1):
+        for k in (0, 1, 2):
+            f.push(k).emit("gtable", table).emit("setglobal", 2 + table * 3 + k)
+    return f.emit("ret").finish()
+
+
+def table_growth():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for k in range(40):
+        f.push(k).push(-k).emit("setgtable", 0)
+    for k in range(40):
+        f.push(k).emit("gtable", 0).emit("setglobal", 1)
+    f.push(None).emit("setglobal", 0)
+    f.push(1).push(106).emit("setgtable", 0)
+    return f.push(1).emit("gtable", 0).emit("retv").finish()
+
+
+TRACKS = ("MotionAlpha", "MotionMove", "MotionMoveR", "MotionMoveS2", "MotionMoveZ")
+FRAMES["motion_curves"] = [sample(t) for t in (0, 1, 1, 3, 1, 2, 2, 1, 1)]
+FRAMES["motion_pause"] = [sample(4), sample(4), sample(5), sample(3), sample(2), sample(2, 2), sample(15)]
+FRAMES["motion_edges"] = [sample(t) for t in (150001, 1, 149997, 1, 3, 6)]
+FRAMES["animation_links"] = [sample(t) for t in (0, 5, 1, 3, 7, 2, 15, 9)]
+FRAMES["camera_curves"] = [sample(t) for _ in range(5) for t in (0, 3, 2, 1, 4, 1)]
+FRAMES["camera_control"] = [sample(t) for t in (2, 3, 4, 1, 5, 3, 7)]
+
+
+def motion_curves():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for k in range(1, 6):
+        f.call("PrimSetSprt", k, 1, -15, 31)
+        f.call("MotionAlpha", k, 244, 9, 11, k - 1, None)
+        f.call("MotionMove", k, None, 117, 502, -1390, 11, k, None)
+        f.call("MotionMoveR", k, -537, 1234, 11, k, None)
+        f.call("MotionMoveZ", k, 1207, 391, 11, k, True)
+        f.call("MotionMoveS2", k, 999, 2704, 3282, 177, 11, k, None)
+    for _ in FRAMES["motion_curves"]:
+        f.call("ThreadNext")
+        for k in range(1, 6):
+            for name in TRACKS:
+                f.call(name + "Test", k)
+    return f.emit("ret").finish()
+
+
+def motion_pause():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for i, parent in ((1, 6), (2, 7), (3, 8)):
+        f.call("PrimSetSprt", i, 5, 0, 50).call("PrimGroupIn", i, parent)
+        f.call("PrimGroupIn", parent, 0)
+        f.call("MotionMove", i, None, None, 123, -54, 23, 1, True if i == 2 else None)
+        f.call("MotionAlpha", i, 0, None, 23, None, 1 if i != 2 else None)
+    f.call("MotionPause", 6, 1).call("MotionPause", 2, 1).call("MotionPause", 2, None)
+    for i, _ in enumerate(FRAMES["motion_pause"]):
+        if i == 1:
+            f.call("MotionPause", 2, 0).call("MotionPause", 3, True)
+        if i == 2:
+            f.call("PrimExitGroup", 6).call("ExitMode", 3)
+        if i == 3:
+            f.call("PrimExitGroup", 0)
+        if i == 4:
+            f.call("ExitMode", 4).call("MotionPause", 6, 0).call("ControlPulse")
+        if i == 5:
+            f.call("ControlMask", None).call("MotionMove", 3, 0, 0, 123, 456, 11, 1, None)
+        f.call("ThreadNext")
+        for k in range(1, 4):
+            f.call("MotionMoveTest", k).call("MotionAlphaTest", k).call("MotionPause", k, None)
+    return f.emit("ret").finish()
+
+
+def motion_edges():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for i in (None, 1.0, -1, 0, 4096):
+        f.call("MotionMove", i, 0, 0, -4, 300, 70, 1, None).call("MotionAlpha", i, 1, 2, 5, 0, 1)
+    for duration, curve in ((0, 1), (300001, 3), (None, 3), (1, 6), (2, 0), (5, True)):
+        f.call("MotionMove", 1, 0, 0, 60, 30, duration, curve, None)
+    f.call("PrimSetSprt", 4095, 5, 71, -12)
+    f.call("MotionMove", 4095, 3, 4, 123, 55, 17, 1, None)
+    f.call("MotionMove", 4095, -32768, 65537, 32767, -65537, 300000, 2, 0)
+    f.call("MotionAlpha", 4095, 256, 60, 300000, 0, 0)
+    f.call("MotionMoveS2", 4095, 99, 10000, 100, 10001, 300000, 3, None)
+    f.call("MotionMoveZ", 4095, None, -1500, 300000, 5, True)
+    f.call("MotionMoveR", 4095, -10000, 4000, 300000, 4, True)
+    for i in range(len(FRAMES["motion_edges"])):
+        if i == 4:
+            f.call("MotionMove", 4095, 3, None, None, 45, 17, 5, 1)
+            f.call("MotionAlpha", 4095, None, 111, 15, 0, None)
+        if i == 5:
+            for track in TRACKS:
+                f.call(track + "Stop", 4095)
+        f.call("ThreadNext")
+        for track in TRACKS:
+            f.call(track + "Test", 4095)
+    return f.emit("ret").finish()
+
+
+def animation_links():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("MotionAnim", 1, 91, 2, None)
+    for i in (1, 2, 3):
+        f.call("PrimSetSprt", i, 20, 100, 200)
+        f.call("MotionAnim", i, 11, 6, i - 1)
+        f.call("MotionAnim", i, 12, 3, None)
+        f.call("MotionAnim", i, 13, 5, -1)
+    for i in range(len(FRAMES["animation_links"])):
+        if i == 4:
+            f.call("ControlPulse")
+        if i == 5:
+            f.call("MotionAnimStop", 2)
+        f.call("ThreadNext")
+        for node in (1, 2, 3):
+            f.call("MotionAnimTest", node)
+    return f.emit("ret").finish()
+
+
+def camera_curves():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for k in range(1, 6):
+        f.call("V3DSet", 337, -197, 952).call("V3DMotion", -304, 471, 1555, 11, k, None)
+        for _ in range(6):
+            f.call("ThreadNext").call("V3DMotionTest")
+    return f.emit("ret").finish()
+
+
+def camera_control():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("V3DSet", 20, 40, 60).call("V3DMotion", 82, None, 17, 10, 1, None)
+    for i in range(len(FRAMES["camera_control"])):
+        if i in (1, 2):
+            f.call("V3DMotionPause", 2 - i).call("V3DMotionPause", None)
+        if i == 2:
+            f.call("ExitMode", 3)
+        if i == 3:
+            f.call("ExitMode", 4).call("V3DMotion", None, 512, 305, 80, 3, 0)
+        if i == 4:
+            f.call("ControlPulse")
+        if i == 5:
+            f.call("V3DMotionStop").call("V3DMotion", 1, 3, 5, 40, 2, None)
+        if i == 6:
+            f.call("ControlPulse")
+        f.call("ThreadNext").call("V3DMotionTest")
+    return f.emit("ret").finish()
+
+
+def moving_card():
+    """One UHD scene that exercises concurrent transforms, redirection and a fade."""
+    f = Fixture(mode=17).label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 9, "art/moving")
+    f.call("PrimSetSprt", 3, 9, 140, 210).call("PrimSetOP", 3, 256, 160)
+    f.call("PrimSetZ", 3, 1350).call("PrimGroupIn", 3, 0)
+    f.call("V3DSet", 0, 0, 0).call("V3DMotion", 251, 77, 20, 1000, 4, None)
+    f.call("MotionMove", 3, None, None, 2650, 1211, 1000, 4, None)
+    f.call("MotionMoveZ", 3, None, 950, 1000, 1, None)
+    f.call("MotionMoveS2", 3, 1000, 1443, 1000, 1195, 1000, 3, None)
+    f.call("MotionMoveR", 3, 0, 315, 1000, 2, None)
+    f.call("MotionAlpha", 3, 33, 254, 1000, 0, None)
+    f.call("PrimSetTile", 11, 2, 0, 0, 144, 24).call("PrimSetTile", 12, 1, 0, 0, 132, 20)
+    f.call("PrimSetTile", 10, 2, 200, 2000, 0, 0).call("PrimGroupIn", 10, 0)
+    f.call("MotionAnim", 10, 11, 250, 1).call("MotionAnim", 10, 12, 250, None)
+    f.call("MotionMove", 10, None, None, 3500, None, 1000, 1, None)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+def card(width, height, kind=1, offset=(0, 0), pivot=(0, 0)):
+    """Uncompressed test texture with transparent holes at tile corners."""
+    header = struct.pack("<4sHHhhhhhh12x", b"NVSG", 1, kind, width, height, *offset, *pivot)
+    pixels = bytearray()
+    for y in range(height):
+        for x in range(width):
+            a = (0, 1, 55, 128, 200, 255, 251)[(x + 3 * y) % 7]
+            if not (x % 256 or y % 256):
+                a = 0
+            pixels.extend(((3*x + y) & 255, (x + 7*y) & 255, (255-x-y) & 255))
+            if kind:
+                pixels.append(a)
+    return header + pixels
+
+
+CARDS = {
+    "rgb": {0: card(11, 7, 0, (31, -7), (-1, 9)), 4095: card(25, 9, 1, (-5, 4), (73, -66))},
+    "hit_sprite": {12: card(259, 258, 1, (-11, 18), (128, 200))},
+    "tile_upload": {17: card(259, 4, 0), 18: card(6, 261, 1)},
+}
+FRAMES["hit_tiles"] = [sample(1, point=(x, y), client=(1920, 1080)) for x, y in
+                       ((12, 28), (112, 78), (111, 78), (127, 85), (128, 85), (127, 86), (0, 0))]
+FRAMES["hit_sprite"] = [
+    sample(1, point=(2*(x + 119), 2*(y + 278))) for x, y in
+    ((-1, 0), (0, 0), (1, 0), (255, 0), (256, 0), (257, 0), (256, 256), (257, 256),
+     (258, 257), (259, 257), (258, 258), (1, 1), (2, 2), (3, 0), (4, 0))
+] + [sample(1, point=(240, 556), focused=0)]
+
+
+def rgb():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphRGB", -1, 100, 100, 100).call("GraphRGB", 7, 0, 0, 0)
+    for slot in CARDS["rgb"]:
+        f.call("GraphLoad", slot, "art/tint").call("PrimSetSprt", 1, slot, 30, 50)
+        for color in ((100, 100, 100), (50, 151, 200), (200, 1, 0), (201, None, -1), (101, 99, 150)):
+            f.call("GraphRGB", slot, *color)
+        f.call("PrimSetDraw", 1, 1)
+        f.call("GraphLoad", slot, "art/restore").call("GraphLoad", slot, None)
+    return f.emit("ret").finish()
+
+
+def tile_upload():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for slot in CARDS["tile_upload"]:
+        f.call("GraphLoad", slot, "art/split").call("GraphRGB", slot, 40, 120, 200)
+        f.call("GraphLoad", slot, None)
+    return f.emit("ret").finish()
+
+
+def hit_tiles():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("PrimSetTile", 2, 1, 12, 28, 16, 8).call("PrimGroupIn", 2, 1)
+    f.call("PrimSetXY", 1, 100, 50).call("PrimGroupIn", 1, 0)
+    f.call("PrimHit", 2, None).call("PrimHit", 0, 1)
+    for _ in FRAMES["hit_tiles"]:
+        f.call("ThreadNext").call("PrimHit", 1, None).call("PrimHit", 2, None)
+        f.call("PrimSetDraw", 2, 0).call("PrimHit", 2, None).call("PrimHit", 2, 0)
+        f.call("PrimHit", 1, None).call("PrimSetDraw", 2, 1)
+        f.call("PrimSetDraw", 1, 0).call("PrimHit", 2, True).call("PrimSetDraw", 1, 1)
+        f.call("PrimSetAlpha", 2, 0).call("PrimHit", 2, 1).call("PrimSetAlpha", 2, 1)
+        f.call("PrimGroupOut", 1).call("PrimHit", 2, True).call("PrimExitGroup", 1)
+        f.call("PrimHit", 2, True).call("PrimExitGroup", 0).call("PrimGroupIn", 1, 0)
+    return f.emit("ret").finish()
+
+
+def hit_sprite():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 12, "art/hit").call("PrimSetSprt", 2, 12, 30, 60)
+    f.call("PrimGroupIn", 2, 1).call("PrimSetXY", 1, 100, 200).call("PrimGroupIn", 1, 0)
+    f.call("PrimSetAlpha", 2, 0).call("PrimSetRS2", 2, 310, 1300, 800)
+    f.call("PrimSetZ", 2, 1350).call("PrimSetOP", 2, 256, 256)
+    for i in range(len(FRAMES["hit_sprite"])):
+        if i == 11:
+            f.call("PrimSetWH", 2, 4, 3).call("PrimSetUV", 2, 256, 255)
+        if i == 13:
+            f.call("PrimSetUV", 2, -2, 0)
+        f.call("ThreadNext").call("PrimHit", 2, None)
+    return f.emit("ret").finish()
+
+
+SCHEDULES = {
+    "thread_order": [sample(n) for n in (3, 5, 5, 6, 2)],
+    "thread_signals": [sample(4) for _ in range(4)],
+    "thread_cancel": [sample(n) for n in (1, 1, 2)],
+    "thread_overlay": [sample(n) for n in (2, 3, 4, 5, 6)],
+    "thread_transition": [sample(n) for n in (3, 4, 3, 2, 1, 1, 1)],
+    "thread_replace": [sample(1) for _ in range(3)],
+}
+FRAMES.update(SCHEDULES)
+
+
+def thread_order():
+    f = Fixture(counts=(8, 0)).label("main").emit("init", 0, 0)
+    f.spawn(3, "worker").call("ThreadWait", 10)
+    f.emit("global", 0).emit("setglobal", 4).call("ThreadWait", 7)
+    f.call("TimerGet", 3, None).emit("result").emit("setglobal", 7).emit("ret")
+    f.label("worker").emit("init", 2, 1).emit("local", -2).emit("setglobal", 1)
+    f.spawn(1, "lower").spawn(31, "higher")
+    f.push(23).emit("setglobal", 0).call("TimerSet", 3, 100).call("ThreadNext")
+    f.emit("global", 0).emit("setglobal", 5).call("ThreadExit", None).emit("ret")
+    f.label("higher").emit("init", 0, 0)
+    f.emit("global", 0).emit("setglobal", 2).push(31).emit("setglobal", 0).emit("ret")
+    f.label("lower").emit("init", 0, 0)
+    f.emit("global", 0).emit("setglobal", 3).push(1).emit("setglobal", 0).emit("ret")
+    return f.finish()
+
+
+def thread_signals():
+    f = Fixture(counts=(8, 0)).label("main").emit("init", 0, 0)
+    f.spawn(1, "listener").spawn(2, "sender").spawn(3, "last")
+    f.call("ThreadSleep", -77).push(10).emit("setglobal", 0)
+    f.call("ThreadRaise", 77).call("ThreadRaise", 99).emit("ret")
+    f.label("listener").emit("init", 0, 0).call("ThreadSleep", 77)
+    f.emit("global", 0).emit("setglobal", 1).emit("ret")
+    f.label("sender").emit("init", 0, 0).call("ThreadRaise", -77).call("ThreadRaise", 99)
+    f.call("ThreadWait", 0).call("ThreadWait", -1).call("ThreadSleep", None)
+    f.call("ThreadRaise", "ignore").call("ThreadNext").emit("ret")
+    f.label("last").emit("init", 0, 0).call("ThreadSleep", 99)
+    f.push(99).emit("setglobal", 3).emit("ret")
+    return f.finish()
+
+
+def thread_cancel():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("ThreadStart", 32, 1).call("ThreadStart", -1, 4).call("ThreadStart", 4, None)
+    f.spawn(31, "worker").call("ThreadNext").call("ThreadExit", 31)
+    f.call("ThreadExit", 32).call("ThreadExit", 1.0)
+    f.push("a").push("b").emit("add").emit("setglobal", 0)
+    f.push(0).push(22).emit("setgtable", 1).call("ThreadWait", 2)
+    f.call("ThreadExit", None).emit("ret")
+    f.label("worker").emit("init", 0, 2)
+    f.push("x").push("y").emit("add").emit("setlocal", 0)
+    f.push(2).push(9).emit("setltable", 1).call("ThreadSleep", -11).emit("ret")
+    return f.finish()
+
+
+def thread_overlay():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.spawn(2, "exit").spawn(3, "child").call("ThreadWait", 8)
+    f.push(11).emit("setglobal", 0).emit("ret")
+    f.label("exit").emit("init", 0, 0).call("ExitMode", 3).call("ThreadWait", 7)
+    f.call("ExitMode", 4).push(22).emit("setglobal", 1).emit("ret")
+    f.label("child").emit("init", 0, 0).push(33).emit("setglobal", 2).emit("ret")
+    return f.finish()
+
+
+def thread_transition():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("Dissolve", 10, None, None, None, None, None, None)
+    f.call("DissolveWait", True).call("DissolveWait", None)
+    f.call("Dissolve", 30, 1, None, None, None, None, None)
+    f.call("ControlPulse").call("DissolveWait", 0)
+    f.call("DissolveWait", None).emit("result").emit("setglobal", 0)
+    return f.emit("ret").finish()
+
+
+def thread_replace():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.spawn(3, "replace").spawn(4, "ignored").call("ThreadNext").emit("ret")
+    f.label("replace").emit("init", 0, 0).spawn(0, "replacement").emit("ret")
+    f.label("ignored").emit("init", 0, 0).push(42).emit("setglobal", 1).emit("ret")
+    f.label("replacement").emit("init", 0, 0).push(17).emit("setglobal", 2).emit("ret")
+    return f.finish()
+
+
+def backlog():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("HistoryGet", None, None).call("HistoryGet", 2, 0)
+    f.call("HistorySet", 0, "a").call("HistorySet", 0, "speaker")
+    f.push(1).push("foo").push("bar").emit("add").emit("sys", "HistorySet")
+    f.call("HistorySet", 2, 15).call("HistorySet", 2, -37)
+    for k, label in enumerate(("speaker", "foobar")):
+        f.call("HistoryGet", k, 0).emit("result").push(label).emit("eq").emit("setglobal", k)
+    f.call("HistoryGet", 2, 0).emit("result").emit("setglobal", 2)
+    for i in range(1, 104):
+        f.call("HistorySet", None, None).call("HistorySet", 2, i)
+    for k in (0, 1, 2, 3, None, True):
+        for age in (0, 99, 100, -1, None):
+            f.call("HistoryGet", k, age)
+    return f.call("HistoryGet", 2, 99).emit("result").emit("retv").finish()
+
+
+def font_selection():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for i in range(8):
+        f.call("TextFontName", i).emit("result").push(f"Face{i}").emit("eq").emit("setglobal", 0)
+    for i in (None, -1, 8, 1.0, True):
+        f.call("TextFontName", i)
+    for i in (7, 8, None, -1, -2, 0, -3, -4, 4, -5, -6, 2.5, True):
+        f.call("TextFontSet", i).call("TextFontGet")
+    return f.emit("ret").finish()
+
+
+def packed_characters():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for slot, text in ((-1, "a"), (32, "!"), (0, "abc"), (0, "xy"), (0, ""), (31, None)):
+        f.call("TextSuspendChr", slot, text)
+    f.push(31).push("ABC").push("!").emit("add").emit("sys", "TextSuspendChr")
+    f.call("TextSuspendChr", 0, "abcdefg")
+    f.call("TextSuspendChr", 31, "PAIR")
+    return f.emit("ret").finish().replace(b"PAIR", b"\x81\x40\xe1\x45")
+
+
+
+def parts_card(width, height, frames, offset):
+    header = struct.pack("<4sHHhhhh4xh10x", b"NVSG", 1, 2, width, height, *offset, frames)
+    pixels = bytes((i * 77 + z * 39 + (i // 4 + z) * (z + 7)) & 255
+                   for z in range(frames) for i in range(width * height * 4))
+    return header + pixels
+
+
+CARDS["parts_select"] = {
+    12: card(261, 259), 13: card(7, 7, 0), 1: parts_card(7, 6, 3, (254, 253)),
+    2: parts_card(6, 5, 2, (-3, -2)), 3: parts_card(6, 5, 2, (256, 255)),
+}
+CARDS["parts_motion"] = {14: card(261, 9), 63: parts_card(8, 4, 3, (252, 4))}
+CARDS["parts_pool"] = {22: card(2, 2)}
+FRAMES["parts_motion"] = [sample(t) for t in (0,1,3,3,2,1,2,1,7,3,1)]
+FRAMES["parts_pool"] = [sample(10), sample(1), sample(9)]
+
+
+def parts_select():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 12, "art/front").call("PrimSetSprt", 1, 12, 10, 20)
+    f.call("GraphLoad", 13, "art/bgr")
+    for i in range(1, 4):
+        f.call("PartsSelect", i, 1).call("PartsAssign", i, 12).call("PartsLoad", i, "art/frames")
+        for frame in (0, 1, 2, 255, None, -1):
+            f.call("PartsSelect", i, frame)
+        f.call("PartsRGB", i, 30, 145, 100).call("PartsRGB", i, -1, None, 201)
+        f.call("PartsSelect", i, 0).call("PartsAssign", i, 13).call("PartsSelect", i, 1)
+        f.call("PartsMotionPause", i, 1).call("PartsLoad", i, "art/reset").call("PartsLoad", i, None)
+    f.call("PartsRGB", 0, 10, 15, 200).call("PartsLoad", -1, None).call("PartsAssign", 64, 3)
+    return f.call("PrimSetDraw", 1, 1).emit("ret").finish()
+
+
+def parts_motion():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 14, "art/face").call("PartsAssign", 63, 14)
+    f.call("PartsLoad", 63, "art/expressions").call("PartsSelect", 63, 1)
+    f.call("PartsMotion", 63, 2, 10)
+    for i, _ in enumerate(FRAMES["parts_motion"]):
+        if i == 3:
+            f.call("PartsMotionPause", 63, 1)
+        elif i == 4:
+            f.call("PartsMotionPause", 63, 0)
+        elif i == 7:
+            f.call("PartsMotion", 63, 0, 15).call("ControlPulse")
+        elif i == 8:
+            f.call("PartsMotion", 63, 2, 10).call("ExitMode", 3)
+        elif i == 9:
+            f.call("ExitMode", 4)
+        elif i == 10:
+            f.call("PartsMotionStop", 63)
+        f.call("ThreadNext").call("PartsMotionTest", 63)
+    return f.emit("ret").finish()
+
+
+def parts_pool():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for i in range(10):
+        f.call("PartsMotion", i, i, 10 if i % 2 else 20).call("PartsMotionTest", i)
+    f.call("PartsMotionStop", 0).call("PartsMotionStop", 3).call("PartsMotion", 8, 1, 11)
+    f.call("PartsMotion", 1, -1, 10).call("PartsMotion", 1, 255, 300001)
+    f.call("PartsMotionPause", 1, True).call("PartsMotion", 2, 1, 15)
+    for step in range(3):
+        f.call("ThreadNext")
+        if step == 0:
+            f.call("PartsMotion", 10, 1, 20).call("PartsMotion", 11, 1, 15)
+            f.call("PartsAssign", 4, -1).call("PartsSelect", 6, None)
+        elif step == 1:
+            f.call("PartsLoad", 11, 0).call("PartsMotionStop", 10)
+        for i in range(12):
+            f.call("PartsMotionTest", i)
+    return f.emit("ret").finish()
+
+
+
+SNOW = (0, 0, 0, 555, 16, 20, 4, 500, 1000, 5, 100, -200, 50, 0, 42, 46, 800, 103)
+FRAMES["snow_motion"] = [sample(t) for t in (0, 10, 50, 100, 4, 350, 11, 0)]
+FRAMES["snow_recycle"] = [sample(t) for t in (0, 13, 40, 511, 41, 10, 215)]
+
+
+def snow_motion():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("Snow", *SNOW).call("SnowStart", 0, None)
+    for i in range(len(FRAMES["snow_motion"])):
+        if i == 4:
+            f.call("ControlPulse")
+        if i == 5:
+            f.call("SnowStop", 0, True)
+        f.call("ThreadNext").call("SnowStart", 0, i)
+    return f.call("Rand").call("SnowStop", 0, 0).emit("ret").finish()
+
+
+def snow_setup():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SnowStart", 1, 0).call("SnowStart", 2, 1).call("SnowStop", -1, 0)
+    f.call("Snow", 1, 48, 40, 1, 32, 31, 4, 900, 900, 8, 0, 0, 0, 0, 43, 256, None, -1)
+    f.call("Snow", *SNOW[:14], None, None, None, None)
+    for i, val in enumerate((2, 4097, -1, 4096, 1, 65, 17, 9, 150, 1025, -4097, 4097, None, 1025)):
+        f.call("Snow", *SNOW[:i], val, *SNOW[i+1:])
+    return f.call("SnowStop", 1, 1).emit("ret").finish()
+
+
+def snow_recycle():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("Snow", 1, 90, 50, 27, 11, 19, 5, 880, 930, 12, 100, 100, -30, 21, 0, 255, 900, 55)
+    f.call("Snow", 0, 140, 85, 31, 8, 10, 2, 500, 600, 6, -330, 100, 0, 0, None, 128, 510, None)
+    f.call("SnowStart", 1, 1).call("SnowStart", 0, 1)
+    for i in range(len(FRAMES["snow_recycle"])):
+        if i == 3:
+            f.call("ControlPulse")
+        f.call("ThreadNext").call("SnowStart", 1, i).call("SnowStart", 0, i)
+    return f.call("Rand").emit("ret").finish()
+
+
+
+FRAMES["snow_limit"] = [sample(16)]
+
+
+def snow_limit():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("Snow", 1, 0, 0, 2, 16, 16, 4, 100, 2000, 1024, 50, 100, 5, 10, 10, None, 500, 200)
+    f.call("SnowStart", 1, None).call("ThreadNext").call("SnowStop", 1, 12)
+    return f.emit("ret").finish()
+
+
+def snow_layer(mode=17, enabled=True, flat=False):
+    f = Fixture(mode=mode).label("main").emit("init", 0, 0)
+    f.call("GraphLoad", 555, "art/atlas").call("PrimGroupIn", 1, 0)
+    f.call("PrimSetXY", 1, 55, 100).call("PrimSetSnow", 2, 0, 31, -9)
+    f.call("PrimSetAlpha", 2, 117).call("PrimGroupIn", 2, 1)
+    params = SNOW if not flat else (0, 500, 500, 555, 13, 19, 8, 750, 750, 4, 120, -70, 0, 0,
+                                    53, 200, None, None)
+    f.call("Snow", *params)
+    if enabled:
+        f.call("SnowStart", 0, 0)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
+
+SCHEDULES["stage"] = FRAMES["stage"] = [
+    sample(t, point=(i*291, 300 + i*70), client=(2560, 1440))
+    for i, t in enumerate((0, 17, 16, 17, 50, 51, 100, 12, 20))
+]
+
+
+def stage():
+    """Cooperative script with a moving layer and a cursor under a transition."""
+    f = Fixture(mode=17).label("main").emit("init", 0, 0)
+    f.call("WindowMode", 1).call("GraphLoad", 8, "art/stage")
+    f.call("PrimSetSprt", 2, 8, 1024, 90).call("PrimGroupIn", 2, 0)
+    f.call("PrimSetTile", 3, 2, 0, 0, 12, 12).call("PrimGroupIn", 3, 0)
+    f.call("Dissolve", 100, None, None, None, None, None, None)
+    f.spawn(1, "cursor").spawn(7, "actor").call("DissolveWait", True)
+    f.call("PrimSetTile", 4, 2, 85, 1900, 945, 30).call("PrimGroupIn", 4, 0)
+    f.call("ThreadWait", 120).call("ThreadExit", 1).call("PrimSetDraw", 3, 0).emit("ret")
+    f.label("cursor").emit("init", 0, 0).label("next")
+    f.push(3).call("InputGetCursX").emit("result").call("InputGetCursY").emit("result")
+    f.emit("sys", "PrimSetXY").call("ThreadNext").emit("jmp", "next")
+    f.label("actor").emit("init", 0, 0)
+    f.call("MotionMove", 2, None, None, 3320, 1600, 250, 1, None)
+    f.call("MotionAlpha", 2, 0, 255, 110, 0, None).call("ThreadWait", 49)
+    f.call("MotionPause", 2, 1).call("ThreadWait", 50).call("MotionPause", 2, 0)
+    f.call("ThreadWait", 100).call("ControlPulse").emit("ret")
+    return f.finish()
+
+
 CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
+         stage,
+         snow_limit, snow_layer,
+         snow_motion, snow_setup, snow_recycle,
+         parts_select, parts_motion, parts_pool,
+         backlog, font_selection, packed_characters,
+         thread_order, thread_signals, thread_cancel, thread_overlay, thread_transition, thread_replace,
+         rgb, tile_upload, hit_tiles, hit_sprite,
+         moving_card,
+         motion_curves, motion_pause, motion_edges, animation_links, camera_curves, camera_control,
+         occupied_table, table_growth,
+         conversion, timers, input_frames, event_ring,
          window, textflow, entry_args, groups, layer_demo, layer_mix, layer_depth, layer_overlay,
          history, fades, transition)
+
+
+def frame_text(frames):
+    return "".join(" ".join(map(str, row)) + "\n" for row in frames)
 
 
 if __name__ == "__main__":
@@ -407,6 +1050,14 @@ if __name__ == "__main__":
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(demo())
     (output.parent / "layers.hcb").write_bytes(layer_demo())
+    (output.parent / "moving.hcb").write_bytes(moving_card())
+    for name, make in (("input", input_frames), ("schedule", thread_order), ("hit", hit_sprite),
+                       ("parts", parts_motion), ("snow", snow_motion), ("stage", stage)):
+        (output.parent / (name + ".hcb")).write_bytes(make())
+        (output.parent / (name + ".frames")).write_text(frame_text(FRAMES[make.__name__]), encoding="ascii")
+        for slot, raw in CARDS.get(make.__name__, {}).items():
+            (output.parent / f"{name}-{slot}.nvsg").write_bytes(raw)
+    (output.parent / "flakes.hcb").write_bytes(snow_layer())
     (output.parent / "projected.hcb").write_bytes(projected_card())
     (output.parent / "mix.hcb").write_bytes(layer_mix())
     (output.parent / "overlay.hcb").write_bytes(layer_overlay())

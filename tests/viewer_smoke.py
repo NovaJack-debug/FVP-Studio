@@ -24,13 +24,32 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
                           'render/history', 'render/panel_tiles', 'display']) page(slug);
       results.push(width);
     }
+    page("progress");
+    check(get("milestones").children.length === 9, "module overview");
+    get("milestones").querySelector("summary").click();
+    check(get("milestones").innerText.includes("待完成"), "expand scope");
+    page("runtime");
+    check(get("stagePlot").querySelectorAll("rect").length === 4, "scene geometry");
+    get("stagePrev").click();
+    check(get("stageData").innerText.includes("1309, 765"), "cursor projection");
+    get("stageNext").click();
+    check(get("stageNote").innerText.includes("转场"), "stage navigation");
+    check(get("curveValues").innerText.includes("-412"), "linear scale");
+    get("timeNext").click();
+    check(get("timeValue").textContent === "t = 6", "motion sample");
+    get("timePrev").click();
+    check(get("timeValue").textContent === "t = 5", "previous motion sample");
+    check(get("executed").innerText.includes("0 → 3 → 31"), "first sweep");
+    get("sweepControls").children[1].click();
+    check(get("executed").innerText.includes("1 → 3"), "second sweep");
+    page("display");
     get('only4k').click();
     check(get('displayResult').innerText.includes("无同尺寸模式"), '4K list');
     get('two').click();

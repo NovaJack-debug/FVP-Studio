@@ -1,5 +1,8 @@
 #pragma once
-#include "display.hpp"
+#include "controls.hpp"
+#include "motion.hpp"
+#include "parts.hpp"
+#include "history.hpp"
 #include <bitset>
 #include <set>
 #include <utility>
@@ -18,9 +21,17 @@ struct Host {
     Display display;
     std::bitset<2048> flags;
     std::set<Address> readOffsets;
-    bool inputMask = false, pulse = false;
+    Input input;
+    Motion motion;
+    Clock clock;
+    std::uint32_t randomState = 1; // deterministic per-fixture CRT seed
     bool exitPrompt = false, exitOverlay = false;
     std::bitset<4096> graphs;
+    std::array<unsigned, 4096> graphRevisions{};
+    Images images;
+    Parts parts;
+    Backlog backlog;
+    Fonts fonts;
 
     Value markLiteral(Value value) {
         if (value.is(Tag::Literal) && value.bits < 0x800000)
@@ -28,14 +39,76 @@ struct Host {
         return {};
     }
 
-    Value invoke(const Native& fn, const Value* a, bool& pause, const Values& values) {
+    void advance(int ticks) {
+        clock.advance(ticks, exitOverlay, input.state);
+        if (!exitOverlay) parts.advance(display, images, clock.animationTicks);
+        motion.advance(display, exitOverlay, clock.animationTicks);
+        for (auto& s : display.snow)
+            s.advance(clock.animationTicks, display.presentation.canvas, randomState);
+    }
+
+    Value invoke(const Native& fn, const Value* a, bool& pause, Values& values, bool allowMove) {
         switch (fn.api) {
+        case Api::HistoryGet: return backlog.read(a, values);
+        case Api::HistorySet: backlog.write(a, values); break;
+        case Api::TextFontName:
+            if (within(a[0], 0, display.fontCount - 1)) return values.makeString(fonts.names[a[0].bits]);
+            break;
+        case Api::TextFontSet:
+            if (within(a[0], -5, display.fontCount - 1))
+                display.selectedFont = fonts.select(a[0].integer());
+            break;
+        case Api::TextSuspendChr:
+            if (within(a[0], 0, 31) && a[1].text())
+                display.text[a[0].bits].suspendChars = packedCharacters(values.text(a[1]));
+            break;
+        case Api::MotionAlpha: case Api::MotionAlphaStop: case Api::MotionAlphaTest:
+        case Api::MotionAnim: case Api::MotionAnimStop: case Api::MotionAnimTest:
+        case Api::MotionMove: case Api::MotionMoveStop: case Api::MotionMoveTest:
+        case Api::MotionMoveR: case Api::MotionMoveRStop: case Api::MotionMoveRTest:
+        case Api::MotionMoveS2: case Api::MotionMoveS2Stop: case Api::MotionMoveS2Test:
+        case Api::MotionMoveZ: case Api::MotionMoveZStop: case Api::MotionMoveZTest:
+        case Api::MotionPause:
+            return motion.invoke(display, fn.api, a);
+        case Api::V3DMotion: case Api::V3DMotionPause: case Api::V3DMotionStop:
+        case Api::V3DMotionTest:
+            return motion.cameraCall(display, fn.api, a);
+        case Api::TimerSet:
+            if (within(a[0], 0, 15) && within(a[1], 1, 100000))
+                clock.timers[a[0].bits] = {true, 0, a[1].integer()};
+            break;
+        case Api::TimerGet:
+            if (within(a[0], 0, 15)) return clock.timers[a[0].bits].read(a[1]);
+            break;
+        case Api::TimerSuspend: clock.suspended = !a[0].is(Tag::True); break;
+        case Api::IntToText: return intToText(a, values);
+        case Api::Rand: return Value::integer(nextRandom(randomState));
+        case Api::Snow: case Api::SnowStart: case Api::SnowStop:
+            if (within(a[0], 0, 1)) {
+                auto& s = display.snow[a[0].bits];
+                if (fn.api == Api::Snow) s.configure(a, display.presentation.canvas, randomState);
+                else s.running = fn.api == Api::SnowStart;
+            }
+            break;
+        case Api::InputGetState: return {Tag::Int, input.state};
+        case Api::InputGetRepeat: return {Tag::Int, input.repeat};
+        case Api::InputGetUp: return {Tag::Int, input.up};
+        case Api::InputGetDown: return {Tag::Int, input.down};
+        case Api::InputGetWheel: return Value::integer(input.wheel);
+        case Api::InputGetCursX: return Value::integer(input.x);
+        case Api::InputGetCursY: return Value::integer(input.y);
+        case Api::InputGetCursIn: return Value::boolean(input.inside);
+        case Api::InputGetEvent: return input.event(values);
+        case Api::InputFlash: input.flash(); break;
+        case Api::CursorChange: assignIf(input.shape, a[0], 0, 3); break;
+        case Api::CursorShow: input.visible = !a[0].is(Tag::Nil); break;
+        case Api::CursorMove: input.move(a, display.presentation.canvas, allowMove); break;
         case Api::Dissolve:
             display.dissolve.start(a, display.presentation.canvas);
             break;
         case Api::DissolveWait:
             if (display.dissolve.kind && a[0].is(Tag::Nil)) return Value::boolean(true);
-            if (display.dissolve.kind) pause = true; // no rescheduling of this wait
+            if (display.dissolve.kind) pause = true;
             break;
         case Api::PrimGroupIn: case Api::PrimGroupOut:
         case Api::PrimGroupMove: case Api::PrimExitGroup:
@@ -49,17 +122,32 @@ struct Host {
             if (within(a[0], 1, 2)) exitPrompt = a[0].bits == 1;
             if (within(a[0], 3, 4)) exitOverlay = a[0].bits == 3;
             break; // no pending OS close event in the synthetic host
+        case Api::PartsAssign: case Api::PartsLoad: case Api::PartsRGB: case Api::PartsSelect:
+        case Api::PartsMotion: case Api::PartsMotionStop: case Api::PartsMotionTest:
+        case Api::PartsMotionPause:
+            return parts.invoke(display, images, fn.api, a);
+        case Api::PrimHit:
+            return Value::boolean(within(a[0], 1, 4095) && hitTest(display, images, input,
+                                  a[0].integer(), !a[1].is(Tag::Nil)));
+        case Api::GraphRGB:
+            if (within(a[0], 0, 4095)) {
+                const auto it = images.find(a[0].integer());
+                if (it != images.end()) it->second.tint(a + 1);
+                invalidateGraph(display, a[0].integer());
+            }
+            break;
         case Api::GraphLoad:
             if (within(a[0], 0, 4095)) {
-                const auto id = a[0].bits;
-                if (a[1].is(Tag::Nil)) graphs.reset(id);
-                else if (a[1].text()) {
-                    // Metadata only. A separate draw request supplies synthetic dimensions.
+                const int id = a[0].integer();
+                auto card = images.find(id);
+                if (a[1].is(Tag::Nil)) {
+                    graphs.reset(id);
+                    if (card != images.end()) card->second.pixels.clear();
+                } else if (a[1].text()) {
+                    if (card != images.end()) card->second.upload();
                     graphs.set(id);
-                    for (unsigned i = 1; i < display.primitives.size(); ++i) {
-                        auto& p = display.primitives[i];
-                        if (p.kind == 4 && p.resource == int(id)) p.flags |= 0x40;
-                    }
+                    ++graphRevisions[id];
+                    invalidateGraph(display, id);
                 }
             }
             break;
@@ -106,9 +194,8 @@ struct Host {
             check(a[0].number() >= -2147483648.0 && a[0].number() < 2147483648.0,
                   "float outside signed 32-bit range");
             return Value::integer(std::int32_t(a[0].number()));
-        case Api::ControlMask: inputMask = a[0].is(Tag::Nil); break;
-        case Api::ControlPulse: pulse = true; break;
-        case Api::ThreadNext: pause = true; break;
+        case Api::ControlMask: input.mask = a[0].is(Tag::Nil); break;
+        case Api::ControlPulse: clock.pulse = true; break;
         // Four names share a function with no side effects on these seven builds.
         case Api::BREAKPOINT: case Api::MenuMessSkip: case Api::SysAtSkipName:
         case Api::TitleMenu: break;
@@ -118,36 +205,45 @@ struct Host {
     }
 };
 
-// Single-thread reference model. A frame and a value share a logical index.
+// One cooperative HCB context. A frame and a value share a logical index.
 // Keeping them in separate arrays avoids type punning and native pointers.
-struct Vm {
-    const Program& code;
-    Values values;
-    Host host;
-    std::vector<Value> globals;
+struct Thread {
+    enum : unsigned { Running = 1, Waiting = 2, Sleeping = 4, Transition = 16 };
     std::array<Value, 256> stack{};
     std::array<Frame, 256> frames{};
     std::bitset<256> isFrame;
     Value result;
-    Address pc;
-    unsigned sp = 0, bp = 0;
-    bool yielded = false, stopped = false, entering = true;
-    const Native* lastNative = nullptr;
-    int lastIndex = -1;
+    Address pc = 0;
+    unsigned sp = 0, bp = 0, state = 0;
+    int wait = 0;
+    bool yielded = false, entering = true;
 
-    explicit Vm(const Program& program)
-        : code(program), values(program), globals(program.globals + program.transient),
-          pc(program.entry) {
-        check(code.emptyExtension(), "only empty HCB extension lists are modelled");
-        // A freshly started thread receives nil for each declared parameter.
-        sp = code.bytes[pc + 1];
+    void stop(Values& values) {
+        if (!state) return;
+        for (unsigned i = 0; i < sp; ++i)
+            if (!isFrame[i] && stack[i].managed()) values.put(stack[i], {});
+        if (result.managed()) values.put(result, {});
+        yielded = true;
+        state = 0;
+    }
+    bool ready(int ticks, int dissolve) {
+        if (state & Waiting) {
+            wait -= ticks;
+            if (wait <= 0) state &= ~Waiting;
+        }
+        if ((state & Transition) && dissolve <= 1) state &= ~Transition;
+        if (state != Running) return false;
+        yielded = false;
+        return true;
     }
 
-    void step() {
-        check(!stopped && !yielded, "thread is not runnable");
+    template<class Runtime> void step(Runtime& vm) {
+        const auto& code = vm.code;
+        auto& values = vm.values;
+        check(state == Running && !yielded, "thread is not runnable");
         check(pc < code.end && code.boundary[pc], "program counter outside code");
-        lastNative = nullptr;
-        lastIndex = -1;
+        vm.lastNative = nullptr;
+        vm.lastIndex = -1;
         const Op op = Op(code.bytes[pc]);
         check(entering == (op == Op::Init), "expected a matching call and init");
         const Address operand = pc + 1;
@@ -161,9 +257,9 @@ struct Vm {
             pc = code.u32(operand);
             entering = true;
             return;
-        case Op::Sys: nativeCall(code.syscall(code.u16(operand))); return;
+        case Op::Sys: nativeCall(vm, code.syscall(code.u16(operand))); return;
         case Op::Ret: case Op::Retv:
-            leave(op == Op::Retv ? pop() : Value{});
+            leave(op == Op::Retv ? pop() : Value{}, values);
             return;
         case Op::Jmp: pc = code.u32(operand); return;
         case Op::Jz: {
@@ -183,7 +279,7 @@ struct Vm {
         case Op::Setglobal: case Op::Setlocal: case Op::Setgtable: case Op::Setltable: {
             const bool global = op == Op::Global || op == Op::Gtable ||
                                 op == Op::Setglobal || op == Op::Setgtable;
-            Value& slot = global ? globalSlot(signed16(code.u16(operand)))
+            Value& slot = global ? vm.globalSlot(signed16(code.u16(operand)))
                                  : localSlot(signed8(code.bytes[operand]));
             if (op == Op::Global || op == Op::Local) push(values.copy(slot));
             else if (op == Op::Setglobal || op == Op::Setlocal) values.put(slot, pop());
@@ -213,7 +309,7 @@ struct Vm {
     }
 
 private:
-    unsigned floor() const { return bp ? bp + frames[bp - 1].locals : 0; }
+    unsigned floor() const { return bp && isFrame[bp - 1] ? bp + frames[bp - 1].locals : 0; }
     void requireOperands(unsigned count) const {
         check(sp >= floor() + count, "operand stack underflow");
     }
@@ -224,10 +320,6 @@ private:
     Value pop() {
         requireOperands(1);
         return std::exchange(stack[--sp], Value{});
-    }
-    Value& globalSlot(int index) {
-        check(index >= 0 && unsigned(index) < globals.size(), "invalid global index");
-        return globals[unsigned(index)];
     }
     Value& localSlot(int index) {
         const Frame& f = frames[bp - 1];
@@ -245,7 +337,7 @@ private:
         for (unsigned i = 0; i < locals; ++i) push({});
         entering = false;
     }
-    void leave(Value v) {
+    void leave(Value v, Values& values) {
         values.put(result, v);
         check(bp > 0 && sp == floor(), "unbalanced return");
         const Frame f = frames[bp - 1];
@@ -256,17 +348,125 @@ private:
         pc = f.resume;
         if (sp == 0) {
             if (result.managed()) values.put(result, {});
-            stopped = yielded = true;
+            state = 0;
+            yielded = true;
         }
     }
-    void nativeCall(const Native& native) {
+    template<class Runtime> void nativeCall(Runtime& vm, const Native& native) {
         requireOperands(native.arity);
-        values.put(result, {});
+        vm.values.put(result, {});
         const Value* args = stack.data() + (sp - native.arity);
-        lastNative = &native;
-        if (native.arity && args[0].is(Tag::Int)) lastIndex = args[0].integer();
-        result = host.invoke(native, args, yielded, values);
-        for (unsigned i = 0; i < native.arity; ++i) values.release(pop());
+        vm.lastNative = &native;
+        if (native.arity && args[0].is(Tag::Int)) vm.lastIndex = args[0].integer();
+        result = vm.invoke(native, args);
+        for (unsigned i = 0; i < native.arity; ++i) vm.values.release(pop());
+    }
+};
+
+struct Vm {
+    const Program& code;
+    Values values;
+    Host host;
+    std::vector<Value> globals;
+    std::array<Thread, 32> threads{};
+    unsigned current = 0, exitThread = 0;
+    bool exitRequested = false;
+    const Native* lastNative = nullptr;
+    int lastIndex = -1;
+
+    explicit Vm(const Program& program)
+        : code(program), values(program), globals(program.globals + program.transient) {
+        check(code.emptyExtension(), "only empty HCB extension lists are modelled");
+        start(0, program.entry);
+    }
+    Thread& active() { return threads[current]; }
+    const Thread& active() const { return threads[current]; }
+    void step() { active().step(*this); }
+    Value& globalSlot(int index) {
+        check(index >= 0 && unsigned(index) < globals.size(), "invalid global index");
+        return globals[unsigned(index)];
+    }
+    void start(unsigned slot, Address address) {
+        check(code.startsFunction(address), "ThreadStart expects a function entry");
+        check(slot != current || !active().state, "self restart during a native call is unsupported");
+        if (!slot) for (auto& t : threads) t.stop(values);
+        auto& t = threads.at(slot);
+        t.stop(values);
+        const int previousWait = t.wait;
+        const unsigned previousBase = t.bp;
+        t = Thread{};
+        t.state = Thread::Running;
+        t.pc = address;
+        t.wait = previousWait; // inactive storage survives Thread::Start
+        t.bp = previousBase;   // Init replaces this on the first instruction
+        t.sp = code.bytes[address + 1]; // declared arguments start as nil
+    }
+    Value invoke(const Native& fn, const Value* a) {
+        auto& t = active();
+        switch (fn.api) {
+        case Api::ThreadStart:
+            if (within(a[0], 0, 31) && a[1].is(Tag::Int)) start(a[0].bits, a[1].bits);
+            return {};
+        case Api::ThreadExit: {
+            if (!a[0].is(Tag::Nil) && !within(a[0], 0, 31)) return {};
+            const unsigned id = a[0].is(Tag::Nil) ? current : a[0].bits;
+            if (!id) {
+                for (auto& task : threads) task.stop(values);
+                exitRequested = true;
+            } else threads[id].stop(values);
+            return {};
+        }
+        case Api::ThreadRaise:
+            if (a[0].is(Tag::Int))
+                for (auto& task : threads)
+                    if ((task.state & Thread::Sleeping) && task.wait == a[0].integer())
+                        task.state &= ~Thread::Sleeping;
+            return {};
+        case Api::ThreadWait: case Api::ThreadSleep: {
+            const bool sleep = fn.api == Api::ThreadSleep;
+            if (a[0].is(Tag::Int) && (sleep || a[0].integer() > 0)) {
+                t.wait = a[0].integer();
+                t.state |= sleep ? Thread::Sleeping : Thread::Waiting;
+                t.yielded = true;
+            }
+            return {};
+        }
+        case Api::ThreadNext: t.yielded = true; return {};
+        default: break;
+        }
+        if (fn.api == Api::ExitMode && within(a[0], 3, 3)) exitThread = current;
+        const bool allowMove = code.transient > 15 && within(globals[code.globals + 15], 1, 1);
+        Value answer = host.invoke(fn, a, t.yielded, values, allowMove);
+        if (fn.api == Api::DissolveWait && t.yielded) t.state |= Thread::Transition;
+        return answer;
+    }
+
+    // The increasing index matters. A newly started or awakened higher slot
+    // can run immediately. A lower slot waits until the next sweep.
+    template<class Observe>
+    void runFrame(const Sample& s, Observe after, unsigned& remaining, bool renderNext = false) {
+        check(s.ticks >= 0 && s.ticks <= 300000, "scheduler ticks outside model limits");
+        host.input.sample(s, host.display.presentation.canvas);
+        for (unsigned i = 0; i < threads.size(); ++i) {
+            if (host.exitOverlay && i != exitThread) continue;
+            current = i;
+            auto& t = active();
+            if (!t.ready(s.ticks, host.display.dissolve.kind)) continue;
+            while (!t.yielded) {
+                check(remaining > 0, "scheduler step limit reached");
+                --remaining;
+                const auto before = t.pc;
+                step();
+                after(*this, before);
+            }
+        }
+        host.advance(s.ticks);
+        // Drawing advances the transition between the two layer roots.
+        if (!renderNext)
+            host.display.dissolve.advance(host.exitOverlay ? 0 : host.clock.animationTicks);
+        host.input.wheel = 0;
+        host.input.repeat = 0;
+        current = 0;
     }
 };
 } // namespace fvp

@@ -462,6 +462,138 @@
       ],
       "signature": "928335df5bc79f1336cbd30836bed594c8eed05f47d898ba27b36b2ccb13312a"
     },
+    "snow_uhd_0": {
+      "records": 50,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "5fa2215f971c968eff81caae7bc42fb96259937ffc49ecf6b41bca03c5779c23"
+    },
+    "snow_uhd_55": {
+      "records": 50,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "03f6da45f51509db028768b88137f256fabd145cb747f12fc1d395ba54611726"
+    },
+    "snow_uhd_350": {
+      "records": 50,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "4a269f7aaea4663235741e8572f7d67ec4ef3ad9bfd738e39169401a77ae894f"
+    },
+    "snow_uhd_1700": {
+      "records": 50,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "9a1162b32868acba90831fb9645b04d3c546328f80ad6cb375f95e2c592272ae"
+    },
+    "snow_off": {
+      "records": 35,
+      "draws": 0,
+      "output": [
+        1920,
+        1080,
+        0,
+        0
+      ],
+      "signature": "0669dc08834721cb7e0cadbd9b526291736a422bdd20b6a1f364a29ebd5d01db"
+    },
+    "snow_flat": {
+      "records": 49,
+      "draws": 4,
+      "output": [
+        1920,
+        1080,
+        0,
+        0
+      ],
+      "signature": "eff7505a06913e7f977fa655965854e9b0571e14b044e0b2e20af0b90aa66620"
+    },
+    "moving_0": {
+      "records": 91,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "cd4265ef5d93520dc367f2f2a6b57f0db83823b39653d0444f01dee4b7a8b49f"
+    },
+    "moving_249": {
+      "records": 91,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "86bd4cdd101a603d76f290d4f874a1851c1a0287645c717c2a728fec047f5203"
+    },
+    "moving_250": {
+      "records": 91,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "d3e1bb6c4fe90ff3d260a8a53b4c177af8d88ce2ed11f4b765b708b2aed5f278"
+    },
+    "moving_500": {
+      "records": 91,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "8787892cf3baf7b483b581062f60340e9324a0d8042830bd013dee3435be4cea"
+    },
+    "moving_999": {
+      "records": 91,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "33d6093e34f637fc02931aba8df80c4dbe6f0f02b92d36e876a580c29813dc6d"
+    },
+    "moving_1000": {
+      "records": 91,
+      "draws": 5,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "5f7d551a1cbdca97fc240a22bcc2a52b976e22f00bc5f1e79b59165d3eeaa1e4"
+    },
     "hcb_card": {
       "records": 1654,
       "draws": 135,
@@ -758,31 +890,130 @@
         0
       ],
       "signature": "64478d8e10d2ce530cbbc35a157405ef24f4be614bc913ae431ade4ee72ef9c0"
+    },
+    "stage_1": {
+      "records": 70,
+      "draws": 3,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "a1114ac0cbdc4ba1335ffcbd92464db8b434dbea3fa4dcb4867f7b9b79ac8ee3"
+    },
+    "stage_2": {
+      "records": 78,
+      "draws": 5,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "1b23354215f9b75170af2a56521588e0d3dcf83c5c0e2b78fbb794b662925ef2"
+    },
+    "stage_3": {
+      "records": 78,
+      "draws": 5,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "738370f5aa363a256972337d4741cad695a132ace44b3a06eff1b9ef9d703c47"
+    },
+    "stage_4": {
+      "records": 78,
+      "draws": 5,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "467039843b2c03b7693da351ccc5667370d324f16baa5b9d49bb35618eaa727d"
+    },
+    "stage_5": {
+      "records": 69,
+      "draws": 4,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "f0ea658919a66ec11d85278c9ab33779227b307de5784ec7b87057309da737af"
+    },
+    "stage_6": {
+      "records": 78,
+      "draws": 5,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "3281d007240a2f64430c47f1a178459429b64ba914c50b681b6c6ce714e611ca"
+    },
+    "stage_7": {
+      "records": 78,
+      "draws": 5,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "49cab016814365e2840bca9b72f884340edd0e0dc8a04d7a92999d58ba19694f"
+    },
+    "stage_8": {
+      "records": 78,
+      "draws": 5,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "cfb370f6db52b74ad4af61258f988102af1c8b3d80ba847704a3f046bb9bb024"
+    },
+    "stage_9": {
+      "records": 69,
+      "draws": 4,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "7ab29cf500286bf909702b11f3317211b02a0c214efb4a90b8786c41c1153c26"
     }
   },
-  "records_per_image": 21723,
+  "records_per_image": 23229,
   "commands": {
-    "alloc": 2041,
-    "begin": 69,
-    "clear": 153,
-    "copy": 121,
-    "device": 69,
-    "draw": 1594,
-    "end": 69,
-    "fvf": 1586,
+    "alloc": 2141,
+    "begin": 90,
+    "clear": 196,
+    "copy": 154,
+    "device": 82,
+    "draw": 1667,
+    "end": 90,
+    "fvf": 1662,
     "mask": 5,
-    "present": 69,
+    "present": 90,
     "read": 18,
-    "render": 3828,
-    "reset": 29,
-    "sampler": 391,
-    "solid": 31,
-    "stage": 9601,
-    "target": 203,
-    "texture": 1609,
+    "render": 4191,
+    "reset": 30,
+    "sampler": 514,
+    "solid": 53,
+    "stage": 10058,
+    "target": 245,
+    "texture": 1663,
     "upload": 5,
-    "view": 203,
-    "window": 29
+    "view": 245,
+    "window": 30
   },
   "rejected_masks_per_image": 3,
   "callsites": [
@@ -1175,6 +1406,72 @@
       "interface": "IDirect3DDevice9",
       "method": "Clear",
       "offset": 172
+    },
+    {
+      "rva": 174861,
+      "interface": "IDirect3DDevice9",
+      "method": "SetRenderState",
+      "offset": 228
+    },
+    {
+      "rva": 174879,
+      "interface": "IDirect3DDevice9",
+      "method": "SetRenderState",
+      "offset": 228
+    },
+    {
+      "rva": 174899,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 174919,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 174939,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 174959,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 174979,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 174999,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTextureStageState",
+      "offset": 268
+    },
+    {
+      "rva": 175018,
+      "interface": "IDirect3DDevice9",
+      "method": "SetFVF",
+      "offset": 356
+    },
+    {
+      "rva": 175051,
+      "interface": "IDirect3DDevice9",
+      "method": "SetTexture",
+      "offset": 260
+    },
+    {
+      "rva": 175638,
+      "interface": "IDirect3DDevice9",
+      "method": "DrawPrimitiveUP",
+      "offset": 332
     },
     {
       "rva": 177617,

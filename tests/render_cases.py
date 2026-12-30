@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from fixtures import (Fixture, layer_demo, layer_mix, layer_depth, layer_overlay, projected_card, history, fades,
-                      transition)
+                      transition, moving_card, snow_layer, stage, FRAMES, frame_text)
 from support import run
 
 HD, QHD, UHD = (1920, 1080), (2560, 1440), (3840, 2160)
@@ -51,6 +51,12 @@ def probes():
 
 
 def layers():
+    for t in (0, 55, 350, 1700):
+        yield f"snow_uhd_{t}", snow_layer(), UHD, [(555, (128, 64))], dict(ticks=t)
+    yield "snow_off", snow_layer(14, False), HD, [(555, (128, 64))]
+    yield "snow_flat", snow_layer(14, flat=True), HD, [(555, (128, 64))], dict(ticks=30)
+    for t in (0, 249, 250, 500, 999, 1000):
+        yield f"moving_{t}", moving_card(), UHD, [(9, (512, 320))], dict(ticks=t)
     yield "hcb_card", layer_demo(), UHD, [(21, UHD)]
     yield "hcb_cg_depth", projected_card(), HD, [(21, UHD)]
     yield "hcb_cg_half", projected_card(500, False), HD, [(21, UHD)]
@@ -97,6 +103,10 @@ def layer_cases():
         yield name, data, size, slots, (extra[0] if extra else {})
 
 
+def sequences():
+    yield "stage", stage(), UHD, [(8, (400, 170))], FRAMES["stage"], 1
+
+
 def request_line(t):
     a = t.get("sprite") or {}
     flags = int("crop" in a) | 2 * int("op" in a)
@@ -127,6 +137,15 @@ def predictions(model):
             if extra.get("preview"):
                 args.append("preview")
             outputs[name], = run(model, ["scene", script, "2560x1600", "studio", *args])
+        for group, data, _, slots, frames, _ in sequences():
+            script = Path(temp) / (group + ".hcb")
+            script.write_bytes(data)
+            args = [f"{i}={w}x{h}" for i, (w, h) in slots]
+            results = run(model, ["sequence", script, "2560x1600", "studio", *args],
+                          stdin=frame_text(frames).encode("ascii"))
+            if len(results) != len(frames):
+                raise ValueError("sequence frame count")
+            outputs.update({f"{group}_{i}": result for i, result in enumerate(results, 1)})
     return outputs
 
 
