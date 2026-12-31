@@ -36,7 +36,98 @@ LAYOUT = read_json("save_layout")
 SECTIONS = [(s["key"], 0x400000 + s["write_rva"], 0x400000 + s["read_rva"]) for s in LAYOUT]
 
 
-class SaveProbe:
+class MemoryFiles:
+    """Win32 file and buffer imports shared by the slot and settings probes."""
+    def __init__(self, r, file_base):
+        self.r, self.file_base = r, file_base
+        self.system = file_base is None
+        self.buffer = BUFFER + (0x800000 if self.system else 0)
+        self.disk = {}
+        self.writes = self.loads = 0
+        self.opened = self.handle = None
+        self.operations = []
+        for pc in FILE_IO + HEAP_IO:
+            r.cpu.hook_add(UC_HOOK_CODE, self.file_io, begin=pc, end=pc)
+
+    def after_write(self, key):
+        pass
+
+    def after_read(self, key):
+        pass
+
+    def file_io(self, cpu, pc, size, _):
+        """Run both native file wrappers. Mock only imports over an in-memory store."""
+        r = self.r
+        if getattr(r, "settings_io", False) != self.system:
+            return
+        if pc in HEAP_IO and cpu.reg_read(ESI) != self.file_base:
+            return
+        sp = cpu.reg_read(ESP)
+        a, b, c, d, e = r.read(sp, "<5I")
+        result, drop = 1, 0
+        if pc in (0x434075, 0x434096, 0x4340A8, 0x43452A):
+            result = 1234
+        elif pc in (0x43407C, 0x434531):
+            require((a,b,c) == (1234,0,self.buffer), "release slot buffer")
+            drop = 3
+        elif pc in (0x43409D, 0x4340AF):
+            drop = 3 if pc == 0x43409D else 4
+            length = c if drop == 3 else d
+            require(a == 1234 and not b and (drop == 3 or c == self.buffer)
+                    and 0 < length <= HEAP-BUFFER, "slot buffer size")
+            result = self.buffer  # same reserved region, including on shrink
+        elif pc in OPEN_FILE:
+            mode = (1, 5, 3)[OPEN_FILE.index(pc)]
+            key = self.index(a)
+            access, shared = (0x80000000, 1) if mode == 3 else (0xC0000000, 0)
+            require((b,c,d,e,*r.read(sp+20, "<II")) == (access, shared, 0, mode, 0x8000000, 0),
+                    "unexpected slot open mode")
+            require(self.handle is None and self.opened is None, "overlapping slot handles")
+            result, drop = 43, 7
+            if mode == 1 and key in self.disk:
+                result = 0xFFFFFFFF
+            else:
+                require(mode == 1 or key in self.disk, "missing slot")
+                self.handle = (key, mode)
+            self.operations.append([mode, key, int(result == 43)])
+        else:
+            require(self.handle is not None and a == 43, "missing slot handle")
+            key, mode = self.handle
+            if pc in (0x434047, 0x43456B):
+                require((pc == 0x43456B) == (mode == 3), "close mode")
+                self.handle = None
+                drop = 1
+            elif pc == 0x434547:
+                require(mode == 3 and not b, "GetFileSize")
+                result, drop = len(self.disk[key]), 2
+            else:
+                require(not e and b == self.buffer and c == r.word(self.file_base + 4)
+                        and 0 < c < HEAP-BUFFER, "slot transfer size")
+                if pc == 0x434040:
+                    require(mode in (1,5) and c == self.length, "WriteFile length")
+                    self.disk[key] = bytes(cpu.mem_read(b, c))
+                    self.after_write(key)
+                    self.writes += 1
+                else:
+                    require(pc == 0x434564 and mode == 3 and c == len(self.disk[key]), "ReadFile")
+                    cpu.mem_write(b, self.disk[key])
+                    self.after_read(key)
+                    self.length = c
+                    self.loads += 1
+                r.pack(d, "<I", c)
+                drop = 5
+        r.regs([(ESP, sp+4*drop), (EAX, result), (EIP, pc+size)])
+
+
+class SaveProbe(MemoryFiles):
+    def after_write(self, key):
+        self.headers[key] = self.prefix
+        self.layouts[key] = self.sections.copy()
+
+    def after_read(self, key):
+        self.prefix = self.headers[key]
+        self.sections = self.layouts[key].copy()
+
     def __init__(self, r, check_layout=False, render=False, load_samples=None):
         self.render = render
         self.fade = None
@@ -46,7 +137,7 @@ class SaveProbe:
             self.fade = LoadProbe(r, load_samples)
         self.check_layout = check_layout
         self.r, self.heap = r, HEAP
-        self.disk = {}
+        super().__init__(r, ENGINE)
         self.headers = {}
         self.sections, self.layouts = {}, {}
         self.prefix = b""
@@ -55,8 +146,6 @@ class SaveProbe:
         self.opened = None
         self.cursor = 0
         self.reloads = []
-        self.handle = None
-        self.operations = []
         r.cpu.mem_map(BUFFER, SURFACE + 0x20000 - BUFFER, RW)
         r.pack(ENGINE, "<4I", BUFFER, HEAP-BUFFER, 0, 4096)
         r.pack(ENGINE+0xFB4, "<3I", *([0x481364]*3))
@@ -70,8 +159,6 @@ class SaveProbe:
         r.cpu.mem_write(SURFACE+0x1FF80, b"fixture\0")
         for pc in SITES + FORMATS + READ + SEEK + ALLOC + FREE:
             r.cpu.hook_add(UC_HOOK_CODE, self.external, begin=pc, end=pc)
-        for pc in FILE_IO + HEAP_IO:
-            r.cpu.hook_add(UC_HOOK_CODE, self.file_io, begin=pc, end=pc)
 
         for name, writer, reader in SECTIONS:
             r.cpu.hook_add(UC_HOOK_CODE, self.mark, name, begin=writer, end=writer)
@@ -108,72 +195,11 @@ class SaveProbe:
                 and len(name) == 21 and name[-7:-4].isdigit(), "unexpected slot name")
         return int(name[-7:-4])
 
-    def file_io(self, cpu, pc, size, _):
-        """Run both native file wrappers. Mock only imports over an in-memory store."""
-        r = self.r
-        if pc in HEAP_IO and cpu.reg_read(ESI) != ENGINE:
-            return
-        sp = cpu.reg_read(ESP)
-        a, b, c, d, e = r.read(sp, "<5I")
-        result, drop = 1, 0
-        if pc in (0x434075, 0x434096, 0x4340A8, 0x43452A):
-            result = 1234
-        elif pc in (0x43407C, 0x434531):
-            require((a,b,c) == (1234,0,BUFFER), "release slot buffer")
-            drop = 3
-        elif pc in (0x43409D, 0x4340AF):
-            drop = 3 if pc == 0x43409D else 4
-            length = c if drop == 3 else d
-            require(a == 1234 and not b and (drop == 3 or c == BUFFER)
-                    and 0 < length <= HEAP-BUFFER, "slot buffer size")
-            result = BUFFER  # same reserved region, including on shrink
-        elif pc in OPEN_FILE:
-            mode = (1, 5, 3)[OPEN_FILE.index(pc)]
-            key = self.index(a)
-            access, shared = (0x80000000, 1) if mode == 3 else (0xC0000000, 0)
-            require((b,c,d,e,*r.read(sp+20, "<II")) == (access, shared, 0, mode, 0x8000000, 0),
-                    "unexpected slot open mode")
-            require(self.handle is None and self.opened is None, "overlapping slot handles")
-            result, drop = 43, 7
-            if mode == 1 and key in self.disk:
-                result = 0xFFFFFFFF
-            else:
-                require(mode == 1 or key in self.disk, "missing slot")
-                self.handle = (key, mode)
-            self.operations.append([mode, key, int(result == 43)])
-        else:
-            require(self.handle is not None and a == 43, "missing slot handle")
-            key, mode = self.handle
-            if pc in (0x434047, 0x43456B):
-                require((pc == 0x43456B) == (mode == 3), "close mode")
-                self.handle = None
-                drop = 1
-            elif pc == 0x434547:
-                require(mode == 3 and not b, "GetFileSize")
-                result, drop = len(self.disk[key]), 2
-            else:
-                require(not e and b == BUFFER and c == r.word(ENGINE+4)
-                        and 0 < c < HEAP-BUFFER, "slot transfer size")
-                if pc == 0x434040:
-                    require(mode in (1,5) and c == self.length, "WriteFile length")
-                    self.disk[key] = bytes(cpu.mem_read(b, c))
-                    self.headers[key] = self.prefix
-                    self.layouts[key] = self.sections.copy()
-                    self.writes += 1
-                else:
-                    require(pc == 0x434564 and mode == 3 and c == len(self.disk[key]), "ReadFile")
-                    cpu.mem_write(b, self.disk[key])
-                    self.prefix = self.headers[key]
-                    self.sections = self.layouts[key].copy()
-                    self.length = c
-                    self.loads += 1
-                r.pack(d, "<I", c)
-                drop = 5
-        r.regs([(ESP, sp+4*drop), (EAX, result), (EIP, pc+size)])
-
     def external(self, cpu, pc, size, _):
         r, sp = self.r, cpu.reg_read(ESP)
         drop, result, target = 0, 0, pc+size
+        if getattr(r, "settings_io", False):
+            return
         if pc in ALLOC + FREE + (0x447800,):
             target = r.word(sp)
             drop = 1
@@ -270,6 +296,8 @@ class SaveProbe:
         elif pc == 0x43F821:
             require(cpu.reg_read(ECX) == ENGINE, "write buffer")
             return
+        elif pc == 0x43F837 and hasattr(r, "settings"):
+            return  # run the real system writer on the second memory store
         elif pc in (0x43F837, 0x43F83C):
             pass  # separate system settings write and wall clock
         elif pc == 0x43EED7:

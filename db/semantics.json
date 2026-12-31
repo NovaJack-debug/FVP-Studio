@@ -723,7 +723,7 @@
       "source": "engine/display.hpp"
     },
     "TextSpeed": {
-      "note": "0 表示立刻显示。−1 读取首个易失整数并乘 700，正值影响每帧推进的像素列数。",
+      "note": "0 表示立刻显示。−1 读取系统变量区第一个整数并乘 700，正值影响每帧推进的像素列数。",
       "source": "engine/typeset.hpp"
     },
     "TextSuspendChr": {

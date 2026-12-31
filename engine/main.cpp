@@ -118,6 +118,14 @@ static int number(std::string_view digits) {
     return value;
 }
 
+static int coordinate(std::string_view digits) {
+    int result = 0;
+    const auto end = digits.data() + digits.size();
+    const auto parsed = std::from_chars(digits.data(), end, result);
+    check(parsed.ec == std::errc{} && parsed.ptr == end, "invalid window coordinate");
+    return result;
+}
+
 static Size parseResolution(const std::string& input) {
     const auto pos = input.find('x');
     check(pos != std::string::npos, "expected WIDTHxHEIGHT");
@@ -137,6 +145,34 @@ static void emitSlot(const slot::Bytes& bytes) {
 #endif
     std::cout.write(reinterpret_cast<const char*>(bytes.data()), std::streamsize(bytes.size()));
     check(bool(std::cout.flush()), "short slot write");
+}
+
+static void inspectSettings(const slot::Bytes& bytes, unsigned count, bool binary) {
+    slot::Positions sections;
+    auto file = settings::File::read(bytes, count, &sections);
+    const auto rebuilt = file.encode(count);
+    check(rebuilt == bytes, "settings round trip changed bytes");
+    if (binary) return emitSlot(rebuilt);
+    const auto bits = [](const auto& data) {
+        unsigned n = 0;
+        for (unsigned b : data) for (; b; b &= b-1) ++n;
+        return n;
+    };
+    std::cout << "{\"bytes\":" << bytes.size() << ",\"round_trip\":true,\"system_globals\":" << count
+              << ",\"startup_mode\":" << int(file.fullscreen != 0)
+              << ",\"window_option\":" << int(file.option != 0)
+              << ",\"origin\":[" << file.signedWord(file.left) << ',' << file.signedWord(file.top)
+              << "],\"cursor\":" << unsigned(file.cursor) << ",\"exit_prompt\":" << int(file.exitPrompt != 0)
+              << ",\"thumbnail\":[" << file.width << ',' << file.height << "],\"read_count\":"
+              << bits(file.readBits) << ",\"flag_count\":" << bits(file.flags)
+              << ",\"font_index\":" << file.signedWord(file.font)
+              << ",\"font_bytes\":" << file.name.data.size() << ",\"sections\":{";
+    bool first = true;
+    for (const auto& s : sections) {
+        if (!std::exchange(first, false)) std::cout << ',';
+        std::cout << '"' << s.first << "\":" << s.second;
+    }
+    std::cout << "}}\n";
 }
 
 static void inspectSlot(const slot::Bytes& bytes, Size thumb, unsigned globals, bool binary) {
@@ -735,6 +771,11 @@ int main(int argc, char** argv) {
             return 0;
         }
         const fs::path command = argc >= 2 ? fs::path(argv[1]) : fs::path{};
+        if ((command == "settings" || command == "settings-repack") && argc == 4) {
+            inspectSettings(load(fs::path(argv[2]), 2 << 20), unsigned(number(fs::path(argv[3]).string())),
+                            command == "settings-repack");
+            return 0;
+        }
         if ((command == "slot" || command == "slot-repack") && argc == 5) {
             inspectSlot(load(fs::path(argv[2])), parseResolution(fs::path(argv[3]).string()),
                         unsigned(number(fs::path(argv[4]).string())), command == "slot-repack");
@@ -880,12 +921,16 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (argc < 3 || (command != "inspect" && command != "trace" && command != "frames"
-                         && command != "schedule" && command != "slot-export" && command != "display")
+                         && command != "schedule" && command != "slot-export" && command != "display"
+                         && command != "settings-export" && command != "settings-boot")
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"
+                         " | settings|settings-repack <file> <system global count>"
+                         " | settings-export <fixture.hcb> [--settings FILE] [--last-save] [--origin X Y]"
+                         " | settings-boot <fixture.hcb> [--settings FILE]"
                          " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
@@ -894,6 +939,11 @@ int main(int argc, char** argv) {
         }
         std::vector<Size> available;
         bool confirmExit = false;
+        const bool exportSettings = command == "settings-export";
+        const bool bootSettings = command == "settings-boot";
+        bool fresh = false, previous = false, lastSave = false, moveWindow = false;
+        int left = 0, top = 0;
+        slot::Bytes system;
         int exportSlot = -1;
         if (command == "slot-export") {
             check(argc >= 4, "expected slot number");
@@ -902,7 +952,24 @@ int main(int argc, char** argv) {
         }
         for (int i = exportSlot < 0 ? 3 : 4; i < argc; ++i) {
             if (command != "display" && addImage(i)) continue;
-            if (command != "display" && fs::path(argv[i]) == "--confirm-exit") confirmExit = true;
+            const fs::path option(argv[i]);
+            if (command != "display" && option == "--confirm-exit") confirmExit = true;
+            else if (option == "--settings" || option == "--fresh") {
+                check((exportSettings || bootSettings || command == "schedule" || command == "slot-export") &&
+                      !fresh && !previous, "expected one startup option");
+                fresh = option == "--fresh";
+                previous = !fresh;
+                if (previous) {
+                    check(++i < argc, "missing settings file");
+                    system = load(fs::path(argv[i]), 2 << 20);
+                }
+            } else if (exportSettings && option == "--last-save") lastSave = true;
+            else if (exportSettings && option == "--origin") {
+                check(!moveWindow && i+2 < argc, "expected window origin");
+                moveWindow = true;
+                left = coordinate(fs::path(argv[++i]).string());
+                top = coordinate(fs::path(argv[++i]).string());
+            }
             else available.push_back(parseResolution(fs::path(argv[i]).string()));
         }
         if (command == "display") {
@@ -922,11 +989,38 @@ int main(int argc, char** argv) {
         vm->host.platform.confirmExit = confirmExit;
         vm->host.movie = std::move(movie);
         vm->host.input.client = vm->host.display.presentation.canvas;
-        if (exportSlot >= 0) {
+        if (exportSettings || bootSettings || fresh || previous)
+            vm->startSettings(previous ? &system : nullptr);
+        if (bootSettings) {
+            const auto& p = vm->host.platform;
+            const auto& d = vm->host.display;
+            std::cout << "{\"mode\":" << d.presentation.request << ",\"option\":" << d.presentation.option80
+                      << ",\"exit\":" << vm->host.exitPrompt << ",\"cursor\":" << vm->host.input.shape
+                      << ",\"font\":" << d.selectedFont << ",\"thumbnail\":";
+            numbers(d.thumbnail.width, d.thumbnail.height);
+            std::cout << ",\"normal_rect\":";
+            if (p.hasPlacement) {
+                const auto rect = p.normalRect(d.presentation.canvas);
+                numbers(rect[0], rect[1], rect[2], rect[3]);
+            } else std::cout << "null";
+            std::cout << "}\n";
+            return 0;
+        }
+        if (moveWindow) {
+            vm->host.platform.windowLeft = left;
+            vm->host.platform.windowTop = top;
+        }
+        if (exportSlot >= 0 || exportSettings) {
             unsigned frames = 0, remaining = 100000;
             while (std::cin >> std::ws && !std::cin.eof()) {
                 check(++frames <= 10000 && !vm->exitRequested, "invalid export schedule");
                 vm->runFrame(readSample(std::cin), [](const Vm&, Address){}, remaining);
+            }
+            if (exportSettings) {
+                if (!lastSave) vm->writeSettings();
+                check(!vm->systemFile.empty(), "no successful save in sequence");
+                emitSlot(vm->systemFile);
+                return 0;
             }
             const auto& files = vm->host.saves.files;
             check(files.count(exportSlot), "no snapshot in requested slot");

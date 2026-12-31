@@ -44,6 +44,23 @@ function progressPage(){
         `<p class="hint space">所有注册名都已有行为样例。下一步重点检查存读档、设备恢复与长时间运行。</p>`}
     </div>
     <div class="card">
+      <div class="line"><h2>读档与重启</h2>${pill("fn/234016","系统文件读取")}</div>
+      <p class="note">存档后，脚本把普通变量从 111 改到 222，把系统变量从 777 改到 999。读回 25 号槽，普通变量恢复成 ${db.settings.rollback.ordinary}，系统变量仍是 ${db.settings.rollback.system}。重启会读取另一份文件。</p>
+      <div class="tiles"><label for="settingsSource">系统文件</label>
+      <select id="settingsSource">
+        <option value="cycle_save">写入 25 号槽时</option>
+        <option value="cycle">退出时</option>
+        <option value="fit">适配模式对照</option>
+        <option value="exclusive">独占模式对照</option>
+        <option value="profile">按当前作品的变量数测试</option>
+      </select></div>
+      <div class="runtime-grid">
+        <div id="settingsValues"></div>
+        <div><p class="note" id="settingsResult"></p><div id="settingsFields"></div></div>
+      </div>
+      <p class="hint space">每个 EXE 在仿真环境里核对了 ${db.settings.boot_tests} 次启动和 ${db.settings.files_per_image} 份原创系统文件。窗口初始化会重设两项开关和光标。序号和坐标均来自测试环境。</p>
+    </div>
+    <div class="card">
       <div class="line"><h2>存档里的 31 段数据</h2>${pill("struct/SaveInfo","槽头结构")}</div>
       <p class="note">每作逐字节比较 ${entries.length} 份原创快照，共 ${fmt(db.slots.bytes_per_image)} 字节。切换样例可以看出，文字、标签与图片描述会改变后续字段的位置。</p>
       <div class="tiles"><label for="slotCase">快照</label>
@@ -87,6 +104,31 @@ function progressPage(){
       <p class="hint space">按顶点坐标绘制示意图。显卡用 3840×2160 窗口后缓冲测量，右缘线在缩小显示时可能不明显。实际桌面为 2560×1600。</p>
     </div></div>`;
   const select = $("saveSection"), example = $("slotCase");
+  function showSettings(){
+    const source = $("settingsSource").value;
+    const key = source==="profile" ? profile : source;
+    const prior = db.settings.files[key];
+    const next = {cycle_save:"from_save", cycle:"from_close"}[key] || key+"_boot";
+    const boot = db.settings.tests[next].boot;
+    const mode = ["窗口","适配全屏"];
+    $("settingsValues").innerHTML = table(["字段","文件","启动后"],[
+      ["窗口模式",mode[prior.startup_mode],mode[boot.mode]],
+      ["窗口选项",prior.window_option,boot.option],
+      ["退出确认",prior.exit_prompt,boot.exit],
+      ["光标序号",prior.cursor,boot.cursor],
+      ["字体序号",prior.font_index,boot.font],
+      ["预览尺寸",prior.thumbnail.join("×"),boot.thumbnail.join("×")]]);
+    $("settingsResult").textContent = source==="profile" ?
+      "按当前作品的头部计数生成原创剧本。系统变量区占 "+fmt(prior.sections.window)+" 字节。":
+      next in db.settings.restarts ?
+      "从这份文件重启，脚本读到系统变量 "+db.settings.restarts[next]+"。更换为模型单独生成的文件，原版读到 "+db.settings.restarts.from_model+"。" :
+      "适配和独占请求写出的文件逐字节相同。重启时交给显示设备的模式都是 1。";
+    $("settingsFields").innerHTML = table(["系统文件","实测值"],[
+      ["变量数量",fmt(prior.system_globals)],["已读位置",fmt(prior.read_count)],
+      ["已开标志",fmt(prior.flag_count)],["总字节数",fmt(prior.bytes)]]);
+  }
+  $("settingsSource").onchange = showSettings;
+  showSettings();
   function saveMap(i){
     const key = example.value, row = db.slots.tests[key];
     const total = row.bytes, x = b => 12 + b * 456 / total;

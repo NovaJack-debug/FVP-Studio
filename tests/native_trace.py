@@ -121,7 +121,7 @@ def end_step(r, thread, h, row):
 
 
 def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False,
-                 confirm=False, mounts=None, movies=None, slot_check=None):
+                 confirm=False, mounts=None, movies=None, slot_check=None, startup=None):
     """Internal tests pass original synthetic programs from fixtures.py only."""
     h = header(fixture)
     r = Reference(image)
@@ -174,6 +174,8 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
             r.pack(TEXT + i * 0x648 + 0x5EC + 24, "<I", 7)
     samples = iter(frames or ())
     r.start_thread(h.entry)
+    if startup:
+        startup(r)
     if schedule:
         yield from scheduled(r, h, fixture, frames, limit, slot_check)
         return

@@ -29,7 +29,8 @@ static_assert(sizeof(Frame) == 8);
 struct Host {
     Display display;
     std::bitset<2048> flags;
-    std::set<Address> readOffsets;
+    static constexpr unsigned readBytes = 1u << 20;
+    std::vector<Byte> readBits; // allocated on the first mark or system load
     Input input;
     Motion motion;
     Clock clock;
@@ -65,8 +66,14 @@ struct Host {
     }
 
     Value markLiteral(Value value) {
-        if (value.is(Tag::Literal) && value.bits < 0x800000)
-            return Value::boolean(readOffsets.insert(value.bits).second);
+        if (value.is(Tag::Literal) && value.bits < readBytes * 8) {
+            if (readBits.empty()) readBits.resize(readBytes);
+            auto& bits = readBits[value.bits >> 3];
+            const Byte bit = Byte(1u << (value.bits & 7u));
+            const bool first = !(bits & bit);
+            bits |= bit;
+            return Value::boolean(first);
+        }
         return {};
     }
 

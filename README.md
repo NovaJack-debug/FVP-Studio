@@ -30,6 +30,7 @@
 | 看原剧本如何安排 CG | [投影参数](db/cg_path.json) · [七作图头](db/images.json) · [原创测试卡](tests/pattern.py) |
 | 看脚本如何从调用进入原版处理函数 | [单步解释器](engine/context.hpp) · [调度器](engine/vm.hpp) · [原创示例](tests/demo.fvas) · [执行轨迹格式](db/trace.json) |
 | 从菜单追到读档后的线程恢复 | [存读档](save.md) · [31 段布局](db/save_layout.json) · [虚拟槽位](engine/save.hpp) · [原版对照](tools/save_oracle.py) |
+| 比较普通读档与重启后的变量、字体、窗口模式 | [系统文件与启动顺序](settings.md) · [C++ 模型](engine/settings.hpp) · [原版对照](tools/settings_oracle.py) · [七作数据](db/settings.json) |
 | 比较模型与原版生成的存档 | [二进制字段](engine/slot_file.hpp) · [编码和解码](engine/slot_vm.hpp) · [资源恢复](engine/slot_state.hpp) · [对照结果](db/slots.json) |
 | 查一个地址、结构字段或调用编号 | [查询工具](tools/read.py) · [函数](db/functions.json) · [指令](db/opcodes.json) · [系统调用](db/syscalls.json) |
 | 接着写 C++ 或分析工具 | [32 位布局](engine/layout.hpp) · [结构库](db/structures.json) · [全局量](db/globals.json) · [行为说明](db/semantics.json) |

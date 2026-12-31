@@ -67,6 +67,7 @@ class Image:
         optional = pe + 24
         require(struct.unpack_from("<H", data, optional)[0] == 0x10B, "expected PE32")
         require(struct.unpack_from("<I", data, optional + 28)[0] == BASE, "image base changed")
+        self.import_directory = struct.unpack_from("<2I", data, optional + 104)
         section = optional + struct.unpack_from("<H", data, pe + 20)[0]
         self.sections = {}
         for i in range(count):
@@ -93,7 +94,22 @@ class Image:
         return raw.decode("ascii")
 
     def import_name(self, iat):
-        return self.name(BASE + self.unpack(iat, "<I")[0] + 2)
+        thunk, = self.unpack(iat, "<I")
+        if not thunk & 0x80000000:
+            return self.name(BASE + thunk + 2)
+        # PE32 ordinal imports have no hint/name record. Identify the
+        # owning descriptor and retain the DLL and ordinal without guessing.
+        directory, length = self.import_directory
+        require(20 <= length <= 65536, "invalid import directory")
+        for offset in range(0, length-19, 20):
+            _, _, _, name, first = self.unpack(BASE+directory+offset, "<5I")
+            if not first:
+                break
+            start = BASE+first
+            if 0 <= iat-start < 4096 and (iat-start) % 4 == 0 and all(
+                    self.unpack(entry, "<I")[0] for entry in range(start, iat+1, 4)):
+                return f"{self.name(BASE+name)}!#{thunk & 0xffff}"
+        raise ValueError("unknown ordinal import")
 
     def modes(self):
         return [dict(mode=i, width=w, height=h) for i, (w, h) in

@@ -1603,6 +1603,49 @@ def save_catalog():
 SCHEDULES["save_resume"] = FRAMES["save_resume"] = [sample(5)]*6
 
 
+FRAMES["settings_cycle"] = [sample(16) for _ in range(5)]
+
+
+def settings_cycle(seed=777):
+    """The same text address and flags can be revisited with a cold or warm VM."""
+    f = Fixture(14, (2, 6)).label("main").emit("init", 0, 0)
+    f.call("TextTest", "again").emit("result").emit("setglobal", 1)
+    f.emit("global", 2).emit("jz", "first")
+    for slot in (0, 7, 8, 2047):
+        f.call("FlagGet", slot)
+    f.call("WindowMode", 2).call("WindowMode", 6).call("TextFontGet")
+    f.emit("global", 2).emit("setglobal", 0).call("ThreadNext").emit("ret")
+    f.label("first").push(111).emit("setglobal", 0)
+    for i, value in enumerate((True, -193, 0.25, None, 6445), 3):
+        f.push(value).emit("setglobal", i)
+    # Write the marker after the comparisons. A tag-only push would retain
+    # its raw bits in the next slot even though the boolean stayed true.
+    f.push(seed).emit("setglobal", 2)
+    for slot in (0, 7, 8, 2047):
+        f.call("FlagSet", slot, True)
+    f.call("WindowMode", -1).call("WindowMode", 5).call("ExitMode", 2)
+    f.call("TextFontSet", 6).call("CursorChange", 3).call("SaveThumbSize", 160, 90)
+    f.call("SaveCreate", 3, 25).call("ThreadNext").emit("result").emit("jz", "change")
+    f.call("FlagGet", 7).call("FlagGet", 128).call("TextFontGet").call("WindowMode", 2)
+    f.call("ThreadNext").emit("ret")
+    f.label("change").push(222).emit("setglobal", 0).push(999).emit("setglobal", 2)
+    f.call("FlagSet", 7, None).call("FlagSet", 128, True).call("TextTest", "extra")
+    f.call("TextFontSet", -4).call("WindowMode", 0).call("CursorChange", 1)
+    return f.call("Load", 25).emit("ret").finish()
+
+
+def settings_count(ordinary, system, mode, font):
+    f = Fixture(14, (ordinary, system)).label("main").emit("init", 0, 0)
+    if ordinary:
+        f.push(4321).emit("setglobal", ordinary-1)
+    for i in sorted({0, 1, 15, 255, 256, system//2, system-1}):
+        if 0 <= i < system:
+            f.push(21000+i).emit("setglobal", ordinary+i)
+    f.call("FlagSet", 255, True).call("FlagSet", 2047, True).call("TextTest", "first")
+    f.call("WindowMode", mode).call("TextFontSet", font)
+    return f.call("ThreadNext").emit("ret").finish()
+
+
 def save_resume(first=111):
     f = Fixture(14, (5, 1)).label("main").emit("init", 0, 1)
     f.push(first).emit("setglobal", 0).push(9).emit("setlocal", 0)
@@ -1948,6 +1991,7 @@ if __name__ == "__main__":
                        ("parts", parts_motion), ("snow", snow_motion), ("stage", stage),
                        ("text", text_wait), ("text-pulse", text_pulse), ("voice", sound_fades),
                        ("lip", lip_cycle), ("movie", movie_cycle), ("film", movie_stage),
+                       ("settings", settings_cycle),
                        ("save", save_resume), ("catalog", save_catalog), ("save-scene", save_scene),
                        ("save-tracks", save_tracks),
                        ("save-images", save_images), ("save-media", save_media), ("save-words", save_words),

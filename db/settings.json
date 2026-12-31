@@ -1,0 +1,1276 @@
+{
+  "tests": {
+    "cycle": {
+      "globals": 2,
+      "system": 6,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 83
+    },
+    "from_save": {
+      "globals": 2,
+      "system": 6,
+      "boot": {
+        "mode": 1,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 6,
+        "thumbnail": [
+          160,
+          90
+        ],
+        "normal_rect": [
+          -2000,
+          107,
+          -66,
+          1240
+        ]
+      },
+      "instructions": 24
+    },
+    "from_close": {
+      "globals": 2,
+      "system": 6,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          160,
+          90
+        ],
+        "normal_rect": [
+          -2000,
+          107,
+          -66,
+          1240
+        ]
+      },
+      "instructions": 24
+    },
+    "from_model": {
+      "globals": 2,
+      "system": 6,
+      "boot": {
+        "mode": 1,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 6,
+        "thumbnail": [
+          160,
+          90
+        ],
+        "normal_rect": [
+          -2000,
+          107,
+          -66,
+          1240
+        ]
+      },
+      "instructions": 24
+    },
+    "window": {
+      "globals": 1,
+      "system": 0,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 16
+    },
+    "window_boot": {
+      "globals": 1,
+      "system": 0,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 0,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          23,
+          42,
+          1957,
+          1175
+        ]
+      },
+      "instructions": 0
+    },
+    "fit": {
+      "globals": 1,
+      "system": 0,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 16
+    },
+    "fit_boot": {
+      "globals": 1,
+      "system": 0,
+      "boot": {
+        "mode": 1,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 0,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          23,
+          42,
+          1957,
+          1175
+        ]
+      },
+      "instructions": 0
+    },
+    "exclusive": {
+      "globals": 1,
+      "system": 0,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 16
+    },
+    "exclusive_boot": {
+      "globals": 1,
+      "system": 0,
+      "boot": {
+        "mode": 1,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 0,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          23,
+          42,
+          1957,
+          1175
+        ]
+      },
+      "instructions": 0
+    },
+    "iroseka": {
+      "globals": 1549,
+      "system": 1471,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 30
+    },
+    "iroseka_boot": {
+      "globals": 1549,
+      "system": 1471,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 7,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          140,
+          100,
+          2074,
+          1233
+        ]
+      },
+      "instructions": 0
+    },
+    "irohika": {
+      "globals": 1661,
+      "system": 1536,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 30
+    },
+    "irohika_boot": {
+      "globals": 1661,
+      "system": 1536,
+      "boot": {
+        "mode": 1,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 5,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          139,
+          101,
+          2073,
+          1234
+        ]
+      },
+      "instructions": 0
+    },
+    "akaseka": {
+      "globals": 1690,
+      "system": 1978,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 30
+    },
+    "akaseka_boot": {
+      "globals": 1690,
+      "system": 1978,
+      "boot": {
+        "mode": 1,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          138,
+          102,
+          2072,
+          1235
+        ]
+      },
+      "instructions": 0
+    },
+    "hoshi": {
+      "globals": 1611,
+      "system": 1456,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 30
+    },
+    "hoshi_boot": {
+      "globals": 1611,
+      "system": 1456,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          137,
+          103,
+          2071,
+          1236
+        ]
+      },
+      "instructions": 0
+    },
+    "hoshi-eh": {
+      "globals": 1613,
+      "system": 1837,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 30
+    },
+    "hoshi-eh_boot": {
+      "globals": 1613,
+      "system": 1837,
+      "boot": {
+        "mode": 1,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 3,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          136,
+          104,
+          2070,
+          1237
+        ]
+      },
+      "instructions": 0
+    },
+    "astral": {
+      "globals": 1867,
+      "system": 2060,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 30
+    },
+    "astral_boot": {
+      "globals": 1867,
+      "system": 2060,
+      "boot": {
+        "mode": 1,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          135,
+          105,
+          2069,
+          1238
+        ]
+      },
+      "instructions": 0
+    },
+    "finale": {
+      "globals": 1935,
+      "system": 2813,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": null
+      },
+      "instructions": 30
+    },
+    "finale_boot": {
+      "globals": 1935,
+      "system": 2813,
+      "boot": {
+        "mode": 0,
+        "option": 1,
+        "exit": 1,
+        "cursor": 1,
+        "font": 2,
+        "thumbnail": [
+          96,
+          72
+        ],
+        "normal_rect": [
+          134,
+          106,
+          2068,
+          1239
+        ]
+      },
+      "instructions": 0
+    }
+  },
+  "files": {
+    "cycle_save": {
+      "bytes": 1048912,
+      "round_trip": true,
+      "system_globals": 6,
+      "startup_mode": 1,
+      "window_option": 0,
+      "origin": [
+        -2000,
+        107
+      ],
+      "cursor": 3,
+      "exit_prompt": 0,
+      "thumbnail": [
+        160,
+        90
+      ],
+      "read_count": 1,
+      "flag_count": 4,
+      "font_index": 6,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 48,
+        "thumbnail": 60,
+        "read_text": 68,
+        "flags": 1048644,
+        "font": 1048900,
+        "end": 1048912
+      },
+      "sha256": "ce8015928d8defbf35f367bd965cc472353e1677d1e03ca64b7961467752444b"
+    },
+    "cycle": {
+      "bytes": 1048914,
+      "round_trip": true,
+      "system_globals": 6,
+      "startup_mode": 0,
+      "window_option": 0,
+      "origin": [
+        -2000,
+        107
+      ],
+      "cursor": 1,
+      "exit_prompt": 0,
+      "thumbnail": [
+        160,
+        90
+      ],
+      "read_count": 2,
+      "flag_count": 4,
+      "font_index": 2,
+      "font_bytes": 8,
+      "sections": {
+        "system_globals": 0,
+        "window": 48,
+        "thumbnail": 60,
+        "read_text": 68,
+        "flags": 1048644,
+        "font": 1048900,
+        "end": 1048914
+      },
+      "sha256": "1e0ee48ead0a4eb3680f0cd8ea189392bfe070d94458a98bcb7cb5f63aebcbd7"
+    },
+    "from_save": {
+      "bytes": 1048912,
+      "round_trip": true,
+      "system_globals": 6,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        -2000,
+        107
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        160,
+        90
+      ],
+      "read_count": 1,
+      "flag_count": 4,
+      "font_index": 6,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 48,
+        "thumbnail": 60,
+        "read_text": 68,
+        "flags": 1048644,
+        "font": 1048900,
+        "end": 1048912
+      },
+      "sha256": "7b881e09359acea1873c524aa03c6ecc6e9800b8e82c39d56dae5bd902765b46"
+    },
+    "from_close": {
+      "bytes": 1048914,
+      "round_trip": true,
+      "system_globals": 6,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        -2000,
+        107
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        160,
+        90
+      ],
+      "read_count": 2,
+      "flag_count": 4,
+      "font_index": 2,
+      "font_bytes": 8,
+      "sections": {
+        "system_globals": 0,
+        "window": 48,
+        "thumbnail": 60,
+        "read_text": 68,
+        "flags": 1048644,
+        "font": 1048900,
+        "end": 1048914
+      },
+      "sha256": "4d1f913ff7b52650691ce498e8eb6ae50b802b0b449b264fb36ae5fb373f52c2"
+    },
+    "from_model": {
+      "bytes": 1048912,
+      "round_trip": true,
+      "system_globals": 6,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        -2000,
+        107
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        160,
+        90
+      ],
+      "read_count": 1,
+      "flag_count": 4,
+      "font_index": 6,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 48,
+        "thumbnail": 60,
+        "read_text": 68,
+        "flags": 1048644,
+        "font": 1048900,
+        "end": 1048912
+      },
+      "sha256": "ddb2847b467e786cf011a138efc36b8ccf287dd3399d274ec473c62ddb68c8c9"
+    },
+    "window": {
+      "bytes": 1048864,
+      "round_trip": true,
+      "system_globals": 0,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        23,
+        42
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 0,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 0,
+        "thumbnail": 12,
+        "read_text": 20,
+        "flags": 1048596,
+        "font": 1048852,
+        "end": 1048864
+      },
+      "sha256": "11287c90e68424600fdb03f4888546c37b9c4e9a074f42855aa68e0df4eb6c62"
+    },
+    "window_boot": {
+      "bytes": 1048864,
+      "round_trip": true,
+      "system_globals": 0,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        23,
+        42
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 0,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 0,
+        "thumbnail": 12,
+        "read_text": 20,
+        "flags": 1048596,
+        "font": 1048852,
+        "end": 1048864
+      },
+      "sha256": "11287c90e68424600fdb03f4888546c37b9c4e9a074f42855aa68e0df4eb6c62"
+    },
+    "fit": {
+      "bytes": 1048864,
+      "round_trip": true,
+      "system_globals": 0,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        23,
+        42
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 0,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 0,
+        "thumbnail": 12,
+        "read_text": 20,
+        "flags": 1048596,
+        "font": 1048852,
+        "end": 1048864
+      },
+      "sha256": "d6751b4aac5bf91a5cc45c3927d44257df878933649064f5dc48f2c0761d4ac0"
+    },
+    "fit_boot": {
+      "bytes": 1048864,
+      "round_trip": true,
+      "system_globals": 0,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        23,
+        42
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 0,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 0,
+        "thumbnail": 12,
+        "read_text": 20,
+        "flags": 1048596,
+        "font": 1048852,
+        "end": 1048864
+      },
+      "sha256": "d6751b4aac5bf91a5cc45c3927d44257df878933649064f5dc48f2c0761d4ac0"
+    },
+    "exclusive": {
+      "bytes": 1048864,
+      "round_trip": true,
+      "system_globals": 0,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        23,
+        42
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 0,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 0,
+        "thumbnail": 12,
+        "read_text": 20,
+        "flags": 1048596,
+        "font": 1048852,
+        "end": 1048864
+      },
+      "sha256": "d6751b4aac5bf91a5cc45c3927d44257df878933649064f5dc48f2c0761d4ac0"
+    },
+    "exclusive_boot": {
+      "bytes": 1048864,
+      "round_trip": true,
+      "system_globals": 0,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        23,
+        42
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 0,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 0,
+        "thumbnail": 12,
+        "read_text": 20,
+        "flags": 1048596,
+        "font": 1048852,
+        "end": 1048864
+      },
+      "sha256": "d6751b4aac5bf91a5cc45c3927d44257df878933649064f5dc48f2c0761d4ac0"
+    },
+    "iroseka": {
+      "bytes": 1060632,
+      "round_trip": true,
+      "system_globals": 1471,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        140,
+        100
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 7,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 11768,
+        "thumbnail": 11780,
+        "read_text": 11788,
+        "flags": 1060364,
+        "font": 1060620,
+        "end": 1060632
+      },
+      "sha256": "5a594a0779d9014e416b6021b5660d9543fcf7b80370e42b990f353edcf4ad5c"
+    },
+    "iroseka_boot": {
+      "bytes": 1060632,
+      "round_trip": true,
+      "system_globals": 1471,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        140,
+        100
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 7,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 11768,
+        "thumbnail": 11780,
+        "read_text": 11788,
+        "flags": 1060364,
+        "font": 1060620,
+        "end": 1060632
+      },
+      "sha256": "5a594a0779d9014e416b6021b5660d9543fcf7b80370e42b990f353edcf4ad5c"
+    },
+    "irohika": {
+      "bytes": 1061152,
+      "round_trip": true,
+      "system_globals": 1536,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        139,
+        101
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 5,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 12288,
+        "thumbnail": 12300,
+        "read_text": 12308,
+        "flags": 1060884,
+        "font": 1061140,
+        "end": 1061152
+      },
+      "sha256": "48685238b335671e157b4495644e3f357588dfbdcc5867740434adc76c2046d7"
+    },
+    "irohika_boot": {
+      "bytes": 1061152,
+      "round_trip": true,
+      "system_globals": 1536,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        139,
+        101
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 5,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 12288,
+        "thumbnail": 12300,
+        "read_text": 12308,
+        "flags": 1060884,
+        "font": 1061140,
+        "end": 1061152
+      },
+      "sha256": "48685238b335671e157b4495644e3f357588dfbdcc5867740434adc76c2046d7"
+    },
+    "akaseka": {
+      "bytes": 1064690,
+      "round_trip": true,
+      "system_globals": 1978,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        138,
+        102
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 2,
+      "font_bytes": 8,
+      "sections": {
+        "system_globals": 0,
+        "window": 15824,
+        "thumbnail": 15836,
+        "read_text": 15844,
+        "flags": 1064420,
+        "font": 1064676,
+        "end": 1064690
+      },
+      "sha256": "ce9e36f1907e41943d0ea35ae36c0fb4693be4e537e8bd1aa013f3fed043100d"
+    },
+    "akaseka_boot": {
+      "bytes": 1064690,
+      "round_trip": true,
+      "system_globals": 1978,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        138,
+        102
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 2,
+      "font_bytes": 8,
+      "sections": {
+        "system_globals": 0,
+        "window": 15824,
+        "thumbnail": 15836,
+        "read_text": 15844,
+        "flags": 1064420,
+        "font": 1064676,
+        "end": 1064690
+      },
+      "sha256": "ce9e36f1907e41943d0ea35ae36c0fb4693be4e537e8bd1aa013f3fed043100d"
+    },
+    "hoshi": {
+      "bytes": 1060514,
+      "round_trip": true,
+      "system_globals": 1456,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        137,
+        103
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 2,
+      "font_bytes": 8,
+      "sections": {
+        "system_globals": 0,
+        "window": 11648,
+        "thumbnail": 11660,
+        "read_text": 11668,
+        "flags": 1060244,
+        "font": 1060500,
+        "end": 1060514
+      },
+      "sha256": "23228bd22e4244b6e6bec2f45b471f7c16dc81fd086ee53d2d55942a7ad3e146"
+    },
+    "hoshi_boot": {
+      "bytes": 1060514,
+      "round_trip": true,
+      "system_globals": 1456,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        137,
+        103
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 2,
+      "font_bytes": 8,
+      "sections": {
+        "system_globals": 0,
+        "window": 11648,
+        "thumbnail": 11660,
+        "read_text": 11668,
+        "flags": 1060244,
+        "font": 1060500,
+        "end": 1060514
+      },
+      "sha256": "23228bd22e4244b6e6bec2f45b471f7c16dc81fd086ee53d2d55942a7ad3e146"
+    },
+    "hoshi-eh": {
+      "bytes": 1063560,
+      "round_trip": true,
+      "system_globals": 1837,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        136,
+        104
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 3,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 14696,
+        "thumbnail": 14708,
+        "read_text": 14716,
+        "flags": 1063292,
+        "font": 1063548,
+        "end": 1063560
+      },
+      "sha256": "ff93bb95e5d236c57907e111667d43aad8d5b0e133f12ab50ce29e0a748300a5"
+    },
+    "hoshi-eh_boot": {
+      "bytes": 1063560,
+      "round_trip": true,
+      "system_globals": 1837,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        136,
+        104
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 3,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 14696,
+        "thumbnail": 14708,
+        "read_text": 14716,
+        "flags": 1063292,
+        "font": 1063548,
+        "end": 1063560
+      },
+      "sha256": "ff93bb95e5d236c57907e111667d43aad8d5b0e133f12ab50ce29e0a748300a5"
+    },
+    "astral": {
+      "bytes": 1065344,
+      "round_trip": true,
+      "system_globals": 2060,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        135,
+        105
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 2,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 16480,
+        "thumbnail": 16492,
+        "read_text": 16500,
+        "flags": 1065076,
+        "font": 1065332,
+        "end": 1065344
+      },
+      "sha256": "d79df6d90a4befea9b9dafb3feb0279cc1aa0325a0af0d6658d95358c59e6420"
+    },
+    "astral_boot": {
+      "bytes": 1065344,
+      "round_trip": true,
+      "system_globals": 2060,
+      "startup_mode": 1,
+      "window_option": 1,
+      "origin": [
+        135,
+        105
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 2,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 16480,
+        "thumbnail": 16492,
+        "read_text": 16500,
+        "flags": 1065076,
+        "font": 1065332,
+        "end": 1065344
+      },
+      "sha256": "d79df6d90a4befea9b9dafb3feb0279cc1aa0325a0af0d6658d95358c59e6420"
+    },
+    "finale": {
+      "bytes": 1071368,
+      "round_trip": true,
+      "system_globals": 2813,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        134,
+        106
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 2,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 22504,
+        "thumbnail": 22516,
+        "read_text": 22524,
+        "flags": 1071100,
+        "font": 1071356,
+        "end": 1071368
+      },
+      "sha256": "8be4ba12f705f1da333777988973bcb5c877dd70fe95a642e43784dde97441f4"
+    },
+    "finale_boot": {
+      "bytes": 1071368,
+      "round_trip": true,
+      "system_globals": 2813,
+      "startup_mode": 0,
+      "window_option": 1,
+      "origin": [
+        134,
+        106
+      ],
+      "cursor": 1,
+      "exit_prompt": 1,
+      "thumbnail": [
+        96,
+        72
+      ],
+      "read_count": 1,
+      "flag_count": 2,
+      "font_index": 2,
+      "font_bytes": 6,
+      "sections": {
+        "system_globals": 0,
+        "window": 22504,
+        "thumbnail": 22516,
+        "read_text": 22524,
+        "flags": 1071100,
+        "font": 1071356,
+        "end": 1071368
+      },
+      "sha256": "8be4ba12f705f1da333777988973bcb5c877dd70fe95a642e43784dde97441f4"
+    }
+  },
+  "files_per_image": 25,
+  "boot_tests": 24,
+  "bytes_per_image": 26432268,
+  "instructions_per_image": 413,
+  "rollback": {
+    "ordinary": 111,
+    "system": 999
+  },
+  "restarts": {
+    "from_save": 777,
+    "from_close": 999,
+    "from_model": 13579
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

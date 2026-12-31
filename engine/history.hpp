@@ -38,14 +38,19 @@ struct Fonts {
     std::array<std::string, 8> names{"Face0", "Face1", "Face2", "Face3",
                                      "Face4", "Face5", "Face6", "Face7"};
     std::array<std::string, 4> special{"Face2", "Face3", "Absent4", "Absent5"};
+    // The stored name is the requested face, even after a fallback.
+    std::string requested;
 
-    int select(int id) const {
-        const auto& wanted = id >= 0 ? names.at(id) : special.at(unsigned(std::max(0, -id - 2)));
-        for (auto face : {&wanted, &special[0]}) {
-            auto it = std::find(names.begin(), names.end(), *face);
+    int lookup() const {
+        for (auto face : {&requested, &special[0]}) {
+            const auto it = std::find(names.begin(), names.end(), *face);
             if (it != names.end()) return int(it - names.begin());
         }
         return 0;
+    }
+    int select(int id) {
+        requested = id >= 0 ? names.at(id) : special.at(unsigned(std::max(0, -id - 2)));
+        return lookup();
     }
 };
 

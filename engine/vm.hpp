@@ -1,6 +1,7 @@
 #pragma once
 #include "slot_vm.hpp"
 #include "load_fade.hpp"
+#include "settings.hpp"
 
 namespace fvp {
 struct Vm {
@@ -14,6 +15,8 @@ struct Vm {
     const Native* lastNative = nullptr;
     int lastIndex = -1;
     unsigned mixerTicks = 0;
+    bool settingsEnabled = false;
+    slot::Bytes systemFile;
 
     explicit Vm(const Program& program)
         : code(program), values(program), globals(program.globals + program.transient) {
@@ -21,6 +24,15 @@ struct Vm {
         start(0, program.entry);
     }
     Thread& active() { return threads[current]; }
+    void startSettings(const slot::Bytes* previous) {
+        if (previous) settings::File::read(*previous, code.transient).apply(code, globals, host);
+        else settings::File::coldStart(host);
+        settings::File::initializeWindow(host);
+        settingsEnabled = true;
+    }
+    void writeSettings() {
+        systemFile = settings::File::capture(code, globals, host);
+    }
     int textSpeed(const TextState& t) const {
         if (t.speed >= 0) return t.speed;
         if (!code.transient || !globals[code.globals].is(Tag::Int)) return 0;
@@ -36,7 +48,9 @@ struct Vm {
             auto state = std::make_unique<SaveState>(globals, code.globals, threads, values, host);
             s.capture(SnapshotCodec::encode(*state, s.labels, std::exchange(s.previewPixels, {})));
         }
+        const auto before = s.writes;
         s.flush();
+        if (settingsEnabled && s.writes != before) writeSettings();
         if (s.load) {
             const auto saved = s.restore();
             if (timing.enabled()) timing.play(false, host.input, host.sound, mixerTicks, draw);

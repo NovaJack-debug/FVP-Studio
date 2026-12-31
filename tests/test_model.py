@@ -18,6 +18,7 @@ from hardware_report import validate as validate_hardware
 from device_cases import CASES as DEVICE_CASES, device_results, device_summary
 import progress
 import slot_cases
+import settings_cases
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -636,6 +637,71 @@ class SlotTests(unittest.TestCase):
             reject(changed(self.fields["strings"]+10,"<B",1), "string terminator")
             reject(changed(self.fields["tables"]+4,"<I",1 << 29), "collection too large")
             reject(changed(self.fields["threads"]+2069,"<I",257), "saved stack")
+
+
+class SettingsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trials = settings_cases.predictions(MODEL)
+        cls.report = settings_cases.summary(MODEL, cls.trials)
+
+    def test_settings_report(self):
+        expected = read_json("settings")
+        for k, v in self.report.items():
+            self.assertEqual(v, expected[k], k)
+        self.assertEqual(expected["verified_profiles"], read_json("verification")["verified_profiles"])
+        self.assertEqual(expected["rollback"], {"ordinary":111, "system":999})
+        self.assertEqual(expected["restarts"], {"from_save":777, "from_close":999, "from_model":13579})
+        for key, sample in read_json("samples").items():
+            self.assertEqual(expected["files"][key]["sections"]["window"], 8*sample["volatile"])
+
+    def test_loaded_option_reset_and_geometry(self):
+        before = self.report["files"]["cycle_save"]
+        self.assertEqual([before[k] for k in ("window_option","exit_prompt","cursor")], [0,0,3])
+        boot = self.trials["from_save"].boot
+        self.assertEqual([boot[k] for k in ("option","exit","cursor")], [1,1,1])
+        self.assertEqual(boot["normal_rect"], [-2000,107,-66,1240])
+        self.assertEqual(boot["thumbnail"], [160,90])
+        self.assertEqual([self.trials[k+"_boot"].boot["mode"] for k in ("window","fit","exclusive")],
+                         [0,1,1])
+        self.assertEqual(self.report["files"]["cycle"]["read_count"], 2)
+        self.assertEqual(self.report["files"]["cycle_save"]["read_count"], 1)
+
+    def test_font_name_and_top_read_bit(self):
+        data = bytearray(self.trials["cycle"].saved)
+        offsets = self.report["files"]["cycle_save"]["sections"]
+        data[offsets["flags"]-1] |= 0x80
+        struct.pack_into("<I", data, offsets["font"], 3)
+        self.assertEqual(settings_cases.inspect(MODEL, data, 6)["read_count"], 2)
+        with TemporaryDirectory() as tmp:
+            script, prior = Path(tmp)/"test.hcb", Path(tmp)/"data.bin"
+            script.write_bytes(self.trials["cycle"].code)
+            def restart():
+                prior.write_bytes(data)
+                return run(MODEL, ["settings-boot", script, "--settings", prior])[0]["font"]
+            self.assertEqual(restart(), 6)  # stored name Face6 wins over index 3
+            data[-6:-1] = b"Face4"
+            self.assertEqual(restart(), 4)
+            struct.pack_into("<I", data, offsets["font"], 0xffffffff)
+            self.assertEqual(restart(), 2)  # built-in default is absent from the synthetic list
+
+    def test_settings_validation(self):
+        with TemporaryDirectory() as tmp:
+            path, script = Path(tmp)/"file.bin", Path(tmp)/"case.hcb"
+            trial = self.trials["cycle"]
+            script.write_bytes(trial.code)
+            for data, message in ((trial.saved[:-1], "truncated"), (trial.saved+b"x", "trailing"),
+                                  (trial.saved[:-1]+b"x", "terminator")):
+                path.write_bytes(data)
+                run(MODEL, ["settings", path, 6], expected_error=message)
+            modified = bytearray(trial.saved)
+            modified[0] = 6
+            path.write_bytes(modified)
+            self.assertEqual(slot_cases.binary(MODEL, ["settings-repack", path, 6]), modified)
+            run(MODEL, ["settings-boot", script, "--settings", path], expected_error="non-scalar")
+            run(MODEL, ["settings", path, 32768], expected_error="collection too large")
+            run(MODEL, ["settings-export", script, "--last-save"], expected_error="no successful",
+                stdin=b"")
 
 
 class RendererTests(unittest.TestCase):

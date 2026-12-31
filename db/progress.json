@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 73,
+  "estimated_completion": 74,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -53,9 +53,9 @@
     {
       "name": "持久化与系统",
       "weight": 10,
-      "assessment": 65,
-      "done": "虚拟槽、31 段文件读写、缩略图、三条标签、资源重载、跨线程读档、可跳过的过场和 4K 场景续绘",
-      "todo": "真实长流程兼容性、全局设置、系统菜单、写入失败及过场中断"
+      "assessment": 75,
+      "done": "31 段存档、标签与缩略图、资源重载、多线程读档、4K 过场、系统变量、已读位与跨启动恢复",
+      "todo": "真实长流程兼容性、系统菜单、含对象引用的系统变量、写入失败及过场中断"
     },
     {
       "name": "音视频",
@@ -79,7 +79,7 @@
     "total": 41850,
     "percent": 100.0
   },
-  "functions": 509,
+  "functions": 514,
   "layouts": 61,
   "profiles": {
     "iroseka": {
@@ -128,6 +128,9 @@
   "steps": 157283,
   "slot_files": 22,
   "slot_bytes": 11675890,
+  "settings_files": 25,
+  "settings_bytes": 26432268,
+  "settings_starts": 24,
   "render_records": 221347,
   "families": [
     {

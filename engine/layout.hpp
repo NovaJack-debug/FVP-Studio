@@ -813,7 +813,12 @@ struct ManagerPrefix {
     std::uint8_t gap_0[0xc];
     ptr32 parentWindow; // +0xc
     ptr32 renderWindow; // +0x10
-    std::uint8_t gap_14[0x4c];
+    std::uint8_t gap_14[0x34];
+    std::int32_t normalLeft; // +0x48
+    std::int32_t normalTop; // +0x4c
+    std::int32_t normalRight; // +0x50
+    std::int32_t normalBottom; // +0x54
+    std::uint8_t gap_58[0x8];
     std::int32_t canvasWidth; // +0x60
     std::int32_t canvasHeight; // +0x64
     std::int32_t outputWidth; // +0x68
@@ -821,10 +826,11 @@ struct ManagerPrefix {
     std::int32_t outputX; // +0x70
     std::int32_t outputY; // +0x74
     std::int32_t activeWindowMode; // +0x78
-    std::uint8_t gap_7C[0x4];
+    std::int32_t startupWindowMode; // +0x7c
     std::uint8_t windowOption; // +0x80
     std::uint8_t exitOption; // +0x81
-    std::uint8_t gap_82[0x2];
+    std::uint8_t gap_82[0x1];
+    std::uint8_t loadedPlacement; // +0x83
     std::uint8_t focused; // +0x84
     std::uint8_t cursorVisible; // +0x85
     std::uint8_t gap_86[0x2];
@@ -854,6 +860,10 @@ struct ManagerPrefix {
 static_assert(sizeof(ManagerPrefix) == 0x6a7e7c);
 static_assert(offsetof(ManagerPrefix, parentWindow) == 0xc);
 static_assert(offsetof(ManagerPrefix, renderWindow) == 0x10);
+static_assert(offsetof(ManagerPrefix, normalLeft) == 0x48);
+static_assert(offsetof(ManagerPrefix, normalTop) == 0x4c);
+static_assert(offsetof(ManagerPrefix, normalRight) == 0x50);
+static_assert(offsetof(ManagerPrefix, normalBottom) == 0x54);
 static_assert(offsetof(ManagerPrefix, canvasWidth) == 0x60);
 static_assert(offsetof(ManagerPrefix, canvasHeight) == 0x64);
 static_assert(offsetof(ManagerPrefix, outputWidth) == 0x68);
@@ -861,8 +871,10 @@ static_assert(offsetof(ManagerPrefix, outputHeight) == 0x6c);
 static_assert(offsetof(ManagerPrefix, outputX) == 0x70);
 static_assert(offsetof(ManagerPrefix, outputY) == 0x74);
 static_assert(offsetof(ManagerPrefix, activeWindowMode) == 0x78);
+static_assert(offsetof(ManagerPrefix, startupWindowMode) == 0x7c);
 static_assert(offsetof(ManagerPrefix, windowOption) == 0x80);
 static_assert(offsetof(ManagerPrefix, exitOption) == 0x81);
+static_assert(offsetof(ManagerPrefix, loadedPlacement) == 0x83);
 static_assert(offsetof(ManagerPrefix, focused) == 0x84);
 static_assert(offsetof(ManagerPrefix, cursorVisible) == 0x85);
 static_assert(offsetof(ManagerPrefix, cursorShape) == 0x88);

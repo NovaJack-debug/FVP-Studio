@@ -33,6 +33,13 @@ frame.onload = () => {
       results.push(width);
     }
     page("progress");
+    check(get("settingsResult").innerText.includes("777"), "initial system file");
+    for(const source of ["cycle","fit","exclusive","profile","cycle_save"]) {
+      get("settingsSource").value = source;
+      get("settingsSource").onchange();
+      const expect = {cycle:"999", fit:"模式都是 1", exclusive:"模式都是 1", profile:"字节", cycle_save:"13579"};
+      check(get("settingsResult").innerText.includes(expect[source]), "settings "+source);
+    }
     check(get("saveMap").querySelectorAll("rect").length === 31, "snapshot sections");
     check(get("saveFields").innerText.includes("212,992"), "saved primitives");
     get("saveSection").value = "4";

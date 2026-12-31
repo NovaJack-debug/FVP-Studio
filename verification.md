@@ -83,11 +83,12 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | --- | --- | --- |
 | [离线回归](tests/test_model.py) | 66 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
-| [函数索引](tools/flow.py) | 追踪指定的 509 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [函数索引](tools/flow.py) | 追踪指定的 514 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
 | [像素中心](tools/calibration_oracle.py) | 每作独立覆盖 256 种蓝色值、16 / 28 / 64 字节行距、读回失败、连续两次校准与目标恢复。 | 校准命令单独统计。显卡重放四个白点对照，用另一张纹理和位置变化辨别读回成败。 |
 | [设备状态](tests/device_cases.py) | 每作 7 组、23 轮。检查是否执行脚本、设备和窗口模式、目标释放重建、睡眠请求、转场与异常入口。 | 设备返回值由测试提供。只运行脚本轮询前的检查与轮询后的模式切换，异常止于建立错误对象之前。 |
 | [原版对照](tests/differential.py) | 逐作运行选定的原版 x86 片段，比较 C++ 产生的快照、像素与控制分支。 | 测试桩与未覆盖路径仍有差异。 |
+| [系统文件](tests/settings_diff.py) | 每作 24 次启动，比较 25 份系统文件、变量、标志、窗口和字体选择。 | Win32 调用由内存环境应答，未访问玩家设置。 |
 | [二进制存档](tests/slot_diff.py) | 每作逐字节比较 22 份原创快照。原版读回模型生成的数据，并以普通变量替换验证控制流。 | 系统文件句柄、时间、读回像素和设备由夹具提供，未载入玩家存档。 |
 | [交互页面](tests/viewer_smoke.py) | 使用独立临时目录的无界面浏览器，检查 5 个视口宽度、检索、切换与示例。 | 不涉及游戏窗口。 |
 
@@ -107,6 +108,7 @@ python tools/flow.py @games
 python tests/differential.py @games
 python tests/render_diff.py @games
 python tests/slot_diff.py @games
+python tests/settings_diff.py @games
 ```
 
 静态扫描和普通离线回归只需要 Python 标准库。Capstone 用于函数索引，Unicorn 用于原版片段对照。传入全部七组目录并加 `--write` 才会更新各自负责的数据库记录。修改结构、注册或指令清单后，用 `python tools/generate.py --write` 重建头文件，再重新编译和测试。不带 `--write` 的生成器仅核对差异。确认七个样本的行为和语义表一致后，运行 `python tools/progress.py --write` 同步进度表与离线页面数据，再生成查看器。模块估计来自 [scope.json](db/scope.json)，需人工复核。
