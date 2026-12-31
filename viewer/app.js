@@ -295,6 +295,28 @@ function fontLab(){
       <p class="note">字号 24，测试行宽 54。字体由当时的 Windows GDI 选择。页面只读取汇总数据，换电脑不会重新测量。</p>
       <div id="fontMeasurements"></div>
       <div class="tiles space">${pill("fn/"+0x32770,"字宽测量","btn")}${pill("fn/"+0x328f0,"字形展开","btn")}</div>
+    </section>
+    <section class="card">
+      <div class="line"><h2>同样的 24 字节会读成几项？</h2>
+        <select id="bytePage" aria-label="选择原版运行库的代码页">
+          ${[932,936,949,950,1361,1252,65001].map(n=>`<option value="${n}">CP ${n}</option>`).join("")}
+        </select>
+      </div>
+      <p class="note">每格是原版文字历史中的一个 16 位值。绿色格合并两个字节，浅色格只取一个。比较 932 与 936，注意 A0 之后的变化。</p>
+      <div id="byteWords" aria-live="polite"></div>
+      <div class="hint">测试串包含边界值，只检查分组。即使后一字节并非有效编码，原版也会将其合并。</div>
+      <div class="tiles space">${pill("fn/"+0x4844f,"判定前导字节","btn")}${pill("struct/MultibyteInfo","代码页表","btn")}${pill("fn/"+0x318c0,"打包字符","btn")}</div>
+    </section>
+    <section class="card">
+      <div class="line"><h2>正文和注音能选同一款字体吗？</h2>
+        <select id="fontIndex" aria-label="选择字体编号">
+          ${[127,128,250,251,252,253,254,255,256,257].map((n,i)=>`<option value="${i}">编号 ${n}</option>`).join("")}
+        </select>
+      </div>
+      <p class="note">给正文和注音传入相同的编号。测试列表共有 257 项，编号从 0 开始，全局字体为第 5 号。</p>
+      <div id="chosenFont" aria-live="polite"></div>
+      <p class="hint">正文存 16 位，注音存 8 位，均按有符号值读取。−1 跟随全局设置，−2 至 −5 是内置字体。编号 257 超出列表，保留上次有效设置 256。</p>
+      <div class="tiles space">${pill("api/TextFont","脚本接口","btn")}${pill("fn/"+0x43b20,"枚举回调","btn")}${pill("struct/FontList","列表结构","btn")}</div>
     </section>`;
   function paintPatch(canvas, data){
     const [,,w,h] = patch.rect;
@@ -344,6 +366,29 @@ function fontLab(){
     $("fontMeasurements").innerHTML=pairs([["实际选择",escapeText(f.actual)],["GDI 字符集",hex(f.charset)],
       ["I / W 的逻辑宽度",a[0].measure+" / "+a[1].measure],["IIIIIII! 使用行数",wrap.states[0][2]]]);
   }
+  function showBytes(){
+    const t=db.codepages.cases[$("bytePage").value];
+    const ranges=t.ranges.map(([a,b])=>hex(a)+" – "+hex(b)).join("、");
+    const cells=t.words.map(n=>{
+      const s=hex(n,n>255?4:2).slice(2);
+      return `<span class="${n>255?"joined":""}">${s.slice(0,2)}${n>255?" "+s.slice(2):""}</span>`;
+    });
+    $("byteWords").innerHTML=`<div class="byte-grid">${cells.join("")}</div>`+
+      pairs([["生效代码页",t.effective || "0 · UTF-8 初始化失败，保留初始表"],
+             ["前导字节范围",ranges || "无"],["前导字节数",t.lead_count+" / 256"],
+             ["历史记录",t.words.length+" 项"]]);
+  }
+  function showIndex(){
+    const i=+$("fontIndex").value;
+    const [body,ruby]=db.catalog.synthetic.cases.wide.faces[i];
+    const names=["ＭＳ ゴシック","ＭＳ 明朝","ＭＳ Ｐゴシック","ＭＳ Ｐ明朝"];
+    const label=n=>n<0?`内置 ${n} · ${names[-2-n]}`:`列表 ${n}`;
+    $("chosenFont").innerHTML=pairs([["正文选择",label(body[2])],["注音选择",label(ruby[2])]]);
+  }
+  $("fontIndex").value="1";
+  $("bytePage").onchange=showBytes;
+  $("fontIndex").onchange=showIndex;
+  showBytes(); showIndex();
   for(const b of $("patchPaths").children)b.onclick=()=>pickPath(b.dataset.patch);
   for(const b of $("fontFrames").children)b.onclick=()=>showFrame(+b.dataset.fidx);
   $("fontTest").onchange=()=>showFrame(active);

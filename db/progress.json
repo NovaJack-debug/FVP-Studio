@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 79,
+  "estimated_completion": 80,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -32,9 +32,9 @@
     {
       "name": "文字",
       "weight": 10,
-      "assessment": 85,
-      "done": "五种 GDI 字体、描边阴影、外字、注音、换行、历史、逐列上传、清空重绘及双倍采样",
-      "todo": "字体列表与区域编码、长段落、缺字回退、复杂标记、跨设备显示"
+      "assessment": 90,
+      "done": "字体枚举、双字节分组、正文与注音选字、五种 GDI 字体、外字与描边、逐列上传、重绘和双倍采样",
+      "todo": "长段落、缺字回退、复杂标记、跨设备显示与更多区域环境"
     },
     {
       "name": "输入与计时",
@@ -79,8 +79,8 @@
     "total": 41850,
     "percent": 100.0
   },
-  "functions": 540,
-  "layouts": 61,
+  "functions": 565,
+  "layouts": 62,
   "profiles": {
     "iroseka": {
       "done": 5064,
@@ -148,6 +148,21 @@
     "steps": 820,
     "snapshots": 35,
     "surface_pixels": 395360
+  },
+  "catalog_checks": {
+    "scripts": 7,
+    "steps": 682,
+    "snapshots": 52,
+    "selections": 116,
+    "surfaces": 56,
+    "pixels": 732608,
+    "callbacks": 289
+  },
+  "page_checks": {
+    "pages": 7,
+    "flags": 1792,
+    "checks": 354,
+    "steps": 413
   },
   "texture_checks": {
     "steps": 88,

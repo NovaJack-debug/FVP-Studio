@@ -70,7 +70,7 @@ struct Vm {
     }
     void advance(int ticks, bool renderNext = false) {
         auto& layout = host.typeset;
-        layout.uploads.clear();
+        layout.beginEvents();
         for (int i = 0; i < 32; ++i) {
             auto& slot = host.display.text[i];
             int owner = layout.advance(i, slot, textSpeed(slot), ticks, host.input, forceText());
@@ -144,7 +144,7 @@ struct Vm {
         Value answer = host.invoke(fn, a, t.yielded, values, allowMove);
         auto& layout = host.typeset;
         if (fn.api == Api::TextRepaint) {
-            layout.uploads.clear();
+            layout.beginEvents();
             for (int i = 0; i < 32; ++i) {
                 auto& slot = host.display.text[i];
                 if (slot.allocated) layout.repaint(i, slot, host.gaiji, textSpeed(slot), forceText());
@@ -156,7 +156,7 @@ struct Vm {
             if (fn.api != Api::TextPrint) {
                 if (slot.allocated) layout.clear(id, slot, true);
             } else if (a[1].text()) {
-                layout.uploads.clear();
+                layout.beginEvents();
                 layout.print(id, slot, host.gaiji, values.text(a[1]), int(current),
                              textSpeed(slot), forceText());
                 if (slot.pending) {

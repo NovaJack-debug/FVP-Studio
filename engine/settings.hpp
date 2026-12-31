@@ -50,9 +50,9 @@ struct File {
     static void selectFont(Host& host, U32 id, std::string requested) {
         // The player chooses its built-in CP932 face for -1. For any other
         // number, even a valid one, it searches the current list by name.
-        if (id == 0xffffffff) requested = "\x82\x6c\x82\x72 \x83\x53\x83\x56\x83\x62\x83\x4e";
-        host.fonts.requested = std::move(requested);
-        host.display.selectedFont = host.fonts.lookup();
+        if (id == 0xffffffff) requested = Fonts::builtin[0];
+        host.typeset.fonts.requested = std::move(requested);
+        host.display.selectedFont = host.typeset.fonts.lookup();
     }
     static void coldStart(Host& host) {
         host.display.presentation.request = 0;
@@ -112,7 +112,7 @@ struct File {
         for (unsigned i = 0; i < host.flags.size(); ++i)
             if (host.flags[i]) f.flags[i >> 3] |= Byte(1u << (i & 7));
         f.font = U32(host.display.selectedFont);
-        const auto& face = host.fonts.requested;
+        const auto& face = host.typeset.fonts.requested;
         if (!face.empty()) {
             f.name.data.assign(face.begin(), face.end());
             f.name.data.push_back(0);

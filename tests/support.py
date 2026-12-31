@@ -46,13 +46,24 @@ def options(name):
 
 
 def trace(model, data, available=(), expected_error=None, frames=None, cards=None, schedule=False,
-          confirm=False, mounts=None, movies=None, font=None, text_pixels=False, hd_text=False):
+          confirm=False, mounts=None, movies=None, font=None, text_pixels=False, hd_text=False,
+          catalog=None, gdi=False, system_fonts=None, codepage=None):
     with TemporaryDirectory(prefix="fvp-model-") as tmp:
         script = Path(tmp) / "原创测试.hcb"
         script.write_bytes(data)
         args = screen_args(available)
         if font:
             args.extend(("--font", font))
+        if codepage is not None:
+            args.extend(("--codepage", str(codepage)))
+        if catalog is not None:
+            path = Path(tmp) / "字体.txt"
+            path.write_bytes(catalog)
+            args.extend(("--catalog", path))
+        if system_fonts is not None:
+            args.extend(("--system-fonts", str(system_fonts)))
+        if gdi:
+            args.append("--gdi")
         if text_pixels:
             args.append("--text-pixels")
         if hd_text:

@@ -233,6 +233,16 @@ frame.onload = () => {
     check(get("fontMeasurements").innerText.includes("6 / 17"), "proportional metrics");
     get("fontFace").value="0"; get("fontFace").onchange();
     check(get("fontMeasurements").innerText.includes("12 / 12"), "monospace metrics");
+    check(get("byteWords").querySelectorAll(".byte-grid span").length === 19, "CP932 groups");
+    for(const [cp,count] of [[936,12],[1361,18],[65001,24]]){
+      get("bytePage").value=String(cp); get("bytePage").onchange();
+      check(get("byteWords").querySelectorAll(".byte-grid span").length === count, "CP"+cp+" groups");
+    }
+    check(get("chosenFont").innerText.includes("内置 -2") && get("chosenFont").innerText.includes("列表 128"),
+          "narrowed ruby");
+    get("fontIndex").value="7"; get("fontIndex").onchange();
+    check(get("chosenFont").innerText.includes("列表 5") && get("chosenFont").innerText.includes("列表 255"),
+          "global ruby");
     page("home");
     get("profile").value = "finale";
     get("profile").onchange();

@@ -41,7 +41,6 @@ struct Host {
     Images images;
     Parts parts;
     Backlog backlog;
-    Fonts fonts;
     Platform platform;
     Resources resources;
     Gaiji gaiji;
@@ -120,21 +119,21 @@ struct Host {
         case Api::HistoryGet: return backlog.read(a, values);
         case Api::HistorySet: backlog.write(a, values); break;
         case Api::GaijiLoad:
-            gaiji.load(a, values, resources, platform.projectFolder);
+            gaiji.load(a, values, resources, platform.projectFolder, typeset.encoding);
             break;
         case Api::TextRepaint:
             // Vm supplies speed defaults and the caller's thread number.
             break;
         case Api::TextFontName:
-            if (within(a[0], 0, display.fontCount - 1)) return values.makeString(fonts.names[a[0].bits]);
+            if (within(a[0], 0, display.fontCount - 1)) return values.makeString(typeset.fonts.names[a[0].bits]);
             break;
         case Api::TextFontSet:
             if (within(a[0], -5, display.fontCount - 1))
-                display.selectedFont = fonts.select(a[0].integer());
+                display.selectedFont = typeset.fonts.select(a[0].integer());
             break;
         case Api::TextSuspendChr:
             if (within(a[0], 0, 31) && a[1].text())
-                display.text[a[0].bits].suspendChars = packedCharacters(values.text(a[1]));
+                display.text[a[0].bits].suspendChars = typeset.encoding.pack(values.text(a[1]));
             break;
         case Api::MotionAlpha: case Api::MotionAlphaStop: case Api::MotionAlphaTest:
         case Api::MotionAnim: case Api::MotionAnimStop: case Api::MotionAnimTest:

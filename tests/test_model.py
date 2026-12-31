@@ -23,6 +23,8 @@ import window_cases
 import stream_cases
 import fixtures
 import font_cases
+import catalog_cases
+import codepage_cases
 import text_stage
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
@@ -1262,6 +1264,110 @@ class RendererTests(unittest.TestCase):
         for k in ("uhd-overlay", "uhd-mask", "uhd-history", "uhd-to-panel"):
             self.assertEqual(gpu[k]["back_rgb32"], players[k]["frame_15"]["back_rgb32"])
         self.assertEqual(players["uhd-mask-passthrough"]["frame_15"], players["uhd-mask"]["frame_15"])
+
+
+class CatalogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = read_json("catalog")
+        cls.raw = catalog_cases.predictions(MODEL)
+        cls.pages = codepage_cases.predictions(MODEL)
+
+    def test_enumeration_order_and_filter(self):
+        self.assertEqual(sorted(self.data["profiles"].values()), [128]*2+[134]*5)
+        for cs in (128, 134):
+            for name, row in catalog_cases.lists(MODEL, cs).items():
+                recorded = self.data["cases"][name]
+                self.assertEqual(row["charset"], cs)
+                self.assertEqual(row["records"], recorded["records"])
+                self.assertEqual(row["accepted"], [i for i in range(row["records"])
+                                                   if i not in recorded["skipped"]])
+                self.assertEqual(len(row["accepted"]), recorded["included"])
+                self.assertEqual(row["lookup"], recorded["lookup"])
+                self.assertEqual(row["growth"], recorded["growth"])
+        cases = self.data["cases"]
+        self.assertEqual(cases["mixed"]["skipped"], [0, 1, 2, 3, 5, 6, 7, 8])
+        self.assertEqual(cases["aliases"]["lookup"], [2, 2, 5, 1, 3])
+        self.assertEqual(cases["wide"]["growth"][-4:], [94, 141, 211, 316])
+        for row in cases.values():
+            self.assertEqual(row["calls"].get("0x43B20", 0), row["records"])
+            self.assertEqual(row["calls"].get("0x43AB0", 0), row["included"])
+            self.assertEqual(row["calls"]["0x43C70"], 1)
+
+    def test_repaint_and_selector_width(self):
+        result = catalog_cases.summary(self.raw)
+        self.assertEqual(self.data["synthetic"], result)
+        cases = result["cases"]
+        self.assertEqual(cases["empty"]["faces"][:2],
+                         [[[1, 0, -3], [1, 1, -2]], [[1, 0, -4], [1, 1, -2]]])
+        faces = cases["wide"]["faces"]
+        self.assertEqual([f[0][-1] for f in faces], [127,128,250,251,252,253,254,255,256,256])
+        self.assertEqual([f[1][-1] for f in faces], [127,-2,-2,-5,-4,-3,-2,5,0,0])
+        self.assertEqual(cases["mixed"]["faces"][0], [[1,0,0],[1,1,1]])
+        self.assertEqual(cases["mixed"]["faces"][1], [[1,0,1],[1,1,1]])
+        self.assertEqual(self.data["gdi"], catalog_cases.totals(
+            {k: v for k, v in self.raw.items() if k != "wide"}))
+
+    def test_font_persistence(self):
+        reopened = catalog_cases.restart_summary(catalog_cases.restarts(MODEL))
+        self.assertEqual(reopened, self.data["restarts"])
+        self.assertEqual([v["start"] for v in reopened.values()], [0, 0, 1, 0])
+        self.assertEqual([v["body"] for v in reopened.values()], [1, 0, -1, -1])
+        self.assertEqual([v["ruby"] for v in reopened.values()], [-2]*4)
+
+    def test_raster_lifecycle(self):
+        ws = self.data["workspace"]
+        layouts = {s["name"]: s["size"] for s in read_json("structures")}
+        self.assertEqual(ws["object_bytes"], layouts["FontRaster"])
+        self.assertEqual(ws["header"], [40,384,-272,1,8,0,0,0,0,2,2,0,16777215])
+        self.assertEqual(ws["growth"], [144,712])
+        self.assertEqual(ws["calls"], ["CreateCompatibleDC", "CreateDIBSection", "SelectObject",
+                                       "SetTextColor", "SetBkMode", "SelectObject", "DeleteObject", "DeleteDC"])
+        self.assertEqual(layouts["MultibyteInfo"], 0x220)
+
+    def test_code_page_boundaries(self):
+        results = codepage_cases.summary(self.pages)
+        recorded = read_json("codepages")
+        self.assertEqual(results, recorded["cases"])
+        self.assertEqual(set(recorded["verified_profiles"]), set(self.data["profiles"]))
+        self.assertEqual(sum(recorded["script_checks"].values()), 354)
+        for cp, (table, _) in self.pages.items():
+            self.assertEqual((table["requested"], len(table["lead"])), (cp, 256))
+            self.assertEqual(set(table["lead"]) - {0, 1}, set())
+        self.assertEqual(results["932"]["ranges"], [[129,159],[224,252]])
+        self.assertEqual(results["936"]["ranges"], [[129,254]])
+        self.assertEqual(results["1361"]["ranges"], [[129,211],[216,222],[224,249]])
+        self.assertEqual(results["65001"]["effective"], 0)
+        self.assertEqual(results["65001"]["words"], list(codepage_cases.PAIRS))
+        self.assertEqual([len(results[str(c)]["words"]) for c in codepage_cases.PAGES],
+                         [19,12,12,12,18,24,24])
+
+    def test_page_independent_of_catalog(self):
+        script = codepage_cases.script()
+        for cp in (932, 936):
+            rows = trace(MODEL, script, codepage=cp, catalog=b"", mounts=MOUNTS["gaiji"], text_pixels=True)
+            for row in rows:
+                if "text" in row:
+                    self.assertIn("faces", row["text"])
+                    del row["text"]["faces"]
+            self.assertEqual(rows, self.pages[cp][1])
+        self.assertNotEqual(self.pages[932][1], self.pages[936][1])
+
+    def test_catalog_validation(self):
+        f = catalog_cases.empty()
+        for data, message in [(b"4 0 414 -", "length"), (b"4 0 gg -", "field"),
+                              (b"4 0 00 -", "field"), (b"4 256 41 -", "record"),
+                              (b"4 128 " + b"11"*32 + b" -", "length"),
+                              (b"4 128 41 -\n"*4097, "limit"), (b"4 128 41", "expected type")]:
+            trace(MODEL, f, catalog=data, expected_error=message)
+        trace(MODEL, f, gdi=True, expected_error="requires a catalog")
+        trace(MODEL, f, codepage=999, expected_error="unverified code page")
+        run(MODEL, ["font-list", "1"], expected_error="128 or 134")
+        run(MODEL, ["codepage", "65535"], expected_error="unverified code page")
+        bad = Fixture().label("main").emit("init", 0, 0).call("TextSuspendChr", 0, "XX").emit("ret")
+        data = bad.finish().replace(b"XX", b"A\xa1")
+        trace(MODEL, data, codepage=932)
+        trace(MODEL, data, codepage=936, expected_error="truncated synthetic character")
 
 
 class FontTests(unittest.TestCase):

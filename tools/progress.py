@@ -29,9 +29,21 @@ def report():
     window = read_json("window")
     streams = read_json("streams")
     fonts = read_json("fonts")
+    catalog = read_json("catalog")
+    pages = read_json("codepages")
     textures = read_json("textures")
     profiles = {p["id"] for p in read_json("profiles")}
     require(profiles == set(verified["verified_profiles"]) == set(samples), "incomplete profile set")
+    require(profiles == set(catalog["profiles"]) == set(pages["verified_profiles"]) and
+            all(r["included"]+len(r["skipped"]) == r["records"] for r in catalog["cases"].values()) and
+            set(pages["script_checks"]) == set(pages["cases"]) and
+            all(r["lead_count"] == sum(b+1-a for a,b in r["ranges"]) for r in pages["cases"].values()),
+            "incomplete catalog or code page data")
+    catalog_checks = {k: v+catalog["gdi"][k] for k,v in catalog["synthetic"]["totals"].items()}
+    catalog_checks["callbacks"] = sum(r["records"] for r in catalog["cases"].values())
+    page_checks = dict(pages=len(pages["cases"]), flags=256*len(pages["cases"]),
+                       checks=sum(pages["script_checks"].values()),
+                       steps=sum(x["steps"] for x in pages["cases"].values()))
     require(profiles == set(fonts["verified_profiles"]) == set(textures["verified_profiles"]) and
             sum(len(f["samples"]) for f in fonts["families"]) == fonts["per_image"]["glyphs"] and
             sum(len(f["scripts"]) for f in fonts["families"]) == fonts["per_image"]["scripts"],
@@ -92,6 +104,7 @@ def report():
                 settings_starts=settings["boot_tests"],
                 window_cases=len(window["cases"]), window_checks=window["per_image"],
                 font_families=len(fonts["families"]), font_checks=fonts["per_image"],
+                catalog_checks=catalog_checks, page_checks=page_checks,
                 texture_checks=textures["gdi"]["per_image"], texture_clips=len(textures["gdi"]["clip_cases"]),
                 text_readbacks=sum(len(textures[t]["gpu"])*5 for t in ("fixture","gdi")),
                 stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
@@ -121,6 +134,8 @@ def markdown(r):
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",
         f"- 每作用 [{r['font_families']} 种 GDI 字体](text.md#系统字体与纹理上传)比较 {r['font_checks']['glyphs']} 组字形与 {r['font_checks']['scripts']} 段原创输入，逐点检查 {r['font_checks']['surface_pixels']:,} 个文本框像素。",
+        f"- 每作另核对 [{r['catalog_checks']['callbacks']} 条字体回调](text.md#字体列表与重绘)、{r['catalog_checks']['selections']} 次字体选择和 {r['catalog_checks']['pixels']:,} 个文字像素。两套输入共 {r['catalog_checks']['steps']} 步。",
+        f"- 在原版运行库中逐项比较 [{r['page_checks']['pages']} 种代码页输入](text.md#代码页与双字节字符)的 {r['page_checks']['flags']:,} 个前导标志。每作再通过脚本验证 {r['page_checks']['checks']} 次判定。",
         f"- 两组八帧文字实验各核对 {r['texture_checks']['snapshots']} 个快照和 {r['texture_clips']} 组裁剪。另由研究程序在 x86、x64 分别回读 [{r['text_readbacks']} 帧 D3D9 输出](text.md#旧坐标与高清输出)。",
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
@@ -134,7 +149,7 @@ def markdown(r):
         *(f"| {k} | {ratio(v)} | {v['remaining']:,} |" for k, v in r["profiles"].items()),
         "", "## 下一步验证", "",
         "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10])
-        or "全部注册名均有样例。下一步验证字体枚举、区域编码、过场中断、设备时序和长时间运行。",
+        or "全部注册名均有样例。下一步验证长段落、缺字回退、过场中断、设备时序和长时间运行。",
         "", "更新时先复核七个构建，再运行 `python tools/progress.py --write`。省略 `--write` 可检查进度表是否与数据库一致。", ""]
     return "\n".join(rows)
 

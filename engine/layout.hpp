@@ -1168,11 +1168,12 @@ struct FontList {
     std::uint8_t gap_0[0x10];
     ptr32 first; // +0x10
     ptr32 last; // +0x14
-    std::uint8_t gap_18[0x4];
+    ptr32 capacityEnd; // +0x18
 };
 static_assert(sizeof(FontList) == 0x1c);
 static_assert(offsetof(FontList, first) == 0x10);
 static_assert(offsetof(FontList, last) == 0x14);
+static_assert(offsetof(FontList, capacityEnd) == 0x18);
 
 struct GlyphPrefix {
     std::uint32_t argb[6528]; // +0x0
@@ -1184,10 +1185,11 @@ static_assert(offsetof(GlyphPrefix, argb) == 0x0);
 static_assert(offsetof(GlyphPrefix, width) == 0x6600);
 static_assert(offsetof(GlyphPrefix, height) == 0x6604);
 
-struct FontRasterPrefix {
+struct FontRaster {
     std::uint8_t gap_0[0x4];
     ptr32 dc; // +0x4
-    std::uint8_t gap_8[0x8];
+    ptr32 bitmapHandle; // +0x8
+    ptr32 previousBitmap; // +0xc
     ptr32 previousFont; // +0x10
     ptr32 mask; // +0x14
     std::int32_t innerLeft; // +0x18
@@ -1208,24 +1210,26 @@ struct FontRasterPrefix {
     std::uint8_t gap_66E4[0x70];
     Vector32 bitmap; // +0x6754
 };
-static_assert(sizeof(FontRasterPrefix) == 0x676c);
-static_assert(offsetof(FontRasterPrefix, dc) == 0x4);
-static_assert(offsetof(FontRasterPrefix, previousFont) == 0x10);
-static_assert(offsetof(FontRasterPrefix, mask) == 0x14);
-static_assert(offsetof(FontRasterPrefix, innerLeft) == 0x18);
-static_assert(offsetof(FontRasterPrefix, innerTop) == 0x1c);
-static_assert(offsetof(FontRasterPrefix, innerRight) == 0x20);
-static_assert(offsetof(FontRasterPrefix, innerBottom) == 0x24);
-static_assert(offsetof(FontRasterPrefix, glyph) == 0x2c);
-static_assert(offsetof(FontRasterPrefix, textMetrics) == 0x6634);
-static_assert(offsetof(FontRasterPrefix, blackBoxX) == 0x666c);
-static_assert(offsetof(FontRasterPrefix, blackBoxY) == 0x6670);
-static_assert(offsetof(FontRasterPrefix, originX) == 0x6674);
-static_assert(offsetof(FontRasterPrefix, originY) == 0x6678);
-static_assert(offsetof(FontRasterPrefix, cellIncX) == 0x667c);
-static_assert(offsetof(FontRasterPrefix, outlinePrefix) == 0x6680);
-static_assert(offsetof(FontRasterPrefix, ascent) == 0x66e0);
-static_assert(offsetof(FontRasterPrefix, bitmap) == 0x6754);
+static_assert(sizeof(FontRaster) == 0x676c);
+static_assert(offsetof(FontRaster, dc) == 0x4);
+static_assert(offsetof(FontRaster, bitmapHandle) == 0x8);
+static_assert(offsetof(FontRaster, previousBitmap) == 0xc);
+static_assert(offsetof(FontRaster, previousFont) == 0x10);
+static_assert(offsetof(FontRaster, mask) == 0x14);
+static_assert(offsetof(FontRaster, innerLeft) == 0x18);
+static_assert(offsetof(FontRaster, innerTop) == 0x1c);
+static_assert(offsetof(FontRaster, innerRight) == 0x20);
+static_assert(offsetof(FontRaster, innerBottom) == 0x24);
+static_assert(offsetof(FontRaster, glyph) == 0x2c);
+static_assert(offsetof(FontRaster, textMetrics) == 0x6634);
+static_assert(offsetof(FontRaster, blackBoxX) == 0x666c);
+static_assert(offsetof(FontRaster, blackBoxY) == 0x6670);
+static_assert(offsetof(FontRaster, originX) == 0x6674);
+static_assert(offsetof(FontRaster, originY) == 0x6678);
+static_assert(offsetof(FontRaster, cellIncX) == 0x667c);
+static_assert(offsetof(FontRaster, outlinePrefix) == 0x6680);
+static_assert(offsetof(FontRaster, ascent) == 0x66e0);
+static_assert(offsetof(FontRaster, bitmap) == 0x6754);
 
 struct ComposeStylePrefix {
     std::uint8_t gap_0[0x2];
@@ -1516,6 +1520,25 @@ static_assert(offsetof(SaveInfo, weekday) == 0x4);
 static_assert(offsetof(SaveInfo, hour) == 0x5);
 static_assert(offsetof(SaveInfo, minute) == 0x6);
 static_assert(offsetof(SaveInfo, labels) == 0x8);
+
+struct MultibyteInfo {
+    std::int32_t references; // +0x0
+    std::uint32_t codePage; // +0x4
+    std::int32_t multibyte; // +0x8
+    std::uint32_t locale; // +0xc
+    std::uint16_t ranges[6]; // +0x10
+    std::uint8_t classes[257]; // +0x1c
+    std::uint8_t caseMap[256]; // +0x11d
+    std::uint8_t gap_21D[0x3];
+};
+static_assert(sizeof(MultibyteInfo) == 0x220);
+static_assert(offsetof(MultibyteInfo, references) == 0x0);
+static_assert(offsetof(MultibyteInfo, codePage) == 0x4);
+static_assert(offsetof(MultibyteInfo, multibyte) == 0x8);
+static_assert(offsetof(MultibyteInfo, locale) == 0xc);
+static_assert(offsetof(MultibyteInfo, ranges) == 0x10);
+static_assert(offsetof(MultibyteInfo, classes) == 0x1c);
+static_assert(offsetof(MultibyteInfo, caseMap) == 0x11d);
 
 #pragma pack(pop)
 } // namespace fvp::layout32

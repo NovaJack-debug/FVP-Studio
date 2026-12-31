@@ -126,7 +126,7 @@ struct Display {
     std::array<Primitive, 4096> primitives{};
     std::array<TextState, 32> text{};
     std::array<std::uint32_t, 256> palette{};
-    int fontCount = 8; // synthetic font catalogue in the reference probes
+    int fontCount = 8; // default fixture count, replaced during enumeration
     int selectedFont = 0;
     Presentation presentation;
     Size thumbnail{96, 72};

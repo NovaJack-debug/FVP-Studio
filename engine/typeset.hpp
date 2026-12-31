@@ -1,6 +1,7 @@
 #pragma once
 #include "gaiji.hpp"
 #include "controls.hpp"
+#include "font_catalog.hpp"
 #include <deque>
 
 namespace fvp {
@@ -44,8 +45,8 @@ struct TextRun {
         t.field5b0 = word(32); t.field5b4 = word(36);
     }
 
-    static TextRun capture(const TextState& t, std::string_view bytes) {
-        auto words = packedCharacters(bytes);
+    static TextRun capture(const TextState& t, std::string_view bytes, TextEncoding encoding) {
+        auto words = encoding.pack(bytes);
         words.push_back('~');
         return fromWords(t, std::move(words));
     }
@@ -71,9 +72,37 @@ struct Typesetter {
     };
     std::array<Buffer, 32> buffers{};
     std::unique_ptr<glyph::Font> font;
+    Fonts fonts;
+    TextEncoding encoding;
+    struct Selection {
+        std::string face;
+        std::unique_ptr<glyph::Font> source;
+    };
+    std::array<Selection, 2> selection;
+    std::vector<std::array<int, 3>> faces;
+    bool gdi = false;
+    bool includeWords = false;
     bool includePixels = false;
     bool hd = false;
     std::vector<std::array<int, 5>> uploads;
+
+    void beginEvents() {
+        uploads.clear();
+        faces.clear();
+    }
+
+    glyph::Font* choose(int slot, bool ruby, int id) {
+        if (!fonts.catalog) return font.get();
+        const auto& name = fonts.resolve(id);
+        faces.push_back({slot, int(ruby), fonts.label(name)});
+        if (!gdi) return nullptr;
+        auto& active = selection[ruby];
+        if (!active.source || active.face != name) {
+            active.source = glyph::systemFontBytes(name);
+            active.face = name;
+        }
+        return active.source.get();
+    }
 
     void clear(int slot, TextState& t, bool history) {
         auto& b = buffers[slot];
@@ -109,7 +138,9 @@ struct Typesetter {
         return b.target.y >= b.target.height;
     }
 
-    void layout(Buffer& b, TextState& t, const Gaiji& external) {
+    void layout(int slot, TextState& t, const Gaiji& external) {
+        auto& b = buffers[slot];
+        glyph::Font* selected[2]{};
         auto& dst = b.target;
         dst.x = t.x;
         dst.y = t.y;
@@ -126,6 +157,9 @@ struct Typesetter {
             if (ch == 1) {
                 check(index < b.runs.size(), "unexpected text format marker");
                 active = &b.runs[index++];
+                const auto& f = active->format;
+                selected[0] = choose(slot, false, signed16(f[0] | (unsigned(f[1]) << 8)));
+                selected[1] = active->style.mode == 2 ? choose(slot, true, signed8(f[3])) : selected[0];
                 dst.dirty = {dst.width,dst.height,0,0};
                 continue;
             }
@@ -139,12 +173,12 @@ struct Typesetter {
             };
             auto measure = [&](unsigned value, bool ruby = false) {
                 const auto& m = ruby ? run.rubyFace : run.body;
-                if (!font) return m.width(value);
-                return glyph::logicalWidth(font->read(m.request(), value, false).advance, m);
+                if (!selected[ruby]) return m.width(value);
+                return glyph::logicalWidth(selected[ruby]->read(m.request(), value, false).advance, m);
             };
             auto put = [&](unsigned value, bool ruby = false) {
                 const auto& m = ruby ? run.rubyFace : run.body;
-                const auto g = glyph::raster(value, m, run.palette, font.get(), hd);
+                const auto g = glyph::raster(value, m, run.palette, selected[ruby], hd);
                 glyph::compose(dst, style, g, ruby, hd ? &b.high : nullptr);
             };
             if (ch == '[' && style.mode) {
@@ -258,11 +292,11 @@ struct Typesetter {
                int owner, int speed, bool forced) {
         check(t.allocated && t.width && t.height, "TextPrint requires a text buffer");
         auto& b = buffers[slot];
-        auto run = TextRun::capture(t, text);
+        auto run = TextRun::capture(t, text, encoding);
         b.words += unsigned(run.words.size()+1);
         check(b.words <= 16384, "text history budget exceeded");
         b.runs.push_back(std::move(run));
-        layout(b, t, external);
+        layout(slot, t, external);
         if (!speed || forced || t.fast) {
             upload(slot, t, 0, 0, forced);
             t.pending = false;
@@ -274,7 +308,7 @@ struct Typesetter {
 
     void repaint(int slot, TextState& t, const Gaiji& external, int speed, bool forced) {
         clear(slot, t, false);
-        layout(buffers[slot], t, external);
+        layout(slot, t, external);
         if (!speed || forced) upload(slot, t, 0, 0, forced);
         publish(slot,0,0,t.width,t.height);
         buffers[slot].queue.clear();

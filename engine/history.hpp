@@ -32,40 +32,45 @@ struct Backlog {
     }
 };
 
-// The test host supplies eight artificial names and four built-in aliases.
-// The original looks up names by exact byte comparison, with a fallback.
-struct Fonts {
-    std::array<std::string, 8> names{"Face0", "Face1", "Face2", "Face3",
-                                     "Face4", "Face5", "Face6", "Face7"};
-    std::array<std::string, 4> special{"Face2", "Face3", "Absent4", "Absent5"};
-    // The stored name is the requested face, even after a fallback.
-    std::string requested;
-
-    int lookup() const {
-        for (auto face : {&requested, &special[0]}) {
-            const auto it = std::find(names.begin(), names.end(), *face);
-            if (it != names.end()) return int(it - names.begin());
+// The supported x86 CRT chooses its multibyte table independently from
+// LOGFONTA.lfCharSet. Keep packed bytes, including invalid trail bytes.
+struct TextEncoding {
+    int requested = 932;
+    int effective() const {
+        switch (requested) {
+        case 932: case 936: case 949: case 950: case 1361: case 1252:
+            return requested;
+        case 65001:
+            // This CRT rejects UTF-8 during a cold start, leaving page 0.
+            return 0;
+        default:
+            throw std::runtime_error("unverified code page");
         }
-        return 0;
     }
-    int select(int id) {
-        requested = id >= 0 ? names.at(id) : special.at(unsigned(std::max(0, -id - 2)));
-        return lookup();
+    bool lead(unsigned byte) const {
+        switch (effective()) {
+        case 932:
+            return (byte >= 0x81 && byte <= 0x9F) || (byte >= 0xE0 && byte <= 0xFC);
+        case 936: case 949: case 950:
+            return byte >= 0x81 && byte <= 0xFE;
+        case 1361:
+            return (byte >= 0x81 && byte <= 0xD3) || (byte >= 0xD8 && byte <= 0xDE) ||
+                   (byte >= 0xE0 && byte <= 0xF9);
+        default:
+            return false;
+        }
+    }
+    std::vector<std::uint16_t> pack(std::string_view bytes) const {
+        std::vector<std::uint16_t> words;
+        for (std::size_t i = 0; i < bytes.size(); ++i) {
+            unsigned first = Byte(bytes[i]);
+            if (lead(first)) {
+                check(i+1 < bytes.size(), "truncated synthetic character");
+                first = (first << 8) | Byte(bytes[++i]);
+            }
+            words.push_back(std::uint16_t(first));
+        }
+        return words;
     }
 };
-
-// Synthetic lead-byte predicate for a Shift-JIS test environment. The stored
-// elements contain packed bytes, not decoded Unicode code points.
-inline std::vector<std::uint16_t> packedCharacters(std::string_view bytes) {
-    std::vector<std::uint16_t> words;
-    for (std::size_t i = 0; i < bytes.size(); ++i) {
-        unsigned first = Byte(bytes[i]);
-        if ((first >= 0x81 && first <= 0x9f) || (first >= 0xe0 && first <= 0xfc)) {
-            check(i+1 < bytes.size(), "truncated synthetic character");
-            first = (first << 8) | Byte(bytes[++i]);
-        }
-        words.push_back(std::uint16_t(first));
-    }
-    return words;
-}
 } // namespace fvp

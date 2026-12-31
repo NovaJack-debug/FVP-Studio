@@ -2066,6 +2066,11 @@ if __name__ == "__main__":
     output.write_bytes(demo())
     (output.parent / "window-loop.hcb").write_bytes(window_loop())
     (output.parent / "font-stage.hcb").write_bytes(font_stage())
+    import catalog_cases
+    import codepage_cases
+    (output.parent / "font-catalog.hcb").write_bytes(catalog_cases.mixed())
+    (output.parent / "font-catalog.txt").write_bytes(catalog_cases.encoded(catalog_cases.tables()["mixed"]))
+    (output.parent / "codepage.hcb").write_bytes(codepage_cases.script())
     (output.parent / "font-stage.frames").write_text(frame_text([sample(t) for t in FONT_TICKS]),
                                                       encoding="ascii", newline="\n")
     (output.parent / "layers.hcb").write_bytes(layer_demo())

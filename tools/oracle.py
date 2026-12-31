@@ -57,6 +57,7 @@ class Reference:
         self.pack(0x481368, "<I", MANAGER)
         self.pack(MANAGER + 0x94, "<I", FONTS)
         self.pack(MANAGER + 0x8C, "<I", VIDEO)
+        self.locale = None
         self.font_cards()
         self.pack(READER, "<I", HCB)
         self.pack(ENGINE + 0x68DFBC, "<I", GLOBALS)
@@ -299,6 +300,8 @@ class Reference:
                 cpu.reg_write(EAX, self.heap)
                 self.heap += (dst + 15) & ~15
             elif pc == 0x4318ED:
+                if self.locale:
+                    return  # execute the original multibyte check
                 cpu.reg_write(EAX, int(0x81 <= dst <= 0x9F or 0xE0 <= dst <= 0xFC))
             elif pc not in (0x433C6E, 0x433D57, 0x433E5E, 0x433F4C, 0x4460FF, 0x446187,
                              0x437E3B, 0x437E8C):

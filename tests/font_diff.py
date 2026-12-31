@@ -58,6 +58,8 @@ def compare(image, family, rows, scripts):
         for key in expected:
             require(expected[key] == row[key], f"{family} glyph {j} {key} differs")
 
+    ref.source.workspace.close()
+
     def startup(r):
         r.text.source.provider = provider
         r.text.detail = True

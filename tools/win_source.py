@@ -28,7 +28,7 @@ matrix = (c_int32*4)(65536, 0, 0, 65536)
 
 class WinSource:
     def __init__(self, family):
-        self.family = family
+        self.family = family if isinstance(family, bytes) else family.encode('ascii')
         self.entries = {}
         self.faces = set()
         self.heights = set()
@@ -46,12 +46,13 @@ class WinSource:
         return self.entries[key]
 
     def read(self, height, code, bitmap):
-        require(1 <= height <= 256 and 0 <= code <= 65535 and bitmap in (0, 1), "glyph request")
+        # Ruby mode 1 may ask for metrics before setting a height. Zero requests the GDI default.
+        require(0 <= height <= 256 and 0 <= code <= 65535 and bitmap in (0, 1), "glyph request")
         dc = create(None)
         require(dc, "GDI DC")
         handle, old = None, None
         try:
-            handle = new_font(-height, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, self.family.encode("ascii"))
+            handle = new_font(-height, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, self.family)
             require(handle, "GDI font")
             old = select(dc, handle)
             require(old, "font selection")
@@ -81,3 +82,37 @@ class WinSource:
             if handle:
                 delete(handle)
             destroy(dc)
+
+
+def enumerate_fonts(charset_id):
+    """Return bounded ANSI callback records to a local test without listing fonts."""
+    from ctypes import WINFUNCTYPE, c_ssize_t, string_at
+    require(charset_id in (128, 134), "font enumeration charset")
+    user = WinDLL("user32", use_last_error=True)
+    user.GetDC.argtypes, user.GetDC.restype = [P], P
+    user.ReleaseDC.argtypes, user.ReleaseDC.restype = [P, P], I
+    callback = WINFUNCTYPE(I, P, P, D, c_ssize_t)
+    enum = api("EnumFontFamiliesExA", I, P, P, callback, c_ssize_t, D)
+    records, failed = [], []
+
+    @callback
+    def receive(ptr, _tm, kind, _param):
+        try:
+            require(ptr and len(records) < 4096, "enum limit")
+            raw = string_at(ptr, 188)
+            name, script = (raw[start:start+32].split(b"\0")[0] for start in (28, 156))
+            records.append((name, script, kind, raw[23]))
+            return 1
+        except Exception:
+            failed.append(True)
+            return 0
+
+    dc = user.GetDC(None)
+    require(dc, "font enumeration device")
+    try:
+        log = create_string_buffer(bytes(23)+bytes([charset_id])+bytes(36), 60)
+        enum(dc, log, receive, 0, 0)
+        require(not failed, "failed to read enum record")
+    finally:
+        require(user.ReleaseDC(None, dc), "enumeration release")
+    return records

@@ -55,9 +55,10 @@ struct Gaiji {
         return glyph::reduce(std::move(mask), size, size, palette, hd);
     }
 
-    void load(const Value* a, const Values& values, Resources& resources, std::string_view folder) {
+    void load(const Value* a, const Values& values, Resources& resources, std::string_view folder,
+              TextEncoding encoding) {
         if (!a[0].text() || !within(a[1], 12, 64) || !a[2].text()) return;
-        loadVariant(packedCharacters(values.text(a[0])), a[1].integer(), values.text(a[2]), resources, folder);
+        loadVariant(encoding.pack(values.text(a[0])), a[1].integer(), values.text(a[2]), resources, folder);
     }
     void loadVariant(std::vector<std::uint16_t> key, int size, std::string_view path,
                      Resources& resources, std::string_view folder) {

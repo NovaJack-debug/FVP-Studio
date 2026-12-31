@@ -303,16 +303,19 @@
     ]
   },
   {
-    "name": "FontList", "size": 28, "description": "已知字体列表首尾指针。",
+    "name": "FontList", "size": 28, "description": "字体名称指针向量，存放筛选后的 ANSI 名称。",
     "fields": [
       {"offset":16,"type":"char**","name":"first","note":"首个字体指针地址","evidence_rva":252656},
-      {"offset":20,"type":"char**","name":"last","note":"末尾下一指针，差值除以 4 得数量","evidence_rva":252656}
+      {"offset":20,"type":"char**","name":"last","note":"末尾下一指针，差值除以 4 得数量","evidence_rva":252656},
+      {"offset":24,"type":"char**","name":"capacityEnd","note":"已分配指针数组的末尾下一项","evidence_rva":277664}
     ]
   },
   {
-    "name": "FontRaster", "size": null, "description": "字形工作区的已知前缀。",
+    "name": "FontRaster", "size": 26476, "description": "管理器分配 0x676C 字节，包含自顶向下 DIB、逻辑字形与单色位图向量。",
     "fields": [
       {"offset":4,"type":"ptr32","name":"dc","note":"选择字体的内存设备上下文","evidence_rva":206734},
+      {"offset":8,"type":"ptr32","name":"bitmapHandle","note":"8 位 DIB 句柄","evidence_rva":269582},
+      {"offset":12,"type":"ptr32","name":"previousBitmap","note":"删除 DIB 前恢复的原位图","evidence_rva":269604},
       {"offset":16,"type":"ptr32","name":"previousFont","note":"完成测量或取图后恢复的旧字体","evidence_rva":206755},
       {"offset":20,"type":"u8*","name":"mask","note":"分类掩模，行跨度为 384 字节","evidence_rva":154584},
       {"offset":24,"type":"i32","name":"innerLeft","note":"描边宽度","evidence_rva":207032},
@@ -878,6 +881,18 @@
       {"offset":5,"type":"u8","name":"hour","note":"时","evidence_rva":230016},
       {"offset":6,"type":"u8","name":"minute","note":"分","evidence_rva":229888},
       {"offset":8,"type":"char*[3]","name":"labels","note":"由三段非终止型字节串生成的字符串","evidence_rva":230048}
+    ]
+  },
+  {
+    "name": "MultibyteInfo", "size": 544, "description": "原版所带 CRT 的线程多字节状态。",
+    "fields": [
+      {"offset":0,"type":"i32","name":"references","note":"线程和全局引用数","evidence_rva":316234},
+      {"offset":4,"type":"u32","name":"codePage","note":"生效的代码页","evidence_rva":315986},
+      {"offset":8,"type":"i32","name":"multibyte","note":"内置多字节表为 1","evidence_rva":315989},
+      {"offset":12,"type":"u32","name":"locale","note":"代码页对应的区域标识","evidence_rva":316003},
+      {"offset":16,"type":"u16[6]","name":"ranges","note":"内置记录的六个 16 位参数","evidence_rva":316020},
+      {"offset":28,"type":"u8[257]","name":"classes","note":"索引为字节值加一，前导位掩码为 4","evidence_rva":315943},
+      {"offset":285,"type":"u8[256]","name":"caseMap","note":"大小写转换，测试走回退路径","evidence_rva":315348}
     ]
   }
 ]

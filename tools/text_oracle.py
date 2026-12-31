@@ -4,8 +4,8 @@ from oracle import EAX, EIP, ECX, ESP, ENGINE, MANAGER, TEXT, HEAP, RW, require
 from raster_oracle import OutlineSource, RASTER
 
 GAIJI = ENGINE+0x6A49CC
-ALLOC = (0x43EAD5, 0x43E8B6, 0x43EBC8, 0x429C7A, 0x441DA5, 0x4260D1, 0x425A3B)
-FREE = (0x429BFD, 0x4437FD, 0x43EC87, 0x42F7AE, 0x425A1C)
+ALLOC = (0x43EAD5, 0x43E8B6, 0x43EBC8, 0x429C7A, 0x441DA5, 0x4260D1, 0x425A3B, 0x42606E)
+FREE = (0x429BFD, 0x4437FD, 0x43EC87, 0x42F7AE, 0x425A1C, 0x430C88, 0x443A59, 0x443A86)
 COPY = (0x429C88, 0x43E6A5)
 VECTORS = 0x5040000
 TARGETS = 0x5500000
@@ -17,17 +17,17 @@ class TextProbe:
         self.r = r
         self.redrawn = []
         self.detail = False
+        self.faces = None
         self.texture = None
         self.heap = {}
         self.next = TARGETS
         self.uploads = []
         r.cpu.mem_map(RASTER, TARGETS-RASTER, RW)
-        r.pack(MANAGER+0x90, "<I", RASTER)
         for site in (ALLOC + FREE + COPY + UPLOAD
                      + (0x433728, 0x425A01, 0x433670, 0x430D8E, 0x43374F, 0x430EED, 0x433BE9,
                         0x42FE3E, 0x42FE51, 0x42FF40, 0x4333BC, 0x4334CF, 0x433591)):
             r.cpu.hook_add(UC_HOOK_CODE, self.external, begin=site, end=site)
-        self.source = OutlineSource(r)
+        self.source = OutlineSource(r, self.heap)
         r.controls.invoke(0x43E890, GAIJI+4)
         for i in range(32):
             t = TEXT+i*0x648
@@ -70,6 +70,8 @@ class TextProbe:
         elif pc == 0x430EED:
             require(TARGETS <= a < self.next, "text release")
         elif pc == 0x433670:
+            if r.locale:
+                return  # execute the original multibyte check
             result = int(0x81 <= a <= 0x9F or 0xE0 <= a <= 0xFC)
         elif pc in ALLOC:
             require(0 < a <= 65536 and r.heap + a < HEAP+0x100000, "text probe allocation")
@@ -116,12 +118,16 @@ class TextProbe:
     def snapshot(self):
         import struct
         r, rows = self.r, []
-        surfaces = []
+        surfaces, packed = [], []
         for slot in range(32):
             t = TEXT+slot*0x648
             if not r.read(t+0x5D4, "<B")[0]:
                 continue
             w, h = r.read(t+0x5DC, "<hh")
+            if r.locale:
+                a, b, c, n = r.read(t+0x580, "<4I")
+                require(n <= 16384 and a+2*n == b <= c, "packed history")
+                packed.append([slot, list(r.read(a, f"<{n}H")) if n else []])
             start, end = r.read(t+0x620, "<2I")
             require(0 <= end-start <= 0xC000 and (end-start) % 12 == 0, "text rectangle queue")
             queue = [list(r.read(k, "<4hi")) for k in range(start, end, 12)]
@@ -138,6 +144,10 @@ class TextProbe:
                          r.read(t+0x62C, "<i")[0], total & 0xFFFFFFFF, weighted & 0xFFFFFFFF, queue])
         events, self.uploads = self.uploads, []
         result = {"slots": rows, "uploads": events}
+        if r.locale:
+            result["packed"] = packed
+        if self.faces is not None:
+            result["faces"], self.faces = self.faces, []
         if self.detail:
             result["surfaces"] = surfaces
         if self.texture:

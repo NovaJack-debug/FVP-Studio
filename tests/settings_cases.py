@@ -25,11 +25,17 @@ class Run:
     closed: bytes
 
 
-def experiment(model, code, frames, previous=b"", origin=(), save=False):
+def experiment(model, code, frames, previous=b"", origin=(), save=False, catalog=None, gdi=False):
     with TemporaryDirectory(prefix="system-probe-") as tmp:
         path, old = Path(tmp)/"script.hcb", Path(tmp)/"old.bin"
         path.write_bytes(code)
         args = [path, "1920x1080"]
+        if catalog is not None:
+            names = Path(tmp)/"fonts.txt"
+            names.write_bytes(catalog)
+            args.extend(("--catalog", names))
+        if gdi:
+            args.append("--gdi")
         if previous:
             old.write_bytes(previous)
             args.extend(("--settings", old))
@@ -37,7 +43,8 @@ def experiment(model, code, frames, previous=b"", origin=(), save=False):
             args.append("--fresh")
         data = frame_text(frames).encode("ascii")
         boot, = run(model, ["settings-boot", *args])
-        trace = run(model, ["schedule", *args], stdin=data) if frames else []
+        detail = ["--text-pixels"] if catalog is not None else []
+        trace = run(model, ["schedule", *args, *detail], stdin=data) if frames else []
         export = ["settings-export", *args]
         if origin:
             export += ["--origin", *origin]

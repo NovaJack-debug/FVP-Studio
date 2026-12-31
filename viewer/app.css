@@ -239,3 +239,7 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
 #fontLab .grid>div,#fontLab .runtime-grid>div{min-width:0}
 #fontLab .line{flex-wrap:wrap;gap:12px}
 #fontRects{font-family:var(--mono);font-size:13px}
+.byte-grid{display:flex;gap:5px;flex-wrap:wrap;margin:16px 0}
+.byte-grid span{display:inline-block;background:var(--bg);border:1px solid var(--line);
+  font:600 14px var(--mono);padding:8px 10px;border-radius:5px;white-space:pre}
+.byte-grid .joined{background:var(--mint);color:var(--green);border-color:#b4dbcd}

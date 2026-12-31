@@ -62,7 +62,7 @@ static void inspect(const Program& p) {
     std::cout << "]}\n";
 }
 
-static std::vector<Byte> maskBytes(const std::string& digits, int w, int h) {
+static std::vector<Byte> parseMaskBytes(const std::string& digits, int w, int h) {
     check(w > 0 && w <= glyph::glyphStride && h > 0 && h <= glyph::glyphRows,
           "invalid glyph size");
     check(digits.size() == std::size_t(w * h * 16), "expected 16 mask indices per pixel");
@@ -93,7 +93,7 @@ static void glyphProbe(std::istream& input) {
     for (auto n : {t.x, t.y})
         check(n >= -32768 && n <= 32767, "expected 16-bit test coordinate");
     t.pixels.assign(t.width * t.height, background);
-    const auto g = reduce(maskBytes(mask, w, h), w, h, p);
+    const auto g = reduce(parseMaskBytes(mask, w, h), w, h, p);
     compose(t, s, g, ruby != 0);
     std::cout << "{\"cursor\":";
     numbers(t.x, t.y);
@@ -121,6 +121,86 @@ static int number(std::string_view digits) {
     check(result.ec == std::errc{} && result.ptr == end && value >= 0, "invalid number");
     return value;
 }
+
+static unsigned fontCharset(const fs::path& arg) {
+    const int value = number(arg.string());
+    check(value == 128 || value == 134, "expected 128 or 134");
+    return unsigned(value);
+}
+
+static std::vector<FontRecord> fontRecords(std::istream& in) {
+    auto decode = [](std::string_view hex) {
+        std::string bytes;
+        if (hex == "-") return bytes;
+        check(hex.size() <= 62 && hex.size() % 2 == 0, "invalid font field length");
+        for (std::size_t i = 0; i < hex.size(); i += 2) {
+            unsigned b = 0;
+            const char* p = hex.data()+i;
+            const auto r = std::from_chars(p, p+2, b, 16);
+            check(r.ec == std::errc{} && r.ptr == p+2 && b, "invalid font field");
+            bytes.push_back(char(b));
+        }
+        return bytes;
+    };
+    std::vector<FontRecord> records;
+    std::string line;
+    while (std::getline(in, line)) {
+        check(records.size() < Fonts::maximum && line.size() <= 160, "font input limit");
+        std::istringstream row(line);
+        std::string type, cs, face, script, extra;
+        check((row >> type >> cs >> face >> script) && !(row >> extra), "expected type charset face script");
+        records.push_back({decode(face), decode(script), unsigned(number(type)), unsigned(number(cs))});
+    }
+    check(in.eof(), "font input failure");
+    return records;
+}
+
+static void fontList(unsigned charset, bool system) {
+    auto records = system ? systemFonts(charset) : fontRecords(std::cin);
+    Fonts fonts;
+    fonts.enumerate(records);
+    // No system names or glyphs are emitted by this command.
+    std::cout << "{\"charset\":" << charset << ",\"records\":" << records.size();
+    const auto list = [](const char* name, const std::vector<unsigned>& data) {
+        std::cout << ",\"" << name << "\":[";
+        for (unsigned i = 0; i < data.size(); ++i) std::cout << (i ? "," : "") << data[i];
+        std::cout << ']';
+    };
+    list("accepted", fonts.accepted);
+    list("growth", fonts.growth);
+    std::cout << ",\"lookup\":[";
+    for (int i = 1; i <= 5; ++i) std::cout << (i == 1 ? "" : ",") << fonts.select(-i);
+    std::cout << "]}\n";
+}
+
+struct TextOptions {
+    TextEncoding encoding;
+    bool supplied = false, gdi = false, havePage = false;
+    std::vector<FontRecord> records;
+    void add(const fs::path& option, const fs::path& value) {
+        check(!supplied, "choose one font catalog");
+        supplied = true;
+        if (option == "--system-fonts") records = systemFonts(fontCharset(value));
+        else {
+            std::ifstream in(value, std::ios::binary | std::ios::ate);
+            check(in && in.tellg() >= 0 && in.tellg() <= (1 << 20), "cannot read catalog");
+            in.seekg(0);
+            records = fontRecords(in);
+        }
+    }
+    void apply(Host& host) const {
+        host.typeset.encoding = encoding;
+        host.typeset.includeWords = havePage;
+        check(!gdi || supplied, "--gdi requires a catalog");
+        if (!supplied) return;
+        auto& t = host.typeset;
+        check(!t.font, "cannot combine a fixed family and a catalog");
+        t.gdi = gdi;
+        t.fonts.enumerate(records);
+        host.display.fontCount = int(t.fonts.names.size());
+        host.display.selectedFont = t.fonts.lookup();
+    }
+};
 
 static int coordinate(std::string_view digits) {
     int result = 0;
@@ -242,7 +322,8 @@ static LoadTiming loadTiming(std::string_view text) {
 }
 
 static void scene(const Program& code, Size monitor, const std::vector<std::string>& args,
-                  Images images, Images sheets, Resources resources, Movie movie, bool sequence) {
+                  Images images, Images sheets, Resources resources, Movie movie, bool sequence,
+                  const TextOptions& textOptions) {
     render::Request req;
     req.canvas = originalMode(code.mode);
     req.monitor = monitor;
@@ -300,6 +381,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     }
     auto vm = std::make_unique<Vm>(code);
     if (!family.empty()) vm->host.typeset.font = glyph::systemFont(family);
+    textOptions.apply(vm->host);
     vm->host.typeset.hd = hdPass != 0;
     vm->host.movie = std::move(movie);
     const bool scriptedMovie = !vm->host.movie.sequences.empty();
@@ -661,6 +743,29 @@ static void textSnapshot(const Vm& vm) {
         if (!std::exchange(first, false)) std::cout << ',';
         numbers(row[0], row[1], row[2], row[3], row[4]);
     }
+    if (layout.fonts.catalog) {
+        std::cout << "],\"faces\":[";
+        first = true;
+        for (const auto& row : layout.faces) {
+            if (!std::exchange(first, false)) std::cout << ',';
+            numbers(row[0], row[1], row[2]);
+        }
+    }
+    if (layout.includeWords) {
+        std::cout << "],\"packed\":[";
+        first = true;
+        for (unsigned i = 0; i < layout.buffers.size(); ++i) {
+            if (!vm.host.display.text[i].allocated) continue;
+            if (!std::exchange(first, false)) std::cout << ',';
+            std::cout << '[' << i << ",[";
+            bool head = true;
+            for (const auto& run : layout.buffers[i].runs) {
+                std::cout << (std::exchange(head, false) ? "" : ",") << 1;
+                for (auto ch : run.words) std::cout << ',' << ch;
+            }
+            std::cout << "]]";
+        }
+    }
     if (layout.includePixels) {
         std::cout << "],\"surfaces\":[";
         unsigned count = 0;
@@ -689,7 +794,30 @@ static void textSnapshot(const Vm& vm) {
             numbers(view.width*2, view.height*2);
             std::cout << ",\"visible\":" << s.visible << ",\"detail\":" << s.detail
                       << ",\"different\":" << s.different;
-            if (layout.includePixels) {
+            if (layout.fonts.catalog) {
+        std::cout << "],\"faces\":[";
+        first = true;
+        for (const auto& row : layout.faces) {
+            if (!std::exchange(first, false)) std::cout << ',';
+            numbers(row[0], row[1], row[2]);
+        }
+    }
+    if (layout.includeWords) {
+        std::cout << "],\"packed\":[";
+        first = true;
+        for (unsigned i = 0; i < layout.buffers.size(); ++i) {
+            if (!vm.host.display.text[i].allocated) continue;
+            if (!std::exchange(first, false)) std::cout << ',';
+            std::cout << '[' << i << ",[";
+            bool head = true;
+            for (const auto& run : layout.buffers[i].runs) {
+                std::cout << (std::exchange(head, false) ? "" : ",") << 1;
+                for (auto ch : run.words) std::cout << ',' << ch;
+            }
+            std::cout << "]]";
+        }
+    }
+    if (layout.includePixels) {
                 for (int k : {1,2}) {
                     std::cout << (k == 1 ? ",\"base\":[" : ",\"sharp\":[");
                     for (int y = 0; y < view.height*k; ++y)
@@ -870,9 +998,9 @@ static void fontProbe(const std::string& family, bool detail) {
         const auto code = messageWord(word);
         const auto measured = font->read(m.request(), code, false);
         const auto src = font->read(m.request(), code, true);
-        const auto mask = glyph::classify(src, m, ink);
-        const int width = glyph::logicalWidth(src.advance, m);
-        const auto g = glyph::reduce(mask, width, m.size, ink);
+        const auto g = glyph::renderOutline(src, m, ink, font.get(), true);
+        const auto& mask = g.mask;
+        const int width = g.width;
         std::array<unsigned,4> cells{};
         for (auto v : mask) ++cells.at(v);
         std::cout << "{\"face\":" << std::quoted(font->name()) << ",\"charset\":" << font->charset()
@@ -1085,7 +1213,26 @@ int main(int argc, char** argv) {
         std::size_t imageBytes = 0;
         Resources resources;
         Movie movie;
-        auto addImage = [&](int& i) {
+        TextOptions textOptions;
+        auto addOptions = [&](int& i) {
+            const fs::path arg(argv[i]);
+            if (arg == "--catalog" || arg == "--system-fonts") {
+                check(++i < argc, "missing catalog argument");
+                textOptions.add(arg, fs::path(argv[i]));
+                return true;
+            }
+            if (arg == "--codepage") {
+                check(++i < argc && !textOptions.havePage, "expected one code page");
+                textOptions.havePage = true;
+                textOptions.encoding.requested = number(fs::path(argv[i]).string());
+                (void)textOptions.encoding.effective();
+                return true;
+            }
+            if (arg == "--gdi") {
+                check(!textOptions.gdi, "duplicate --gdi");
+                textOptions.gdi = true;
+                return true;
+            }
             const auto opt = fs::path(argv[i]).string();
             if (opt == "--movie-events") {
                 check(i + 2 < argc, "expected --movie-events NAME DIGITS");
@@ -1120,7 +1267,7 @@ int main(int argc, char** argv) {
                 const auto opt = fs::path(argv[i]).string();
                 if (opt == "--hold") hold = true;
                 else check((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") &&
-                           addImage(i), "expected --hold or resource mount");
+                           addOptions(i), "expected --hold or resource mount");
             }
             pump(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
                  parseResolution(fs::path(argv[4]).string()), hold, std::move(resources));
@@ -1129,11 +1276,11 @@ int main(int argc, char** argv) {
         if ((command == "scene" || command == "sequence") && argc >= 4) {
             std::vector<std::string> args;
             for (int i = 4; i < argc; ++i) {
-                if (!addImage(i)) args.push_back(fs::path(argv[i]).string());
+                if (!addOptions(i)) args.push_back(fs::path(argv[i]).string());
             }
             scene(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
                   args, std::move(images), std::move(sheets), std::move(resources),
-                  std::move(movie), command == "sequence");
+                  std::move(movie), command == "sequence", textOptions);
             return 0;
         }
         if (command == "calibrate" && argc == 2) {
@@ -1222,7 +1369,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (command == "glyph" && argc == 3) {
-            const auto mask = maskBytes(fs::path(argv[2]).string(), 1, 1);
+            const auto mask = parseMaskBytes(fs::path(argv[2]).string(), 1, 1);
             const glyph::Palette colors{0, 0xFFFFFFFF, 0xFF235889, 0x80000000};
             const auto pixel = glyph::averageBlock(mask.data(), glyph::maskStride, colors);
             std::cout << "{\"argb\":" << pixel << ",\"alpha\":" << (pixel >> 24) << "}\n";
@@ -1230,6 +1377,20 @@ int main(int argc, char** argv) {
         }
         if (command == "glyph-batch" && argc == 2) {
             while (std::cin >> std::ws && !std::cin.eof()) glyphProbe(std::cin);
+            return 0;
+        }
+        if (command == "codepage" && argc == 3) {
+            const TextEncoding encoding{number(fs::path(argv[2]).string())};
+            const int effective = encoding.effective();
+            std::cout << "{\"requested\":" << encoding.requested << ",\"effective\":" << effective
+                      << ",\"lead\":[";
+            for (unsigned n = 0; n < 256; ++n) std::cout << (n ? "," : "") << int(encoding.lead(n));
+            std::cout << "]}\n";
+            return 0;
+        }
+        if (command == "font-list" && (argc == 3 || argc == 4)) {
+            check(argc == 3 || fs::path(argv[3]) == "--system", "expected --system");
+            fontList(fontCharset(fs::path(argv[2])), argc == 4);
             return 0;
         }
         if (command == "font" && (argc == 3 || argc == 4)) {
@@ -1252,9 +1413,10 @@ int main(int argc, char** argv) {
                          " | settings-boot <fixture.hcb> [--settings FILE]"
                          " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
-                         " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY] [--text-pixels] [--hd-text]"
+                         " | font-list 128|134 [--system] | codepage <number>"
+                         " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [--text-pixels] [--hd-text]"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [font=FAMILY] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;
@@ -1273,7 +1435,7 @@ int main(int argc, char** argv) {
             check(exportSlot < 1000, "slot number out of range");
         }
         for (int i = exportSlot < 0 ? 3 : 4; i < argc; ++i) {
-            if (command != "display" && addImage(i)) continue;
+            if (command != "display" && addOptions(i)) continue;
             const fs::path option(argv[i]);
             if (command != "display" && option == "--confirm-exit") confirmExit = true;
             else if (option == "--text-pixels" || option == "--hd-text") {
@@ -1317,6 +1479,7 @@ int main(int argc, char** argv) {
         auto vm = std::make_unique<Vm>(program);
         vm->host.resources = std::move(resources);
         vm->host.typeset.font = std::move(selectedFont);
+        textOptions.apply(vm->host);
         vm->host.typeset.includePixels = textPixels;
         vm->host.typeset.hd = hdText;
         vm->host.images = std::move(images);
