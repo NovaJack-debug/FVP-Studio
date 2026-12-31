@@ -26,6 +26,7 @@
 | --- | --- |
 | 从图层、投影和纹理追到后缓冲 | [渲染器](engine/renderer.hpp) · [渲染记录](db/renderer.json) · [显卡实测](db/hardware.json) |
 | 看窗口切换、设备中断与重置重试 | [处理顺序](renderer.md#切换窗口与设备恢复) · [C++ 模型](engine/device.hpp) · [原版对照](tools/device_oracle.py) |
+| 看全屏生效时机、后台暂停和重绘 | [消息循环](window.md) · [C++ 模型](engine/window_pump.hpp) · [原版对照](tools/window_oracle.py) · [逐轮记录](db/window.json) |
 | 从资源名追到压缩图和纹理 | [读取顺序](formats.md#从脚本名到纹理) · [挂载及索引](engine/resources.hpp) · [解压](engine/inflate.hpp) · [原版对照](tools/resources_oracle.py) |
 | 看原剧本如何安排 CG | [投影参数](db/cg_path.json) · [七作图头](db/images.json) · [原创测试卡](tests/pattern.py) |
 | 看脚本如何从调用进入原版处理函数 | [单步解释器](engine/context.hpp) · [调度器](engine/vm.hpp) · [原创示例](tests/demo.fvas) · [执行轨迹格式](db/trace.json) |
@@ -39,7 +40,7 @@
 | 追踪输入、动画、局部纹理与雪花 | [输入与计时](engine/controls.hpp) · [运动](engine/motion.hpp) · [图像](engine/graph.hpp) · [局部帧](engine/parts.hpp) · [雪花](engine/snow.hpp) |
 | 交互查看还原进度、九帧轨迹、逐列文字显示、媒体状态和掩模实验 | 按[构建步骤](verification.md)生成并打开 `build/FVP-Engine-Research.html` |
 
-七个[固定构建](db/profiles.json)的 EXE 共用一套已定位入口。静态扫描覆盖 6,018,404 条脚本指令。使用原创输入对照原版 x86 指令，40 种指令与 149 个注册名都有行为样例，其中 4 个名称共用一个空实现。具体步数和调用名覆盖见[动态对照](progress.md)，另有 175 组字形、221,347 条规范化渲染记录与 161 轮设备状态对照。实验记录还包括 21 组双架构显卡重放、[启动校准的白点实验](renderer.md#启动时如何校准半像素)和 129 次独立副本运行。
+七个[固定构建](db/profiles.json)的 EXE 共用一套已定位入口。静态扫描覆盖 6,018,404 条脚本指令。使用原创输入对照原版 x86 指令，40 种指令与 149 个注册名都有行为样例，其中 4 个名称共用一个空实现。具体步数和调用名覆盖见[动态对照](progress.md)，另有 175 组字形、221,347 条规范化渲染记录、161 轮设备状态对照及 1,673 轮窗口循环。实验记录还包括 22 组双架构显卡重放、[启动校准的白点实验](renderer.md#启动时如何校准半像素)和 129 次独立副本运行。
 
 **兼容提示**　七作整数实测 `0x25` 为 ≥，`0x27` 为 ≤。Studio 1.00 的助记符依次为 `le`、`ge`。[对照表](engine.md#两个容易写反的比较符)区分了两套名称。
 

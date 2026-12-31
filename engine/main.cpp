@@ -3,6 +3,7 @@
 #include "glyph.hpp"
 #include "render_io.hpp"
 #include "device.hpp"
+#include "window_pump.hpp"
 #include <cstdio>
 #ifdef _WIN32
 #include <fcntl.h>
@@ -681,13 +682,13 @@ static Sample readSample(std::istream& in) {
     check(bool(std::getline(in, line)) && line.size() <= 4096, "missing or long frame sample");
     std::istringstream row(line);
     Sample s;
-    int focused, count;
+    int pointerOver, count;
     check(bool(row >> s.ticks >> s.raw >> s.repeat >> s.wheel >> s.x >> s.y
-                   >> s.client.width >> s.client.height >> focused >> count)
+                   >> s.client.width >> s.client.height >> pointerOver >> count)
           && s.client.width > 0 && s.client.height > 0 && s.client.width <= 65535
-          && s.client.height <= 65535 && (focused == 0 || focused == 1)
+          && s.client.height <= 65535 && (pointerOver == 0 || pointerOver == 1)
           && count >= 0 && count <= 63, "invalid frame sample");
-    s.focused = focused != 0;
+    s.pointerOver = pointerOver != 0;
     for (int i = 0; i < count; ++i) {
         Event item;
         std::string kind;
@@ -756,6 +757,127 @@ static void schedule(Vm& vm, std::istream& in) {
     check(frame != 0, "empty schedule");
 }
 
+static std::uint32_t messageWord(std::string_view word) {
+    int base = 10;
+    if (word.substr(0,2) == "0x") { base = 16; word.remove_prefix(2); }
+    std::uint32_t n = 0;
+    const auto last = word.data() + word.size();
+    const auto r = std::from_chars(word.data(), last, n, base);
+    check(r.ec == std::errc{} && r.ptr == last, "invalid message word");
+    return n;
+}
+
+static WindowPump::Step windowStep(std::string line) {
+    using Step = WindowPump::Step;
+    Step step;
+    std::istringstream row(line);
+    std::string kind;
+    row >> kind;
+    auto done = [&] { return (row >> std::ws).eof(); };
+    if (kind == "idle") {
+        check(bool(row >> step.elapsed >> step.x >> step.y) && step.elapsed >= 0 && step.elapsed <= 300000,
+              "expected idle MS X Y");
+        if (!done()) {
+            std::string test, reply, present;
+            check(bool(row >> test >> reply >> present), "expected TEST RESET PRESENT");
+            check((test == "ok" || test == "lost" || test == "recover") &&
+                  (reply == "ok" || reply == "lost" || reply == "invalid") &&
+                  (present == "ok" || present == "lost" || present == "invalid"),
+                  "unsupported window device reply");
+            step.test = render::DeviceCycle::result(test);
+            step.reset = render::DeviceCycle::result(reply);
+            step.present = render::DeviceCycle::result(present);
+        }
+    } else if (kind == "quit") step.kind = Step::Quit;
+    else {
+        check(kind == "child" || kind == "parent", "unknown window step");
+        step.kind = kind == "child" ? Step::Child : Step::Parent;
+        std::string msg, w, l, option;
+        check(bool(row >> msg >> w >> l), "expected MSG WPARAM LPARAM");
+        step.msg = messageWord(msg);
+        step.w = messageWord(w);
+        step.l = messageWord(l);
+        if (step.kind == Step::Parent && (step.msg == 0x100 || step.msg == 0x101))
+            check(step.w < 256, "invalid key");
+        if (!done()) {
+            row >> option;
+            step.yes = option == "yes" && step.msg == 16;
+            step.iconic = option == "iconic" && step.msg == 16;
+            step.alt = option == "alt" && step.msg == 0x104 && step.w == 13;
+            check(step.kind == Step::Parent && (step.yes || step.iconic || step.alt),
+                  "invalid message option");
+        }
+    }
+    check(done(), "extra window arguments");
+    return step;
+}
+
+static void windowSnapshot(const WindowPump& loop) {
+    const auto& d = loop.device;
+    const auto& w = d.window;
+    const auto& h = loop.vm.host;
+    const auto& in = h.input;
+    std::cout << std::setprecision(std::numeric_limits<float>::max_digits10) << "{\"state\":";
+    numbers(loop.active, loop.allowed, loop.hold, loop.over, d.run, loop.delta, loop.end);
+    std::cout << ",\"modes\":";
+    numbers(d.active, d.screen.request, w.mode, loop.startup, d.screen.option80,
+            h.exitPrompt, h.closePending, h.exitOverlay);
+    std::cout << ",\"output\":";
+    numbers(w.output.width, w.output.height, w.offset.x, w.offset.y);
+    std::cout << ",\"targets\":";
+    numbers(d.targets[0], d.targets[1], d.targets[2]);
+    std::cout << ",\"input\":";
+    numbers(in.raw, in.previous, in.down, in.up, in.state, in.repeat,
+            in.wheel, in.inside, in.x, in.y, in.head, in.tail);
+    std::cout << ",\"bounds\":";
+    numbers(loop.bounds.width, loop.bounds.height, loop.bounds.width, loop.bounds.height);
+    std::cout << ",\"sound\":";
+    const auto& pcm = h.sound.channels[1].pcm;
+    numbers(h.resources.lookups, pcm.status, pcm.attenuation);
+    std::cout << ",\"queue\":[";
+    for (auto k = in.head; k != in.tail; k = (k+1)&63) {
+        if (k != in.head) std::cout << ',';
+        const auto& e = in.ring[k];
+        numbers(e.kind, e.inside, e.x, e.y);
+    }
+    std::cout << "],\"variables\":[";
+    for (unsigned i = 0; i < 8 && i < loop.vm.code.globals; ++i) {
+        if (i) std::cout << ',';
+        const auto v = loop.vm.globals[i];
+        numbers(unsigned(v.tag), v.is(Tag::Int) ? v.bits : 0u);
+    }
+    std::cout << "],\"calls\":[";
+    bool first = true;
+    auto separator = [&] { if (!std::exchange(first, false)) std::cout << ','; };
+    for (std::size_t i = 0; i <= d.calls.size(); ++i) {
+        if (i == loop.drawIndex) for (const auto& cmd : loop.draw) {
+            separator();
+            render::writeCommand(std::cout, cmd);
+        }
+        if (i == d.calls.size()) break;
+        separator();
+        const auto& op = d.calls[i];
+        std::cout << "[\"" << op.name << '"';
+        for (auto arg : op.args) std::cout << ',' << arg;
+        std::cout << ']';
+    }
+    std::cout << "]}\n";
+}
+
+static void pump(const Program& code, Size canvas, Size monitor, bool hold, Resources resources) {
+    auto loop = std::make_unique<WindowPump>(code, canvas, monitor, hold);
+    loop->vm.host.resources = std::move(resources);
+    unsigned samples = 0;
+    while (std::cin >> std::ws && !std::cin.eof()) {
+        check(++samples <= 4096, "window sample limit");
+        std::string line;
+        std::getline(std::cin, line);
+        loop->step(windowStep(line));
+        windowSnapshot(*loop);
+    }
+    check(samples, "empty window probe");
+}
+
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv) {
 #else
@@ -814,6 +936,18 @@ int main(int argc, char** argv) {
             bank.emplace(id, std::move(card));
             return true;
         };
+        if (command == "pump" && argc >= 5) {
+            bool hold = false;
+            for (int i = 5; i < argc; ++i) {
+                const auto opt = fs::path(argv[i]).string();
+                if (opt == "--hold") hold = true;
+                else check((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") &&
+                           addImage(i), "expected --hold or resource mount");
+            }
+            pump(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
+                 parseResolution(fs::path(argv[4]).string()), hold, std::move(resources));
+            return 0;
+        }
         if ((command == "scene" || command == "sequence") && argc >= 4) {
             std::vector<std::string> args;
             for (int i = 4; i < argc; ++i) {
@@ -926,6 +1060,7 @@ int main(int argc, char** argv) {
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
+                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [resources...]"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"
                          " | settings|settings-repack <file> <system global count>"

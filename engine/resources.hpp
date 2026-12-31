@@ -97,6 +97,7 @@ struct Resources {
     Disk direct, local, fallback;
     std::map<std::string, Archive> cache;
     std::size_t indexBytes = 0;
+    unsigned lookups = 0;
     std::array<unsigned, 5> last{}; // kind, offset, packed size, decoded size, cached indices
     bool enabled() const { return !direct.empty() || !local.empty() || !fallback.empty(); }
 
@@ -107,6 +108,7 @@ struct Resources {
     }
 
     std::vector<Byte> load(std::string_view resource, std::string_view project) {
+        ++lookups;
         const auto key = assetKey(resource);
         unsigned offset = 0, kind = 0;
         std::vector<Byte> bytes;

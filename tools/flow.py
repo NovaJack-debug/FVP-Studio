@@ -16,6 +16,10 @@ from layout import BASE, DB, read_json, require, select_games
 # uses kind-1 in [0,6], DrawDissolve in [0,5], animation curves in [0,4]
 # and Debmess takes a tag in [0,6].
 SWITCHES = {
+    (0x443100, 0x44316C): (0x4433E8, (0x4432C3, 0x443173, 0x44325C, 0x4431BC,
+                                      0x443212, 0x44324C, 0x44339B)),
+    (0x442EE0, 0x442F73): (0x443038, (0x442F8F, 0x442FB3, 0x442FD7, 0x442FFB,
+                                      0x442F7A, 0x44301F)),
     (0x439F00, 0x439F4E): (0x439FE8, (0x439F55, 0x439F5D, 0x439F65, 0x439F7A,
                                       0x439F94, 0x439F94, 0x439FAE)),
     (0x422BA0, 0x422CAF): (0x423154, (0x422CB6, 0x422D25, 0x422DAF, 0x422E37, 0x422F8F)),
@@ -95,6 +99,13 @@ def read_function(md, image, names, start, visited):
 
 
 def analyse_image(image):
+    # The window procedures first index a small byte map by message ID.
+    # Validate every default entry too, before following the target table.
+    for at, first, last, keys in (
+            (0x443404, 2, 0xA3, (2, 15, 16, 28, 36, 0xA3)),
+            (0x443050, 0x201, 0x2A3, (0x201, 0x202, 0x204, 0x205, 0x2A3))):
+        lookup = bytes(keys.index(i) if i in keys else len(keys) for i in range(first, last + 1))
+        require(image.block(at, len(lookup)) == lookup, "changed window message map")
     entries = symbols()
     md = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_32)
     md.detail = True

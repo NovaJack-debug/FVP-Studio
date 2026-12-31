@@ -233,6 +233,24 @@ function runtimePage(){
   const sweeps = db.sweeps.map((f,i)=>`<button data-sweep="${i}" class="btn">第 ${f.frame} 帧</button>`).join("");
   $("view").innerHTML = `<div class="stack">
     <div class="intro"><h2>从脚本指令观察一帧</h2><p>数据取自 C++ 模型的原创测试轨迹，已和七个 EXE 逐条核对。折线连接实测采样点，拖动滑块可以读到中间值和终点。</p></div>
+    <div class="card"><div class="line"><h2>哪一轮真正提交了画面？</h2>${pill("fn/"+0x42640,"消息循环")}</div>
+      <p class="note">每列是一轮窗口消息循环。青色表示脚本轮询，蓝色表示画面提交，橙色表示设备重置尝试。用滑块查看各轮的顺序与输出尺寸。</p>
+      <div class="tiles"><label for="pumpCase">窗口实验</label><select id="pumpCase">
+        <option value="fit">切换适配全屏</option><option value="native">模拟 4K 桌面</option>
+        <option value="focus">移入、切出与重绘</option><option value="loss">设备丢失与重试</option>
+        <option value="defer">脚本接收关闭请求</option><option value="loading">加载耗时与声音渐变</option>
+      </select></div>
+      <div class="runtime-grid">
+        <div class="chart"><svg id="pumpPlot" viewBox="0 0 460 154" role="img" aria-label="脚本、提交和重置逐轮对照"></svg>
+          <div class="tiles"><button class="btn" id="pumpPrev" aria-label="上一轮消息">←</button>
+          <input id="pumpIndex" type="range" aria-label="消息循环轮数" min="1" value="4">
+          <button class="btn" id="pumpNext" aria-label="下一轮消息">→</button></div>
+          <p class="note" id="pumpNote" aria-live="polite"></p>
+        </div>
+        <div><h3 id="pumpTitle"></h3><div id="pumpData"></div></div>
+      </div>
+      <p class="hint space">七作各有 ${db.window.cases.length} 组实验。原版 x86 指令接收合成消息和设备应答，图中尺寸取自视口和窗口设置。实体 4K 屏待测。</p>
+    </div>
     <div class="card"><div class="line"><h2>同一台设备上的九帧</h2>${pill("fn/"+0x38d20,"绘制图层")}</div>
       <p class="note">青色表示两块相邻纹理，橙色标记光标，黑色表示渐隐遮罩。图中用色块标出绘制区域，坐标与透明度来自逐帧记录。</p>
       <div class="runtime-grid"><div class="chart"><svg id="stagePlot" viewBox="0 0 3840 2160" role="img" aria-label="连续九帧的图层和光标位置"></svg>
@@ -286,6 +304,61 @@ function runtimePage(){
       <p class="note">0 号启动 3 号，3 号再启动 1 和 31 号。轮询从小到大，当帧会先执行新建的 31 号，1 号要等下一帧。</p>
       <div id="sweepControls" class="tiles">${sweeps}</div><div id="sweepData"></div>
     </div></div>`;
+  const control = $("pumpIndex");
+  function pumpView(reset){
+    const key = $("pumpCase").value;
+    const rows = db.window.timeline.filter(r=>r.case===key);
+    control.max = rows.length;
+    if(reset) control.value = {fit:4, native:3, focus:12, loss:7, defer:5, loading:2}[key];
+    const index = +control.value-1, row = rows[index], current = row.state;
+    const has = (r,kind)=>r.events.some(e=>e[0]===kind);
+    const names = ["脚本","提交","重置"], ink = ["#146451","#2e6398","#a34e22"];
+    const dx = 386/rows.length;
+    $("pumpPlot").innerHTML =
+      `<rect x="${60+dx*index}" y="7" width="${dx}" height="139" rx="4" fill="#ffe1a8"/>`+
+      names.map((s,k)=>`<text x="7" y="${40+35*k}" fill="${ink[k]}" font-size="16">${s}</text>`).join("")+
+      rows.map((r,i)=>{
+        const x = 60+dx*i;
+        return [r.state[4],has(r,"present"),has(r,"reset")].map((flag,k)=>
+          `<rect x="${x+1.5}" y="${21+35*k}" width="${dx-3}" height="25" rx="3" fill="${flag?ink[k]:"#e2eae8"}"/>`).join("")+
+          `<text x="${x+dx/2}" y="138" text-anchor="middle" fill="#243e39" font-size="13">${i+1}</text>`;
+      }).join("");
+    const [source,code,w] = row.step;
+    const types = {6:"窗口激活通知",15:"重绘",16:"关闭",28:w?"回到前台":"切到后台",256:"按键按下",
+      257:"按键松开",260:"Alt + Enter",274:"最大化",512:"鼠标移入或移动",522:"滚轮",675:"鼠标离开"};
+    const label = source==="idle" ? "空闲" : source==="quit" ? "退出" :
+      (source==="child"?"子窗口":"父窗口")+" · "+(types[code]||"消息 "+code);
+    $("pumpTitle").textContent = "第 "+row.index+" / "+rows.length+" 轮 · "+label;
+    const size = pair => pair.slice(0,2).join(" × ");
+    const data = [["脚本计数", row.frame],["本轮提交",row.view.length?size(row.view):"无"],
+                  ["轮末窗口",size(row.output)],["下一帧时间差",current[5]+" 毫秒"]];
+    if(key==="loading") data.push(["资源查找",row.sound[0]+" 次"],
+      ["通道 1",row.sound[1]?(row.sound[2]/100).toFixed(2)+" dB":"未播放"]);
+    else if(key==="defer") data.push(["待处理关闭",row.modes[6]?"有":"无"],["上次查询",row.close?"收到请求":"无请求"]);
+    else data.push(["应用状态",current[0]?"前台":"后台"],["鼠标进入标志",current[3]?"已进入":"未进入"]);
+    $("pumpData").innerHTML = table(["观察项","数值"],data);
+    const note = current[6] ? "消息循环已退出。" :
+      has(row,"delay") ? "设备暂不可用，本轮请求等待 "+row.events.find(e=>e[0]==="delay")[1]+" 毫秒。" :
+      has(row,"Sleep") ? "空闲且暂停，本轮休眠 10 毫秒。" :
+      source==="child" && code===15 ? "单独重绘并更新声音，脚本计数保持不变。" :
+      key==="loading" && row.sound[0]>(rows[index-1]?.sound[0]||0) ?
+        "这一轮查找资源，模拟的 "+code+" 毫秒未计入，沿用前一帧的时间差。" :
+      key==="defer" && row.close && current[4] ? "脚本读取一次关闭请求，紧接着再查询已经清零。" :
+      has(row,"reset") && has(row,"present") ?
+        (row.events.findIndex(e=>e[0]==="present")<row.events.findIndex(e=>e[0]==="reset") ?
+          "先按旧尺寸提交，再切换窗口并重置设备。" : "先恢复设备，再轮询脚本并提交。") :
+      has(row,"reset") ? "窗口过程立即尝试重置设备。" :
+      row.modes[1]!==row.modes[0] ? "模式请求尚未在设备上生效。" :
+      current[4] ? "设备可用，完成一轮脚本、动画和绘制。" : "本轮只处理消息。";
+    $("pumpNote").textContent = note;
+    $("pumpPrev").disabled = index===0;
+    $("pumpNext").disabled = index===rows.length-1;
+  }
+  $("pumpCase").onchange = ()=>pumpView(true);
+  control.oninput = ()=>pumpView(false);
+  $("pumpPrev").onclick = ()=>{control.stepDown();pumpView(false)};
+  $("pumpNext").onclick = ()=>{control.stepUp();pumpView(false)};
+  pumpView(true);
   let series = "AudioState";
   const mediaRange = $("mediaNumber");
   function media(){

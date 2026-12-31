@@ -829,9 +829,9 @@ struct ManagerPrefix {
     std::int32_t startupWindowMode; // +0x7c
     std::uint8_t windowOption; // +0x80
     std::uint8_t exitOption; // +0x81
-    std::uint8_t gap_82[0x1];
+    std::uint8_t closePending; // +0x82
     std::uint8_t loadedPlacement; // +0x83
-    std::uint8_t focused; // +0x84
+    std::uint8_t pointerOver; // +0x84
     std::uint8_t cursorVisible; // +0x85
     std::uint8_t gap_86[0x2];
     std::int32_t cursorShape; // +0x88
@@ -839,7 +839,9 @@ struct ManagerPrefix {
     ptr32 raster; // +0x90
     ptr32 fontList; // +0x94
     ptr32 texts[32]; // +0x98
-    std::uint8_t gap_118[0x8];
+    std::uint8_t allowFrame; // +0x118
+    std::uint8_t holdFrameGate; // +0x119
+    std::uint8_t gap_11A[0x6];
     InputPrefix input; // +0x120
     std::uint8_t controlMask; // +0x458
     std::uint8_t gap_459[0x3];
@@ -854,7 +856,10 @@ struct ManagerPrefix {
     std::uint8_t gap_6A7E64[0x4];
     ptr32 title; // +0x6a7e68
     std::int32_t tickDelta; // +0x6a7e6c
-    std::uint8_t gap_6A7E70[0x8];
+    std::uint8_t measureFrame; // +0x6a7e70
+    std::uint8_t appActive; // +0x6a7e71
+    std::uint8_t exitOverlay; // +0x6a7e72
+    std::uint8_t gap_6A7E73[0x5];
     ptr32 projectFolder; // +0x6a7e78
 };
 static_assert(sizeof(ManagerPrefix) == 0x6a7e7c);
@@ -874,14 +879,17 @@ static_assert(offsetof(ManagerPrefix, activeWindowMode) == 0x78);
 static_assert(offsetof(ManagerPrefix, startupWindowMode) == 0x7c);
 static_assert(offsetof(ManagerPrefix, windowOption) == 0x80);
 static_assert(offsetof(ManagerPrefix, exitOption) == 0x81);
+static_assert(offsetof(ManagerPrefix, closePending) == 0x82);
 static_assert(offsetof(ManagerPrefix, loadedPlacement) == 0x83);
-static_assert(offsetof(ManagerPrefix, focused) == 0x84);
+static_assert(offsetof(ManagerPrefix, pointerOver) == 0x84);
 static_assert(offsetof(ManagerPrefix, cursorVisible) == 0x85);
 static_assert(offsetof(ManagerPrefix, cursorShape) == 0x88);
 static_assert(offsetof(ManagerPrefix, video) == 0x8c);
 static_assert(offsetof(ManagerPrefix, raster) == 0x90);
 static_assert(offsetof(ManagerPrefix, fontList) == 0x94);
 static_assert(offsetof(ManagerPrefix, texts) == 0x98);
+static_assert(offsetof(ManagerPrefix, allowFrame) == 0x118);
+static_assert(offsetof(ManagerPrefix, holdFrameGate) == 0x119);
 static_assert(offsetof(ManagerPrefix, input) == 0x120);
 static_assert(offsetof(ManagerPrefix, controlMask) == 0x458);
 static_assert(offsetof(ManagerPrefix, engine) == 0x45c);
@@ -891,6 +899,9 @@ static_assert(offsetof(ManagerPrefix, sounds) == 0x6a7e34);
 static_assert(offsetof(ManagerPrefix, resourceRoot) == 0x6a7e60);
 static_assert(offsetof(ManagerPrefix, title) == 0x6a7e68);
 static_assert(offsetof(ManagerPrefix, tickDelta) == 0x6a7e6c);
+static_assert(offsetof(ManagerPrefix, measureFrame) == 0x6a7e70);
+static_assert(offsetof(ManagerPrefix, appActive) == 0x6a7e71);
+static_assert(offsetof(ManagerPrefix, exitOverlay) == 0x6a7e72);
 static_assert(offsetof(ManagerPrefix, projectFolder) == 0x6a7e78);
 
 struct Frame {

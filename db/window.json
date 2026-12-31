@@ -1,0 +1,4194 @@
+{
+  "per_image": {
+    "steps": 239,
+    "sweeps": 89,
+    "presents": 99,
+    "resets": 25,
+    "records": 5315
+  },
+  "cases": [
+    {
+      "case": "fit",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 9,
+      "sweeps": 5,
+      "presents": 6,
+      "resets": 2,
+      "records": 313,
+      "digest": "7668693687fba205f80025baf75dfc003842bf326254cc7bf6b7b35644a17693"
+    },
+    {
+      "case": "native",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        3840,
+        2160
+      ],
+      "steps": 10,
+      "sweeps": 3,
+      "presents": 5,
+      "resets": 2,
+      "records": 297,
+      "digest": "3acbcdaa348670696601d2cfb3624c1e27f38fd10784ccaf2fcf4e57fa2b7df2"
+    },
+    {
+      "case": "exclusive",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        3840,
+        2160
+      ],
+      "steps": 8,
+      "sweeps": 3,
+      "presents": 4,
+      "resets": 2,
+      "records": 205,
+      "digest": "af26f41bb7c5fd1210f1a68cd1f90cb26d38fa1e1f0f6768c29a2f94dec16d55"
+    },
+    {
+      "case": "unmatched",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 3,
+      "sweeps": 2,
+      "presents": 2,
+      "resets": 0,
+      "records": 87,
+      "digest": "46ccb223db3d24751eb61c5bf61fd84a0cbd5952809c8e988cc9f1302c52c268"
+    },
+    {
+      "case": "retain",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 7,
+      "sweeps": 2,
+      "presents": 3,
+      "resets": 1,
+      "records": 173,
+      "digest": "b20bca71aaa20f9a50589c977001aef065b04702630b35419af0cc25752eb7ab"
+    },
+    {
+      "case": "background",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 9,
+      "sweeps": 4,
+      "presents": 4,
+      "resets": 1,
+      "records": 233,
+      "digest": "c8f58f4074f25bb103c5b5c00152607f8e769ffcebe832a3defdce279cb2e90e"
+    },
+    {
+      "case": "boolean",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 6,
+      "sweeps": 2,
+      "presents": 2,
+      "resets": 0,
+      "records": 97,
+      "digest": "5365b35b1ac5cc75280ed29851425b7a62223e439bba98c64587c639a5528052"
+    },
+    {
+      "case": "overlay",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 6,
+      "sweeps": 3,
+      "presents": 3,
+      "resets": 2,
+      "records": 160,
+      "digest": "c2dbf91b95087935f6aaa1e42c918305953bde9a349ed9b6b6f8261e811a93ca"
+    },
+    {
+      "case": "hold",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 6,
+      "sweeps": 3,
+      "presents": 3,
+      "resets": 0,
+      "records": 138,
+      "digest": "6170cadec158d93933e98fc737cfbac7f30b2b7a9d08c78fac931d50729e389f"
+    },
+    {
+      "case": "focus",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 20,
+      "sweeps": 6,
+      "presents": 7,
+      "resets": 0,
+      "records": 351,
+      "digest": "25f7b5b1b232d7cc8a5cce6dd5e7efe79524a58d15499a1b52ddacf50c3a446e"
+    },
+    {
+      "case": "keys",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 16,
+      "sweeps": 3,
+      "presents": 3,
+      "resets": 0,
+      "records": 178,
+      "digest": "baffe91e7854d2909dfddf2141303eeb67e8b83704a4bd482c980174d8586fd4"
+    },
+    {
+      "case": "ring",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 12,
+      "sweeps": 5,
+      "presents": 5,
+      "resets": 0,
+      "records": 240,
+      "digest": "63b5f32ed413db3e8a03e2d58e8cf42aed515c5b00c71229b773080cf1ae311c"
+    },
+    {
+      "case": "mouse_up",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 10,
+      "sweeps": 3,
+      "presents": 3,
+      "resets": 0,
+      "records": 155,
+      "digest": "6c87bb4ed3d6b47ec057622e60e2cb55531f8d4c93f5522f34610597f7c51617"
+    },
+    {
+      "case": "mouse_down",
+      "canvas": [
+        1920,
+        1080
+      ],
+      "monitor": [
+        3840,
+        2160
+      ],
+      "steps": 9,
+      "sweeps": 3,
+      "presents": 3,
+      "resets": 1,
+      "records": 184,
+      "digest": "193e80c4fda4ce4a8c5db170455c80a38a7dd3d6c7b5f59798c94d493318523a"
+    },
+    {
+      "case": "projection",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        1366,
+        768
+      ],
+      "steps": 9,
+      "sweeps": 4,
+      "presents": 4,
+      "resets": 1,
+      "records": 234,
+      "digest": "be21b0cbbdd01f54eb45acd856ccf6cabb4890a13c459d998f99450a918c39d3"
+    },
+    {
+      "case": "odd",
+      "canvas": [
+        1280,
+        720
+      ],
+      "monitor": [
+        2561,
+        1601
+      ],
+      "steps": 8,
+      "sweeps": 3,
+      "presents": 4,
+      "resets": 2,
+      "records": 243,
+      "digest": "c20709ddb783df4794dace689f926f0923e2bd1b9e0e22f60135572e3c091c77"
+    },
+    {
+      "case": "commands",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 16,
+      "sweeps": 2,
+      "presents": 2,
+      "resets": 2,
+      "records": 186,
+      "digest": "4b3971166f216d44101ff62f8e3d60d5d3a39abb5644b221d6ddca4ae661c046"
+    },
+    {
+      "case": "pending",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 9,
+      "sweeps": 2,
+      "presents": 2,
+      "resets": 2,
+      "records": 142,
+      "digest": "1bd3cf3fad9357080de2e95571340b8cfb41e43e906e149074bc86a87239ac3c"
+    },
+    {
+      "case": "loss",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 10,
+      "sweeps": 3,
+      "presents": 3,
+      "resets": 2,
+      "records": 188,
+      "digest": "db1b73f2364240597ce1fd17a081d2b9b0ca2d5443403c42d512e0347973d8ca"
+    },
+    {
+      "case": "failed_reset",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 6,
+      "sweeps": 3,
+      "presents": 3,
+      "resets": 2,
+      "records": 173,
+      "digest": "36db22f19d1715804e610f36764c88a3221cba2c6bf482fae755e9c7baefd38c"
+    },
+    {
+      "case": "present",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 6,
+      "sweeps": 4,
+      "presents": 4,
+      "resets": 1,
+      "records": 185,
+      "digest": "38f97d33e85c1f3dbac03b7055d5222eee0d646333f4978ec2c070b8f4c36504"
+    },
+    {
+      "case": "close",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 9,
+      "sweeps": 2,
+      "presents": 2,
+      "resets": 1,
+      "records": 142,
+      "digest": "f093e04e707093b195bd5f9dd55422e3045910fecb3c40bd71781575ff5c98e2"
+    },
+    {
+      "case": "defer",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 9,
+      "sweeps": 4,
+      "presents": 4,
+      "resets": 0,
+      "records": 193,
+      "digest": "25e1566850bca9cf3274fd095a32a97cfa2a2747be971752ced885e3cb499dc5"
+    },
+    {
+      "case": "posted",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 3,
+      "sweeps": 0,
+      "presents": 0,
+      "resets": 0,
+      "records": 14,
+      "digest": "b9010c74ce6cfffa1e76ae0fc89953b0c884dfbe83dd05e50791ce7be9dd471b"
+    },
+    {
+      "case": "exit",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 2,
+      "sweeps": 2,
+      "presents": 2,
+      "resets": 0,
+      "records": 86,
+      "digest": "67ceb185ab21cbb713af7c6b3d81585f87da7da08050b64df1292bd4306129e1"
+    },
+    {
+      "case": "exit_fit",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 2,
+      "sweeps": 2,
+      "presents": 2,
+      "resets": 1,
+      "records": 107,
+      "digest": "151a0f73c2420df7d050b44173f7e0414c2fae76ce5f400506156cc89690a7b2"
+    },
+    {
+      "case": "loading",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 13,
+      "sweeps": 7,
+      "presents": 9,
+      "resets": 0,
+      "records": 396,
+      "digest": "617fd66de0998b6251a7dfb003944af6858cc2e1ca45115c01be1e019d1c3a98"
+    },
+    {
+      "case": "loose",
+      "canvas": [
+        3840,
+        2160
+      ],
+      "monitor": [
+        2560,
+        1600
+      ],
+      "steps": 6,
+      "sweeps": 4,
+      "presents": 5,
+      "resets": 0,
+      "records": 215,
+      "digest": "85b8d6583c22e690e430e039cd1b207bc10accdda3a1e31397ff37f863ec67d3"
+    }
+  ],
+  "timeline": [
+    {
+      "case": "fit",
+      "index": 1,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          0
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fit",
+      "index": 2,
+      "step": [
+        "parent",
+        260,
+        13,
+        536870913,
+        "alt"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fit",
+      "index": 3,
+      "step": [
+        "child",
+        15,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "present",
+          0
+        ],
+        [
+          "sound",
+          16
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fit",
+      "index": 4,
+      "step": [
+        "idle",
+        8,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        8,
+        0
+      ],
+      "modes": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ],
+        [
+          "reset",
+          2560,
+          1440,
+          0,
+          1
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fit",
+      "index": 5,
+      "step": [
+        "idle",
+        24,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        24,
+        0
+      ],
+      "modes": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "view": [
+        2560,
+        1440
+      ],
+      "events": [
+        [
+          "sound",
+          8
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          1
+        ]
+      ],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fit",
+      "index": 6,
+      "step": [
+        "parent",
+        260,
+        13,
+        536870913,
+        "alt"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        24,
+        0
+      ],
+      "modes": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "view": [],
+      "events": [],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fit",
+      "index": 7,
+      "step": [
+        "idle",
+        13,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        13,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        2560,
+        1440
+      ],
+      "events": [
+        [
+          "sound",
+          24
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          1
+        ],
+        [
+          "reset",
+          3840,
+          2160,
+          0,
+          1
+        ]
+      ],
+      "frame": 4,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fit",
+      "index": 8,
+      "step": [
+        "idle",
+        7,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        7,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          13
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 5,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fit",
+      "index": 9,
+      "step": [
+        "quit"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        7,
+        1
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 5,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 1,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          0
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 2,
+      "step": [
+        "parent",
+        274,
+        61488,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 3,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ],
+        [
+          "reset",
+          3840,
+          2160,
+          0,
+          1
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 4,
+      "step": [
+        "child",
+        15,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "present",
+          1
+        ],
+        [
+          "sound",
+          16
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 5,
+      "step": [
+        "parent",
+        28,
+        0,
+        0
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [
+        [
+          "reset",
+          3840,
+          2160,
+          0,
+          1
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 6,
+      "step": [
+        "child",
+        15,
+        0,
+        0
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "present",
+          0
+        ],
+        [
+          "sound",
+          16
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 7,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [
+        [
+          "Sleep",
+          10
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 8,
+      "step": [
+        "parent",
+        28,
+        1,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 9,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "native",
+      "index": 10,
+      "step": [
+        "quit"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        1
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 1,
+      "step": [
+        "child",
+        512,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [
+        [
+          "track",
+          2
+        ]
+      ],
+      "frame": 0,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 2,
+      "step": [
+        "child",
+        512,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 0,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 3,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          0
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 4,
+      "step": [
+        "parent",
+        256,
+        13,
+        2
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 5,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 6,
+      "step": [
+        "parent",
+        522,
+        7864320,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 7,
+      "step": [
+        "parent",
+        6,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 8,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 9,
+      "step": [
+        "parent",
+        522,
+        4287102976,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 10,
+      "step": [
+        "parent",
+        28,
+        0,
+        0
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 11,
+      "step": [
+        "idle",
+        250,
+        1280,
+        720
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [
+        [
+          "Sleep",
+          10
+        ]
+      ],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 12,
+      "step": [
+        "child",
+        15,
+        0,
+        0
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "present",
+          0
+        ],
+        [
+          "sound",
+          16
+        ]
+      ],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 13,
+      "step": [
+        "child",
+        675,
+        0,
+        0
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 14,
+      "step": [
+        "parent",
+        28,
+        1,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 15,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 4,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 16,
+      "step": [
+        "child",
+        512,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [
+        [
+          "track",
+          2
+        ]
+      ],
+      "frame": 4,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 17,
+      "step": [
+        "idle",
+        8,
+        -1,
+        -1
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        8,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 5,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 18,
+      "step": [
+        "parent",
+        257,
+        13,
+        3221225473
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        8,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 5,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 19,
+      "step": [
+        "idle",
+        17,
+        3840,
+        2160
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        17,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          8
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 6,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "focus",
+      "index": 20,
+      "step": [
+        "quit"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        17,
+        1
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 6,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 1,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          0
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 2,
+      "step": [
+        "parent",
+        256,
+        13,
+        2
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 3,
+      "step": [
+        "parent",
+        16,
+        0,
+        0,
+        "iconic"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 4,
+      "step": [
+        "parent",
+        16,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 5,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 2,
+      "close": 1,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 6,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 7,
+      "step": [
+        "parent",
+        16,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 8,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 4,
+      "close": 1,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 9,
+      "step": [
+        "quit"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        1
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 4,
+      "close": 1,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 1,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          0
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 2,
+      "step": [
+        "parent",
+        274,
+        61488,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 3,
+      "step": [
+        "idle",
+        100,
+        5,
+        6,
+        "lost",
+        "ok",
+        "ok"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [
+        [
+          "delay",
+          10
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 4,
+      "step": [
+        "parent",
+        256,
+        13,
+        2
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 5,
+      "step": [
+        "parent",
+        522,
+        7864320,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 6,
+      "step": [
+        "idle",
+        100,
+        5,
+        6,
+        "lost",
+        "ok",
+        "ok"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [
+        [
+          "delay",
+          10
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 7,
+      "step": [
+        "idle",
+        19,
+        1,
+        2,
+        "recover",
+        "invalid",
+        "ok"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        0
+      ],
+      "modes": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "view": [],
+      "events": [
+        [
+          "reset",
+          2560,
+          1440,
+          0,
+          1
+        ],
+        [
+          "delay",
+          100
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 8,
+      "step": [
+        "idle",
+        17,
+        7,
+        8,
+        "recover",
+        "ok",
+        "ok"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        17,
+        0
+      ],
+      "modes": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "view": [
+        2560,
+        1440
+      ],
+      "events": [
+        [
+          "reset",
+          2560,
+          1440,
+          0,
+          1
+        ],
+        [
+          "sound",
+          16
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          1
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 9,
+      "step": [
+        "idle",
+        16,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        16,
+        0
+      ],
+      "modes": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "view": [
+        2560,
+        1440
+      ],
+      "events": [
+        [
+          "sound",
+          17
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          1
+        ]
+      ],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loss",
+      "index": 10,
+      "step": [
+        "quit"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        16,
+        1
+      ],
+      "modes": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "view": [],
+      "events": [],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 1,
+      "step": [
+        "idle",
+        10,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        10,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          0
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 1,
+      "close": 0,
+      "sound": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 2,
+      "step": [
+        "idle",
+        1250,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        10,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          10
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        1,
+        3,
+        -10000
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 3,
+      "step": [
+        "child",
+        15,
+        0,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        10,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "present",
+          0
+        ],
+        [
+          "sound",
+          10
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        1,
+        3,
+        -3000
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 4,
+      "step": [
+        "parent",
+        28,
+        0,
+        0
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        10,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        1,
+        3,
+        -3000
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 5,
+      "step": [
+        "child",
+        15,
+        0,
+        0
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        10,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "present",
+          0
+        ],
+        [
+          "sound",
+          10
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        1,
+        3,
+        -2096
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 6,
+      "step": [
+        "idle",
+        400,
+        1280,
+        720
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        10,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [
+        [
+          "Sleep",
+          10
+        ]
+      ],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        1,
+        3,
+        -2096
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 7,
+      "step": [
+        "parent",
+        28,
+        1,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        10,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 2,
+      "close": 0,
+      "sound": [
+        1,
+        3,
+        -2096
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 8,
+      "step": [
+        "idle",
+        22,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        22,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          10
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 3,
+      "close": 0,
+      "sound": [
+        1,
+        3,
+        -1568
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 9,
+      "step": [
+        "idle",
+        30,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        30,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          22
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 4,
+      "close": 0,
+      "sound": [
+        1,
+        3,
+        -851
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 10,
+      "step": [
+        "idle",
+        1000,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        30,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          30
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 5,
+      "close": 0,
+      "sound": [
+        2,
+        3,
+        -10000
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 11,
+      "step": [
+        "idle",
+        40,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        40,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          30
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 6,
+      "close": 0,
+      "sound": [
+        2,
+        3,
+        -1568
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 12,
+      "step": [
+        "idle",
+        45,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        45,
+        0
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [
+        3840,
+        2160
+      ],
+      "events": [
+        [
+          "sound",
+          40
+        ],
+        [
+          "poll"
+        ],
+        [
+          "present",
+          0
+        ]
+      ],
+      "frame": 7,
+      "close": 0,
+      "sound": [
+        2,
+        3,
+        -464
+      ]
+    },
+    {
+      "case": "loading",
+      "index": 13,
+      "step": [
+        "quit"
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        45,
+        1
+      ],
+      "modes": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "view": [],
+      "events": [],
+      "frame": 7,
+      "close": 0,
+      "sound": [
+        2,
+        3,
+        -464
+      ]
+    }
+  ],
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

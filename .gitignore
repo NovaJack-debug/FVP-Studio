@@ -14,6 +14,7 @@
 !/tests/*.cpp
 !/tests/*.h
 !/tests/save_stage.hpp
+!/tests/window_stage.hpp
 !/tests/*.fvas
 !/CMakeLists.txt
 !/viewer/*.html

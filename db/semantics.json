@@ -275,7 +275,7 @@
       "source": "engine/context.hpp"
     },
     "ExitMode": {
-      "note": "1 和 2 写管理器 +0x81，3 和 4 切换退出叠层。模型限无关闭事件的单线程，未处理关闭消息。",
+      "note": "0 读取消费待处理的关闭请求，返回 true 或 nil。1 和 2 设置确认框，3 和 4 切换退出叠层。pump 可生成待处理请求。",
       "source": "engine/context.hpp"
     },
     "FlagGet": {
@@ -315,7 +315,7 @@
       "source": "engine/controls.hpp"
     },
     "InputGetCursIn": {
-      "note": "逻辑点在左闭右开区域内且聚焦才为 true。",
+      "note": "轮询时逻辑点在画布内且管理器 +0x84 的鼠标进入标志为真才返回 true。应用激活由另一字段记录。",
       "source": "engine/controls.hpp"
     },
     "InputGetCursX": {
@@ -795,7 +795,7 @@
       "source": "engine/context.hpp"
     },
     "WindowMode": {
-      "note": "处理 −1 到 6 的请求或查询。−1 分支依赖是否找到同尺寸显示模式。",
+      "note": "−1 依赖同尺寸显示模式，0 和 1 请求窗口和适配，2 和 3 查询，4 至 6 控制或查询切到后台时是否退回窗口。",
       "source": "engine/display.hpp"
     }
   }

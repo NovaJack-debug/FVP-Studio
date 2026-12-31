@@ -19,6 +19,7 @@ from device_cases import CASES as DEVICE_CASES, device_results, device_summary
 import progress
 import slot_cases
 import settings_cases
+import window_cases
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -702,6 +703,121 @@ class SettingsTests(unittest.TestCase):
             run(MODEL, ["settings", path, 32768], expected_error="collection too large")
             run(MODEL, ["settings-export", script, "--last-save"], expected_error="no successful",
                 stdin=b"")
+
+
+class WindowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = window_cases.predictions(MODEL)
+
+    def test_window_report(self):
+        from fixtures import window_header
+        self.assertEqual((ROOT/"tests"/"window_stage.hpp").read_text(encoding="ascii"), window_header())
+        expected = read_json("window")
+        for k, v in window_cases.summary(self.rows).items():
+            self.assertEqual(v, expected[k], k)
+        self.assertEqual(expected["verified_profiles"], read_json("verification")["verified_profiles"])
+        hw = read_json("hardware")["probe"]["uhd-window"]["frames"]
+        frames, mode, resets = [], 0, 0
+        for row in self.rows["native"]:
+            for cmd in row["calls"]:
+                if cmd[0] == "present":
+                    frames.append([row["variables"][0][1], mode, resets])
+                if cmd[0] == "reset":
+                    resets += 1
+                    mode = row["modes"][0]
+        self.assertEqual(frames, [f[:3] for f in hw])
+
+    def test_modes_committed_after_present(self):
+        rows = self.rows["fit"]
+        self.assertEqual(rows[1]["calls"], [["peek",1], ["accelerator",1], ["dispatch",101,273],
+                                           ["dispatch",101,260], ["default",101,260]])
+        self.assertEqual(rows[2]["modes"][:3], [0,1,0])
+        names = [cmd[0] for cmd in rows[3]["calls"]]
+        self.assertLess(names.index("present"), names.index("reset"))
+        self.assertEqual(rows[3]["output"], [2560,1440,0,80])
+        self.assertIn(["view",3840,2160], rows[4]["calls"])
+        self.assertIn(["view",2560,1440], rows[4]["calls"])
+        self.assertIn(["present",1], rows[4]["calls"])
+        self.assertEqual(self.rows["native"][2]["output"], [3840,2160,0,0])
+        self.assertEqual(self.rows["exclusive"][0]["modes"][:3], [2,2,2])
+        self.assertEqual(self.rows["unmatched"][0]["modes"][:3], [0,0,0])
+        self.assertEqual(self.rows["odd"][2]["bounds"], [1296,761]*2)
+        self.assertEqual(self.rows["commands"][11]["modes"][:3], [0,1,0])
+
+    def test_activation_and_paint(self):
+        rows = self.rows["focus"]
+        self.assertIn(["track",2], rows[0]["calls"])
+        self.assertNotIn(["track",2], rows[1]["calls"])
+        self.assertEqual(rows[9]["state"][:4], [0,0,0,1])
+        self.assertFalse(rows[9]["queue"])
+        self.assertEqual(rows[9]["input"][6], -120)
+        self.assertEqual(rows[10]["calls"], [["peek",0],["Sleep",10]])
+        self.assertIn(["present",0], rows[11]["calls"])
+        self.assertNotIn(["poll"], rows[11]["calls"])
+        self.assertEqual(rows[11]["variables"], rows[9]["variables"])
+        self.assertEqual(rows[12]["state"][3], 0)
+        self.assertEqual(rows[13]["state"][:2], [1,1])
+        for case in ("background", "overlay", "hold"):
+            self.assertIn([0,1], [r["state"][:2] for r in self.rows[case]])
+        self.assertEqual(self.rows["boolean"][1]["state"][:2], [0,0])
+        self.assertEqual(self.rows["retain"][1]["modes"][:3], [1,1,1])
+        self.assertEqual(self.rows["exclusive"][2]["modes"][:3], [0,0,0])
+
+    def test_ring_and_projection(self):
+        self.assertEqual(len(self.rows["ring"][0]["queue"]), 63)
+        self.assertEqual(self.rows["ring"][2]["input"][-2:], [1,0])
+        self.assertEqual(self.rows["mouse_down"][2]["queue"], [[4,1,50,50]])
+        self.assertEqual(self.rows["mouse_up"][5]["queue"][-1], [5,0,-1,-2])
+        self.assertEqual(self.rows["keys"][9]["variables"][2], [2,120])
+        self.assertEqual(self.rows["keys"][10]["variables"][2], [2,0])
+
+    def test_close_is_consumed_once(self):
+        rows = self.rows["defer"]
+        self.assertIn(["OpenIcon",101], rows[2]["calls"])
+        self.assertEqual(rows[3]["modes"][6], 1)
+        self.assertEqual([rows[i]["variables"][1][0] for i in (4,5,7)], [1,0,1])
+        self.assertEqual([rows[i]["variables"][7][0] for i in (4,5,7)], [0,0,0])
+        self.assertEqual(rows[4]["modes"][6], 0)
+        self.assertEqual(self.rows["close"][6]["modes"][3], 1)
+        self.assertEqual(rows[-1]["state"][-1], 1)
+        self.assertEqual(self.rows["exit"][-1]["state"][-1], 2)
+        self.assertIn(["GetWindowPlacement",101], self.rows["exit"][-1]["calls"])
+        self.assertNotIn(["GetWindowPlacement",101], self.rows["exit_fit"][-1]["calls"])
+
+    def test_clock_and_loading(self):
+        rows = self.rows["loading"]
+        self.assertEqual(rows[1]["state"][5], 10)
+        self.assertNotIn(["clock",1250], rows[1]["calls"])
+        self.assertEqual(rows[1]["sound"], [1,3,-10000])
+        self.assertEqual(rows[4]["sound"], [1,3,-2096])
+        self.assertEqual(rows[1]["variables"], rows[4]["variables"])
+        self.assertEqual(rows[9]["state"][5], 30)
+        self.assertEqual(rows[9]["sound"], [2,3,-10000])
+        self.assertEqual(rows[10]["variables"][6], [2,72])
+        self.assertEqual(self.rows["loose"][1]["state"][5], 3)
+
+    def test_delayed_recovery(self):
+        rows = self.rows["loss"]
+        self.assertIn(["delay",10], rows[2]["calls"])
+        self.assertEqual(rows[6]["targets"], [0,0,0])
+        self.assertIn(["delay",100], rows[6]["calls"])
+        self.assertEqual(rows[7]["variables"][2], [2,120])
+        self.assertEqual(rows[7]["targets"], [6,7,8])
+        self.assertEqual(self.rows["failed_reset"][1]["modes"][:3], [0,1,1])
+        self.assertNotIn(["copy",3,[],4,[],1], self.rows["present"][0]["calls"])
+
+    def test_window_guardrails(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"window.hcb"
+            path.write_bytes(window_cases.window_loop())
+            for sample, error in [(b"", "empty window"), (b"quit\nidle 0 0 0\n", "after window"),
+                                  (b"parent 256 256 0", "invalid key"), (b"idle -1 0 0", "expected idle"),
+                                  (b"child 0x200 0 0 alt", "invalid message option"),
+                                  (b"parent 1 0 4294967296", "invalid message word"),
+                                  (b"idle 4 5 6 ok driver lost", "unsupported window device"),
+                                  (b"idle 1 0 0 recover invalid ok\nchild 15 0 0", "without render targets")]:
+                run(MODEL, ["pump",path,"1920x1080","2560x1440"], error, stdin=sample)
 
 
 class RendererTests(unittest.TestCase):

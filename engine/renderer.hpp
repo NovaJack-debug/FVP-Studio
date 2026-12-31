@@ -444,6 +444,21 @@ class Builder {
     }
 public:
     explicit Builder(const Request& r) : req(r) {}
+    // A running message pump owns the device. Reuse its current targets and
+    // window without anticipating a mode change requested during this sweep.
+    // These test scenes require no additional resident textures.
+    std::vector<Command> drawOn(Display& d, const Plan& window,
+                                const std::array<U32, 3>& targets) && {
+        check(targets[0] && targets[1] && targets[2], "paint without render targets");
+        check(d.thumbnailRequests.empty() && !d.dissolve.capture, "capture during window probe");
+        plan = window;
+        plan.scene = targets[0];
+        plan.history = targets[1];
+        plan.auxiliary = count = targets[2];
+        pendingMode = plan.mode;
+        frame(d, {});
+        return std::move(plan.calls);
+    }
     // Startup uses its own three 4x4 textures and a fixed test quad.
     // IDs are scoped to the test. No scene textures survive this method.
     std::vector<Command> calibration(Size previousView) && {

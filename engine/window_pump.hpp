@@ -1,0 +1,213 @@
+#pragma once
+#include "device.hpp"
+#include "vm.hpp"
+
+namespace fvp {
+// One iteration of the pinned player's outer loop. Posted messages, held keys,
+// timing, accelerator hits and device replies are controlled by the caller.
+// No OS functions are called. This harness supports texture-free script scenes.
+struct WindowPump {
+    using U32 = render::U32;
+    static constexpr U32 parent = 101, child = 102;
+    struct Step {
+        enum Kind { Idle, Parent, Child, Quit } kind = Idle;
+        U32 msg = 0, w = 0, l = 0, test = 0, reset = 0, present = 0;
+        int elapsed = 0, x = 0, y = 0;
+        bool alt = false, yes = false, iconic = false;
+    };
+    Vm vm;
+    render::DeviceCycle device;
+    bool active = true, allowed = true, hold, over = false;
+    int delta = 0, startup = 0, end = 0;
+    Size bounds{};
+    unsigned remaining = 100000;
+    std::vector<render::Command> draw;
+    std::size_t drawIndex = 0;
+
+    WindowPump(const Program& p, Size canvas, Size monitor, bool lock)
+        : vm(p), device(canvas, monitor), hold(lock) {
+        vm.host.exitPrompt = device.screen.option80 = true;
+        vm.host.display.presentation = device.screen;
+        vm.host.input.client = canvas;
+    }
+    void paint(int elapsed, U32 result) {
+        auto& h = vm.host;
+        check(h.graphs.none() && !h.movie.attached && !h.saves.load && !h.saves.create,
+              "window probes need a texture-free scene without save or load");
+        for (const auto& t : h.display.text) check(!t.allocated, "text in window probe");
+        render::Request request;
+        request.canvas = device.screen.canvas;
+        request.monitor = device.monitor;
+        request.mode = device.window.mode;
+        request.presentResult = result;
+        request.ticks = elapsed;
+        drawIndex = device.calls.size();
+        draw = render::Builder(request).drawOn(h.display, device.window, device.targets);
+    }
+    void idle(const Step& s) {
+        if (!allowed) {
+            device.event("Sleep", {10});
+            return;
+        }
+        auto& h = vm.host;
+        auto& input = h.input;
+        if (device.begin(s.test, s.reset)) {
+            if (s.test == device.needsReset) h.display.dissolve.kind = 0;
+            h.display.presentation = device.screen;
+            device.event("sound", {U32(delta)});
+            device.event("poll", {});
+            device.event("clock", {0});
+            const Sample sample{delta, input.raw, input.repeat, input.wheel, s.x, s.y,
+                                over, device.window.output, {}};
+            const auto lookups = h.resources.lookups;
+            vm.runFrame(sample, [](const Vm&, Address) {}, remaining, true);
+            device.screen = h.display.presentation;
+            paint(h.exitOverlay ? 0 : h.clock.animationTicks, s.present);
+            vm.finishFrame();
+            // Resource resolution suppresses the ending clock read. The next
+            // frame reuses the old delta even if the lookup was a cache hit.
+            if (h.resources.lookups == lookups) {
+                delta = s.elapsed;
+                device.event("clock", {U32(delta)});
+            }
+            if (device.screen.request != device.active && device.reset(s.reset))
+                h.display.dissolve.kind = 0;
+        }
+        if (vm.exitRequested) {
+            end = 2;
+            if (!device.window.mode) device.event("GetWindowPlacement", {parent});
+        } else device.event("iconic", {U32(s.iconic)});
+    }
+    void destroy() {
+        device.event("ShowWindow", {parent, 0});
+        device.event("ChangeDisplaySettingsA", {0, 0});
+        device.event("DestroyWindow", {parent});
+        device.event("InvalidateRect", {0, 0, 1});
+    }
+    void top(const Step& s) {
+        auto& h = vm.host;
+        auto& in = h.input;
+        switch (s.msg) {
+        case 2:
+            device.event("PostQuitMessage", {0});
+            return;
+        case 15:
+            device.event("BeginPaint", {parent});
+            device.event("CreateSolidBrush", {0});
+            device.event("GetClientRect", {parent});
+            device.event("FillRect", {});
+            device.event("DeleteObject", {105});
+            device.event("EndPaint", {parent});
+            return;
+        case 16:
+            if (!h.exitPrompt) {
+                device.event("iconic", {U32(s.iconic)});
+                if (s.iconic) device.event("OpenIcon", {parent});
+                h.closePending = true;
+            } else {
+                device.event("prompt", {s.yes ? 6u : 7u});
+                in.flash();
+                if (s.yes) {
+                    device.event("PostMessageA", {parent, 0x400, 0, 0});
+                    startup = device.window.mode;
+                    destroy();
+                }
+            }
+            return;
+        case 0x1c: {
+            if (device.window.mode && device.screen.option80 && !s.w) {
+                device.screen.request = 0;
+                if (device.active && device.reset(0)) h.display.dissolve.kind = 0;
+            }
+            active = s.w != 0;
+            if (!h.exitOverlay && !hold) {
+                const Value bg = vm.code.transient > 18 ? vm.globals[vm.code.globals+18] : Value{};
+                if (active) allowed = true;
+                else if (!bg.is(Tag::Int) || !bg.bits) allowed = false;
+            }
+            in.flash();
+            return;
+        }
+        case 0x24:
+            // Fixed synthetic metrics for border X, Y and caption height.
+            device.event("metric", {7, 8});
+            device.event("metric", {8, 9});
+            device.event("metric", {4, 23});
+            bounds = {device.screen.canvas.width+16, device.screen.canvas.height+41};
+            return;
+        case 0xa3:
+            if (s.w == 2) return;
+            break;
+        case 0x100: case 0x101:
+            in.process({0, int(s.w), Value{Tag::Int, s.l}.integer(),
+                        s.msg == 0x100 ? Event::KeyDown : Event::KeyUp}, device.screen.canvas);
+            return;
+        case 0x111:
+            if ((s.w & 0xffff) == 1) device.screen.request = device.window.mode ? 0 : 1;
+            if ((s.w & 0xffff) == 0x9c42) device.event("PostMessageA", {parent, 16, 0, 0});
+            return;
+        case 0x112:
+            if (s.w != 0xf030) break;
+            device.screen.request = 1;
+            return;
+        case 0x20a:
+            in.wheel = Value{Tag::Int, U32(in.wheel) + U32(signed16(s.w >> 16))}.integer();
+            return;
+        case 0x400:
+            destroy();
+            return;
+        }
+        device.event("default", {parent, s.msg});
+    }
+    void view(const Step& s) {
+        switch (s.msg) {
+        case 15:
+            device.event("BeginPaint", {child});
+            paint(0, 0);
+            device.event("sound", {U32(delta)});
+            vm.host.sound.advance(unsigned(delta));
+            device.event("EndPaint", {child});
+            return;
+        case 0x14: return;
+        case 0x200:
+            if (!over) device.event("track", {2});
+            over = true;
+            return;
+        case 0x2a3:
+            over = false;
+            return;
+        case 0x201: case 0x202: case 0x204: case 0x205: {
+            auto& input = vm.host.input;
+            input.client = device.window.output;
+            const auto source = s.msg == 0x201 ? Event::LeftDown : s.msg == 0x202 ? Event::LeftUp
+                              : s.msg == 0x204 ? Event::RightDown : Event::RightUp;
+            // The two halves of lParam are zero-extended in this procedure.
+            input.process({0, int(s.l & 0xffff), int(s.l >> 16), source}, device.screen.canvas);
+            return;
+        }
+        }
+        device.event("default", {child, s.msg});
+    }
+    void step(const Step& s) {
+        check(!end, "step after window loop exit");
+        device.calls.clear();
+        device.run = false;
+        draw.clear();
+        device.event("peek", {s.kind != Step::Idle});
+        if (s.kind == Step::Idle) return idle(s);
+        if (s.kind == Step::Quit) { end = 1; return; }
+        device.event("accelerator", {U32(s.alt)});
+        if (s.alt) {
+            Step command;
+            command.msg = 0x111;
+            command.w = 0x10001;
+            device.event("dispatch", {parent, command.msg});
+            top(command);
+        } else device.event("translate", {});
+        // DispatchMessage is outside the TranslateMessage conditional.
+        device.event("dispatch", {s.kind == Step::Parent ? parent : child, s.msg});
+        if (s.kind == Step::Parent) top(s);
+        else view(s);
+    }
+};
+} // namespace fvp

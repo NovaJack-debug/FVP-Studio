@@ -15,7 +15,7 @@ PROFILES = [r["id"] for r in read_json("profiles")]
 GPU_CASES = ("hd", "qhd", "uhd", "uhd-tiles", "uhd-preview", "uhd-overlay",
              "uhd-to-panel", "uhd-to-hd", "hd-to-uhd", "uhd-history", "uhd-mask", "uhd-mask-soft",
              "uhd-reset", "uhd-slot", "uhd-load", "movie-uhd", "movie-padded", "composed-qhd", "aligned-qhd",
-             "composed-uhd", "aligned-uhd")
+             "composed-uhd", "aligned-uhd", "uhd-window")
 
 
 def numbers(item):
@@ -70,8 +70,9 @@ def gpu_results(path):
             require(len(row["fades"]) == 8 and all(type(n) is int and 0 <= n < 2**32
                     for n in row["fades"]), "load frame checksums")
             item["fades"] = row["fades"]
-        if key == "uhd-reset":
-            require(len(row["frames"]) == 8 and all(len(f) == 6 and all(
+        if key in ("uhd-reset", "uhd-window"):
+            count = 8 if key == "uhd-reset" else 5
+            require(len(row["frames"]) == count and all(len(f) == 6 and all(
                 type(n) is int and 0 <= n < 2**32 for n in f) for f in row["frames"]), "reset data")
             item["frames"] = row["frames"]
         if key.startswith("movie-"):
@@ -213,6 +214,14 @@ def collect(x86, x64, roots):
 
 def validate(report):
     calibration(report["device"]["calibration"])
+    pump = report["probe"]["uhd-window"]
+    frames = pump["frames"]
+    require(pump["scene"] == pump["back"] == [3840,2160] and pump["presents"] == 5 and
+            pump["draws"] == 10 and pump["views"] == 10 and
+            [f[:3] for f in frames] == [[1,0,0], [2,0,0], [2,1,1], [2,0,2], [3,0,2]] and
+            all(f[3:5] == [8294400,8294400] for f in frames) and
+            frames[1][5] == frames[2][5] == frames[3][5] and len({f[5] for f in frames}) == 3 and
+            frames[-1][5] == int(pump["back_rgb32"],16), "window activation or repaint changed pixels")
     tests = report["player"]
     slot = report["probe"]["uhd-slot"]
     require(slot["scene"] == slot["back"] == [3840,2160] and slot["presents"] == 8 and

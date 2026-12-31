@@ -6,9 +6,11 @@
 #include <d3d9.h>
 #include "renderer.hpp"
 #include "vm.hpp"
+#include "window_pump.hpp"
 #include "studio_present.h"
 #include "../tests/card.h"
 #include "../tests/save_stage.hpp"
+#include "../tests/window_stage.hpp"
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
@@ -40,13 +42,70 @@ void ok(HRESULT hr, const char* op) {
     }
 }
 struct Window {
-    HWND w;
-    explicit Window(Size s)
-        : w(CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"FVP D3D9 probe",
-                            WS_POPUP, 0, 0, s.width, s.height, nullptr, nullptr, nullptr, nullptr)) {
-        check(w != nullptr, "hidden window creation failed");
+    using Step = fvp::WindowPump::Step;
+    HWND w = nullptr, parent = nullptr;
+    MSG pending{};
+    Step received{};
+    bool delivered = false;
+
+    static LRESULT CALLBACK receive(HWND h, UINT id, WPARAM wp, LPARAM lp) {
+        auto* pair = reinterpret_cast<Window*>(GetWindowLongPtrW(h, GWLP_USERDATA));
+        if (pair && pair->pending.hwnd == h && pair->pending.message == id) {
+            auto& s = pair->received;
+            s.kind = h == pair->parent ? Step::Parent : Step::Child;
+            s.msg = id;
+            s.w = U32(wp);
+            s.l = U32(lp);
+            pair->delivered = true;
+            pair->pending = {};
+            return 0;
+        }
+        return DefWindowProcW(h, id, wp, lp);
     }
-    ~Window() { DestroyWindow(w); }
+    explicit Window(Size s, bool pair = false) {
+        constexpr auto hidden = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        const auto instance = GetModuleHandleW(nullptr);
+        const wchar_t* type = L"STATIC";
+        if (pair) {
+            WNDCLASSW wc{};
+            wc.lpfnWndProc = receive;
+            wc.hInstance = instance;
+            wc.lpszClassName = type = L"FvpWindowProbe";
+            check(RegisterClassW(&wc), "register hidden pair");
+            parent = CreateWindowExW(hidden, type, L"FVP parent", WS_POPUP, 0, 0,
+                                     s.width, s.height, nullptr, nullptr, instance, nullptr);
+            check(parent, "hidden parent");
+            SetWindowLongPtrW(parent, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+        }
+        w = CreateWindowExW(hidden, type, L"FVP D3D9 probe", pair ? WS_CHILD : WS_POPUP,
+                            0, 0, s.width, s.height, parent, nullptr, instance, nullptr);
+        check(w != nullptr, "hidden window creation failed");
+        if (pair) SetWindowLongPtrW(w, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+    }
+    // The filtered queue belongs to the two hidden windows in this thread.
+    // Consume the requested notification here, without a system mode change.
+    Step route(bool top, UINT id, WPARAM value = 0) {
+        const auto hwnd = top ? parent : w;
+        check(parent && !IsWindowVisible(parent) && !IsWindowVisible(w), "expected hidden pair");
+        delivered = false;
+        check(PostMessageW(hwnd, id, value, 0), "post to test window");
+        MSG msg{};
+        check(PeekMessageW(&msg, hwnd, id, id, PM_REMOVE) && msg.hwnd == hwnd &&
+              msg.message == id && msg.wParam == value && !msg.lParam, "read test message");
+        pending = msg;
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+        check(delivered && received.msg == id && received.w == value && !received.l,
+              "window did not receive test message");
+        return received;
+    }
+    ~Window() {
+        DestroyWindow(w);
+        if (parent) {
+            DestroyWindow(parent);
+            UnregisterClassW(L"FvpWindowProbe", GetModuleHandleW(nullptr));
+        }
+    }
 };
 struct TextureFactory {
     using Fn = HRESULT(WINAPI*)(IDirect3DDevice9*, UINT, UINT, UINT, DWORD, D3DFORMAT,
@@ -152,6 +211,10 @@ struct Counts {
             return 0;
         return frame == 3 ? 0xf03c32 : 0x37c4d2;
     }
+    static U32 windowPixel(int scriptCounter, int x, int y) {
+        if (x == 3839) return 0x37c4d2;
+        return x >= scriptCounter && x < scriptCounter+468 && y >= 7 && y < 182 ? 0x78d237 : 0;
+    }
     // Independently calculate the color behind the black load primitive.
     static U32 darken(U32 rgb, unsigned alpha) {
         if (!rgb || !alpha) return rgb;
@@ -160,15 +223,16 @@ struct Counts {
             result |= ((((rgb >> i) & 255) * (255-alpha) + 127) / 255) << i;
         return result;
     }
-    void measure(IDirect3DSurface9* readback, Size area, int layout, int frame = 0, unsigned alpha = 0) {
+    void measure(IDirect3DSurface9* readback, Size area, int layout, int frame = 0, unsigned alpha = 0,
+                 int scriptCounter = 0) {
         D3DLOCKED_RECT lock{};
         ok(readback->LockRect(&lock, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
         for (int y = 0; y < area.height; ++y) {
             const auto* line = reinterpret_cast<const U32*>(
                 static_cast<const BYTE*>(lock.pBits) + y * lock.Pitch);
             for (int x = 0; x < area.width; ++x) {
-                const auto diff = line[x] ^ (frame ? darken(slotPixel(frame, x, y), alpha)
-                                                   : expected_rgb(x, y, layout));
+                const auto diff = line[x] ^ (scriptCounter ? windowPixel(scriptCounter, x, y) :
+                    frame ? darken(slotPixel(frame, x, y), alpha) : expected_rgb(x, y, layout));
                 checksum = fold_rgb(checksum, line[x]);
                 if (!(diff & 0xffff00)) ++stripes;
                 if (!(diff & 0xffffff)) {
@@ -206,14 +270,15 @@ struct Probe {
     unsigned quads = 0, reads = 0, presents = 0, views = 0;
     bool masked = false;
     unsigned maskReads = 0;
-    int slotFrame = 0;
+    int slotFrame = 0, scriptCounter = 0;
     unsigned slotAlpha = 0;
 
-    Probe(const Request& r, const TextureFactory& f, IDirect3D9* d, bool layers, int legacy = 0)
+    Probe(const Request& r, const TextureFactory& f, IDirect3D9* d, bool layers, int legacy = 0,
+          bool pair = false)
         : req(r), overlay(layers), plan(legacy ? composedPlan(req, legacy == 2) :
                                       overlay ? overlayPlan(req) : r.movie.generation ?
                                       moviePlan(req) : build(req)),
-          window(plan.output), factory(f), d3d(d) {}
+          window(plan.output, pair), factory(f), d3d(d) {}
 
     void device(bool reset) {
         D3DPRESENT_PARAMETERS pp{};
@@ -306,12 +371,12 @@ struct Probe {
         // After EndScene and before Present. Never sample the composited desktop.
         ok(dev->GetRenderTargetData(surface(plan.scene), surface(1)), "read scene");
         const int layout = masked ? CARD_MASK : overlay ? CARD_OVERLAY : CARD_BASE;
-        image.measure(surface(1), req.canvas, layout, slotFrame, slotAlpha);
+        image.measure(surface(1), req.canvas, layout, slotFrame, slotAlpha, scriptCounter);
         Com<IDirect3DSurface9> cpu;
         ok(dev->CreateOffscreenPlainSurface(bb.Width, bb.Height, bb.Format, D3DPOOL_SYSTEMMEM,
                                             &cpu.p, nullptr), "create readback");
         ok(dev->GetRenderTargetData(back.p, cpu.p), "read back buffer");
-        screen.measure(cpu.p, plan.output, layout, slotFrame, slotAlpha);
+        screen.measure(cpu.p, plan.output, layout, slotFrame, slotAlpha, scriptCounter);
     }
     void applyMask(U32 cpu, U32 w, U32 h) {
         D3DLOCKED_RECT lock{};
@@ -520,7 +585,7 @@ struct Probe {
             fvp::Sample sample;
             sample.ticks = ms;
             sample.client = req.canvas;
-            sample.focused = true;
+            sample.pointerOver = true;
             vm->runFrame(sample, [](const fvp::Vm&, fvp::Address) {}, remaining, true);
             r.mode = display.presentation.request;
             r.ticks = host.clock.animationTicks;
@@ -631,12 +696,74 @@ struct Probe {
         }
         check(resets == 4 && presents == 8, "window reset count");
     }
+    void windowSequence() {
+        using Step = fvp::WindowPump::Step;
+        const fvp::Program program({std::begin(window_hcb), std::end(window_hcb)});
+        auto loop = std::make_unique<fvp::WindowPump>(program, req.canvas, req.monitor, false);
+        for (const auto& cmd : plan.calls) {
+            if (cmd.op == Op::Begin) break;
+            execute(cmd);
+        }
+        check(plan.scene == 3 && !resets && !presents, "window probe setup");
+        auto step = [&](Step s) {
+            if (s.kind == Step::Idle && loop->allowed)
+                ok(dev->TestCooperativeLevel(), "window probe cooperative status");
+            loop->step(s);
+            if (!loop->draw.empty()) {
+                scriptCounter = loop->vm.globals[0].integer();
+                check(scriptCounter >= 1 && scriptCounter <= 3, "unexpected script counter");
+                image = screen = Counts{};
+                for (const auto& c : loop->draw) execute(c);
+                check(image.exact == 8294400 && screen.exact == 8294400 &&
+                      image.checksum == screen.checksum, "message loop pixel mismatch");
+                switches.push_back({U32(scriptCounter), U32(plan.mode), resets,
+                                    image.exact, screen.exact, screen.checksum});
+            }
+            // In this sequence a reset follows Present, or occurs on its
+            // own inside the activation handler. None precedes a draw.
+            const auto& d = loop->device;
+            if (d.targets[0] != plan.scene) {
+                check(d.active != plan.mode && d.active != 2, "window probe mode");
+                plan = d.window;
+                plan.scene = d.targets[0];
+                plan.history = d.targets[1];
+                plan.auxiliary = d.targets[2];
+                for (const auto& ev : d.calls) {
+                    const std::string_view name(ev.name);
+                    if (name != "reset" && name != "window" && name != "alloc") continue;
+                    Command cmd{name == "window" ? Op::Window : name == "reset" ? Op::Reset : Op::Alloc};
+                    check(ev.args.size() <= cmd.args.size(), "window arguments");
+                    std::copy(ev.args.begin(), ev.args.end(), cmd.args.begin());
+                    execute(cmd);
+                }
+            }
+        };
+        Step idle;
+        idle.elapsed = 16;
+        idle.x = 1280;
+        idle.y = 720;
+        step(idle);
+        step(window.route(true, WM_SYSCOMMAND, SC_MAXIMIZE));
+        step(idle);
+        step(window.route(false, WM_PAINT));
+        step(window.route(true, WM_ACTIVATEAPP));
+        step(window.route(false, WM_PAINT));
+        step(idle);
+        check(!loop->allowed && presents == 4 && resets == 2, "background sweep");
+        step(window.route(true, WM_ACTIVATEAPP, 1));
+        step(idle);
+        step({Step::Quit});
+        check(loop->end == 1 && presents == 5 && resets == 2 && switches.size() == 5,
+              "unexpected presentation count");
+    }
     void run(const char* name, int followup = -1, bool unaligned = false, bool cycle = false) {
-        if (cycle) switchWindows();
+        const bool paired = window.parent != nullptr;
+        if (paired) windowSequence();
+        else if (cycle) switchWindows();
         else for (const auto& cmd : plan.calls) execute(cmd);
         if (followup >= 0) nextFrame(unsigned(followup));
         std::cout << "{\"case\":\"" << name << '"';
-        if (cycle) {
+        if (cycle || paired) {
             std::cout << ",\"frames\":[";
             bool first = true;
             for (const auto& row : switches) {
@@ -661,7 +788,7 @@ struct Probe {
                   << ",\"scene_rgb32\":\"" << std::setw(8) << image.checksum
                   << "\",\"back_rgb32\":\"" << std::setw(8) << screen.checksum
                   << "\"}" << std::dec << std::setfill(' ') << std::endl;
-        check(presents == (cycle ? 8u : 1u + (followup >= 0)) && reads == unsigned(req.preview) &&
+        check(presents == (paired ? 5u : cycle ? 8u : 1u + (followup >= 0)) && reads == unsigned(req.preview) &&
               maskReads == unsigned(masked), "incomplete frame");
         check(image.exact == UINT(req.canvas.width * req.canvas.height), "scene pixel mismatch");
         if (unaligned)
@@ -727,6 +854,8 @@ int main() {
             req.square = square;
             Probe(req, factory, api.p, false).slotSequence(false);
             Probe(req, factory, api.p, false).slotSequence(true);
+            req.mode = 0;
+            Probe(req, factory, api.p, false, 0, true).run("uhd-window");
         }
         run("uhd-overlay", uhd, uhd, false, false, true);
         run("uhd-to-panel", uhd, Size{2560, 1600}, false, false);

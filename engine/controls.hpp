@@ -2,8 +2,8 @@
 #include "display.hpp"
 
 namespace fvp {
-// A synthetic sample at a yield boundary. The OS message pump, focus changes,
-// native input devices and wall clock are explicitly outside this model.
+// A synthetic sample at a yield boundary. WindowPump can also produce samples.
+// No host device or clock is queried.
 struct Event {
     int kind = 0, x = 0, y = 0;
     enum Source { Injected, KeyDown, KeyUp, LeftDown, LeftUp, RightDown, RightUp };
@@ -15,7 +15,7 @@ struct Sample {
     int ticks = 0;
     std::uint32_t raw = 0, repeat = 0;
     int wheel = 0, x = 0, y = 0;
-    bool focused = false;
+    bool pointerOver = false;
     Size client{};
     std::vector<Event> events;
 };
@@ -102,7 +102,7 @@ struct Input {
         wheel = s.wheel;
         const int px = project(s.x, canvas.width, client.width);
         const int py = project(s.y, canvas.height, client.height);
-        inside = s.focused && px >= 0 && px < canvas.width && py >= 0 && py < canvas.height;
+        inside = s.pointerOver && px >= 0 && px < canvas.width && py >= 0 && py < canvas.height;
         x = signed16(std::uint32_t(px));
         y = signed16(std::uint32_t(py));
     }

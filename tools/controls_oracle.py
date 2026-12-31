@@ -97,12 +97,12 @@ class Controls:
 
     def poll(self, data):
         r = self.r
-        ticks, raw, repeat, wheel, x, y, w, h, focused, count, *events = data
+        ticks, raw, repeat, wheel, x, y, w, h, pointer_over, count, *events = data
         require(len(events) == count * 3, "event record length")
         r.pack(MANAGER + 0x6A7E6C, "<I", ticks)
         self.point = (x, y)
         r.pack(MANAGER + 0x68, "<ii", w, h)
-        r.pack(MANAGER + 0x84, "<B", focused)
+        r.pack(MANAGER + 0x84, "<B", pointer_over)
         r.pack(MANAGER + 0x428, "<I", raw)
         r.pack(MANAGER + 0x448, "<I", repeat)
         r.pack(MANAGER + 0x454, "<i", wheel)

@@ -17,7 +17,10 @@ def compare(actual, model, name):
     require(actual.get("load") == model.get("load"), f"{name} load presentation mismatch")
     for key in ("mode", "matched", "output", "views", "success"):
         require(actual[key] == model[key], f"{name} {key}: {actual[key]} vs {model[key]}")
-    left, right = actual["calls"], model["calls"]
+    return compare_calls(actual["calls"], model["calls"], name)
+
+
+def compare_calls(left, right, name):
     require(len(left) == len(right), f"{name} record count {len(left)} vs {len(right)}")
     worst = 0.
     for i, (a, b) in enumerate(zip(left, right)):

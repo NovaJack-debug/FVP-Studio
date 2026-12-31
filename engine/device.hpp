@@ -78,18 +78,22 @@ struct DeviceCycle {
         transition = 0;
         return true;
     }
-    void tick(std::string_view test, std::string_view option, std::string_view reply, int effect) {
+    bool begin(U32 state, U32 hr) {
         check(!fault, "device cycle after exception");
-        check(effect >= 0 && effect <= 6, "invalid transition");
-        transition = U32(effect);
-        const U32 state = result(test), hr = result(reply);
-        calls.clear();
         event("test", {state});
         run = false;
-        if (state == driver) { fault = driver; return; }
-        if (state == lost) { event("delay", {10}); return; }
-        if (state == needsReset && !reset(hr)) return;
+        if (state == driver) { fault = driver; return false; }
+        if (state == lost) { event("delay", {10}); return false; }
+        if (state == needsReset && !reset(hr)) return false;
         run = true;
+        return true;
+    }
+    void tick(std::string_view test, std::string_view option, std::string_view reply, int effect) {
+        check(effect >= 0 && effect <= 6, "invalid transition");
+        transition = U32(effect);
+        calls.clear();
+        const U32 hr = result(reply);
+        if (!begin(result(test), hr)) return;
         request(option);
         if (screen.request != active) reset(hr);
     }

@@ -85,6 +85,21 @@ frame.onload = () => {
     get("milestones").querySelector("summary").click();
     check(get("milestones").innerText.includes("待完成"), "expand scope");
     page("runtime");
+    check(get("pumpNote").innerText.includes("旧尺寸"), "window order");
+    check(get("pumpData").innerText.includes("3840 × 2160"), "previous presentation");
+    get("pumpNext").click();
+    check(!get("pumpData").innerText.includes("3840 × 2160"), "new window size");
+    get("pumpPrev").click();
+    for (const [key, note] of Object.entries({native:"旧尺寸",focus:"单独重绘",loss:"100 毫秒",
+                                             defer:"再查询",loading:"1250 毫秒"})) {
+      get("pumpCase").value = key;
+      get("pumpCase").onchange();
+      check(get("pumpNote").innerText.includes(note), "window timeline "+key);
+      get("pumpIndex").value = "1";
+      get("pumpIndex").oninput();
+      check(get("pumpPrev").disabled && get("pumpPlot").querySelectorAll("rect").length>10,
+            "window range "+key);
+    }
     check(get("mediaTitle").innerText.includes("淡出停止"), "sound fade");
     get("mediaPrev").click();
     check(get("mediaTitle").innerText.includes("音量渐变"), "volume ramp");

@@ -35,7 +35,7 @@ struct Host {
     Motion motion;
     Clock clock;
     std::uint32_t randomState = 1; // deterministic per-fixture CRT seed
-    bool exitPrompt = false, exitOverlay = false;
+    bool exitPrompt = false, exitOverlay = false, closePending = false;
     std::bitset<4096> graphs;
     std::array<unsigned, 4096> graphRevisions{};
     Images images;
@@ -193,9 +193,10 @@ struct Host {
                 if (a[i].is(Tag::Int)) display.camera[i] = a[i].integer();
             break;
         case Api::ExitMode:
+            if (within(a[0], 0, 0)) return Value::boolean(std::exchange(closePending, false));
             if (within(a[0], 1, 2)) exitPrompt = a[0].bits == 1;
             if (within(a[0], 3, 4)) exitOverlay = a[0].bits == 3;
-            break; // no pending OS close event in the synthetic host
+            break;
         case Api::PartsAssign: case Api::PartsLoad: case Api::PartsRGB: case Api::PartsSelect:
         case Api::PartsMotion: case Api::PartsMotionStop: case Api::PartsMotionTest:
         case Api::PartsMotionPause:
