@@ -41,6 +41,21 @@ frame.onload = () => {
     get("saveNext").click();
     get("savePrev").click();
     check(get("saveSection").value === "4", "snapshot controls");
+    get("slotCase").value = "save_images:1:54";
+    get("slotCase").onchange();
+    get("saveSection").value = "12";
+    get("saveSection").onchange();
+    check(get("slotStats").innerText.includes("图像 2") && get("slotSize").innerText.includes("200×113"),
+          "slot details");
+    check(get("saveFields").innerText.includes("4,129"), "variable length graph table");
+    check(get("slotData").innerText.includes("160×90") && get("slotNote").innerText.includes("上一帧"),
+          "preview source");
+    get("slotNext").click();
+    check(get("slotStage").querySelectorAll("rect").length === 2, "mutated save scene");
+    get("slotNext").click();
+    check(get("slotData").innerText.includes("3260, 1880"), "restored motion");
+    get("slotPrev").click();
+    check(get("slotData").innerText.includes("已隐藏"), "slot frame controls");
     get("resumeFrames").children[2].click();
     check(get("resumeData").innerText.includes("无脚本指令"), "empty sweep");
     get("resumeFrames").children[3].click();

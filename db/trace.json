@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "offset_unit": "HCB file byte",
   "slot": [
     "tag",
@@ -573,6 +573,7 @@
   "save": {
     "record": "Load|SaveCreate|SaveData|SaveWrite",
     "schedule": "save",
+    "reloads": ["source", "offset", "packed_size", "decoded_size", "cached_indices"],
     "ids": "sum(index + 1)",
     "bytes": "sum((i+1) * unsigned byte[i]) mod 2^32",
     "pixel": "sum((i+1) * little endian pixel[i]) mod 2^32"

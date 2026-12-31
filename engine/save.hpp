@@ -3,15 +3,14 @@
 #include "system.hpp"
 #include <bitset>
 #include <memory>
+#include <set>
 
 namespace fvp {
-struct SaveState;
-
-// A fixture is a virtual save directory local to one VM. The script supplies
-// integers, never host paths. Slot copies share immutable snapshot data.
+// Copies share only the packed bytes and header extent. No VM, pending
+// renderer, object pool or CPU-side texture survives in the directory.
 struct Snapshot {
-    std::vector<Byte> prefix;
-    std::shared_ptr<const SaveState> state;
+    std::vector<Byte> bytes;
+    std::size_t prefix;
 };
 
 struct SaveHeader {
@@ -64,6 +63,8 @@ struct SaveHeader {
 struct Saves {
     using Entry = std::shared_ptr<const Snapshot>;
     std::map<int, Entry> files, cache;
+    std::vector<std::array<unsigned,5>> reloads;
+    std::vector<Byte> previewPixels; // optional hardware readback, tightly packed BGRA
     Entry buffer;
     std::array<std::string, 3> labels{};
     bool create = false, write = false, load = false, resume = false;
@@ -72,8 +73,15 @@ struct Saves {
     Size lastSize{};
     std::uint32_t lastPixels = 0;
 
-    void capture(Size size, std::shared_ptr<const SaveState> state) {
-        buffer = std::make_shared<Snapshot>(Snapshot{SaveHeader::make(labels, size), std::move(state)});
+    void capture(Snapshot snapshot) {
+        std::set<const Snapshot*> seen;
+        std::size_t total = snapshot.bytes.size();
+        for (const auto* slots : {&files, &cache})
+            for (const auto& item : *slots)
+                if (seen.insert(item.second.get()).second)
+                    total += item.second->bytes.size();
+        check(total <= (128u << 20), "virtual save memory budget exceeded");
+        buffer = std::make_shared<Snapshot>(std::move(snapshot));
         create = false;
     }
 
@@ -90,7 +98,7 @@ struct Saves {
         auto p = files.find(slot);
         check(p != files.end(), "Load has no synthetic snapshot");
         buffer = p->second;
-        const auto header = SaveHeader::read(buffer->prefix);
+        const auto header = SaveHeader::read(buffer->bytes);
         for (unsigned i = 0; i < 3; ++i)
             if (!header.labels[i].empty()) labels[i] = header.labels[i];
         load = false;
@@ -104,10 +112,10 @@ struct Saves {
                    std::array<unsigned, 4096>& revisions) {
         auto it = files.find(index);
         if (it == files.end()) return;
-        const auto& data = it->second->prefix;
+        const auto& data = it->second->bytes;
         const auto p = SaveHeader::read(data).pixels;
         const auto length = std::size_t(size.width) * size.height * 4;
-        check(data.size() - p >= length, "short thumbnail at current size");
+        check(it->second->prefix - p >= length, "short thumbnail at current size");
         images.insert_or_assign(id, Image(size, data.data() + p));
         graphs.set(id);
         ++revisions[id];
@@ -166,7 +174,7 @@ struct Saves {
             if (op >= 4 && op <= 12) {
                 if (op >= 7 && it == cache.end()) return Value::integer(-1);
                 if (it == cache.end()) return values.makeString({});
-                const auto h = SaveHeader::read(it->second->prefix);
+                const auto h = SaveHeader::read(it->second->bytes);
                 if (op < 7) return values.makeString(h.labels[op-4]);
                 return Value::integer(h.date[op-7]);
             }

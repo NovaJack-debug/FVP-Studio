@@ -32,15 +32,18 @@ struct Movie {
     }
     Value start(const Value* a, const Values& values, const SoundBank& sound) {
         if (!a[0].text()) return {};
+        return startPath(key(values.text(a[0])), !a[1].is(Tag::Nil), sound);
+    }
+    Value startPath(std::string savedPath, bool repeat, const SoundBank& sound) {
         stop();
         ++requests;
-        path = key(values.text(a[0]));
+        path = std::move(savedPath);
         auto it = sequences.find(path);
         if (it == sequences.end()) return {};
         events = it->second;
         attached = playing = true;
         textureToken = 1;
-        loop = !a[1].is(Tag::Nil);
+        loop = repeat;
         ++starts;
         const float volume = float(double(sound.master*sound.levels[1])/100.0);
         const float ratio = float(double(volume)/100.0);

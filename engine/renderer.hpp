@@ -214,7 +214,7 @@ class Builder {
         add(Op::Draw);
         plan.calls.back().vertices = vertices;
     }
-    void preview() {
+    void preview(bool betweenFrames = false) {
         blitState();
         U32 source = plan.scene;
         for (unsigned i = 2; i <= 5; ++i) {
@@ -229,7 +229,8 @@ class Builder {
             if (i <= 3 || (i == 4 && (view.width <= output.width || view.height <= output.height)))
                 source = dest;
         }
-        target(plan.scene, req.canvas);
+        if (betweenFrames) target(0, plan.output);
+        else target(plan.scene, req.canvas);
         add(Op::Texture, 0);
         add(Op::Read, count, thumbnail);
     }
@@ -488,8 +489,14 @@ public:
             // recorded before this frame's first draw, after the last Present.
             if (pendingMode != plan.mode) resetWindow(pendingMode);
         }
-        // Video::SetThumbnailSize replaces the SYSTEMMEM texture only on change.
-        for (const auto size : display.thumbnailRequests) {
+        // SaveCreate(3) captures the previous scene during script dispatch.
+        // Restore the back buffer and its viewport before the new BeginScene.
+        for (const auto& request : display.thumbnailRequests) {
+            if (request.capture) {
+                preview(true);
+                continue;
+            }
+            const auto size = request.size;
             if (equal(size, plan.views[5])) continue;
             plan.views[5] = size;
             thumbnail = allocate(backing(size, req.square), 2);

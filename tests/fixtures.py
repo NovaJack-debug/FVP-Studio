@@ -1603,9 +1603,9 @@ def save_catalog():
 SCHEDULES["save_resume"] = FRAMES["save_resume"] = [sample(5)]*6
 
 
-def save_resume():
+def save_resume(first=111):
     f = Fixture(14, (5, 1)).label("main").emit("init", 0, 1)
-    f.push(111).emit("setglobal", 0).push(9).emit("setlocal", 0)
+    f.push(first).emit("setglobal", 0).push(9).emit("setlocal", 0)
     f.push(5).push(42).emit("setgtable", 1)
     f.push("ab").push("cd").emit("add").emit("setglobal", 2)
     f.push(1).emit("setglobal", 5).call("TimerSet", 3, 1000)
@@ -1692,8 +1692,207 @@ def save_switch():
     return f.finish()
 
 
+SCHEDULES["save_tracks"] = FRAMES["save_tracks"] = [sample(11)]*6
+
+
+def save_tracks():
+    f = Fixture(14, (6, 0)).label("main").emit("init", 0, 0)
+    f.call("SaveThumbSize", 160, 90).call("SaveCreate", 1, "Phase")
+    for i in (18, 19, 20):
+        f.call("PrimSetTile", i, 2, 15, -20, 42, 17).call("PrimGroupIn", i, 0)
+    f.call("MotionAnim", 18, 19, 7, 1).call("MotionAnim", 18, 20, 40, None)
+    f.call("MotionMove", 19, 7, -11, 57, 65, 189, 2, True)
+    f.call("MotionMoveS2", 19, 1000, 1750, 700, 850, 191, 3, None)
+    f.call("MotionMoveR", 19, -10, 379, 173, 4, True)
+    f.call("MotionMoveZ", 19, 20, 660, 203, 5, None)
+    f.call("MotionAlpha", 20, 70, 149, 317, 1, True)
+    f.call("SaveCreate", 3, 42).call("ThreadNext").emit("result").emit("jz", "change")
+    for i, (op, target) in enumerate((("Anim",18), ("Move",19), ("MoveS2",19),
+                                      ("MoveR",19), ("MoveZ",19), ("Alpha",20))):
+        f.call("Motion"+op+"Test", target).emit("result").emit("setglobal", i)
+    f.call("ThreadNext").call("PrimSetDraw", 19, 1).call("PrimSetDraw", 18, 1).emit("ret")
+    f.label("change").call("MotionAnimStop", 18).call("MotionMoveStop", 19)
+    f.call("MotionMoveRStop", 19).call("MotionAlphaStop", 20)
+    f.call("Load", 42).emit("ret")
+    return f.finish()
+
+
+MOUNTS["save_images"] = MOUNTS["resource_layer"]
+MOUNTS["save_media"] = MOUNTS["audio_alias"]
+MOUNTS["save_words"] = MOUNTS["gaiji"]
+MOVIES["save_media"] = {"clip": "10000000001"}
+for _save in ("save_images","save_media","save_words"):
+    SCHEDULES[_save] = FRAMES[_save] = [sample(11)]*6
+
+
+def save_images():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SaveThumbSize", 200, 113)
+    f.call("GraphLoad", 12, "art/apple").call("GraphRGB", 12, 160, 70, 30)
+    f.call("GraphLoad", 3, "art/bean").call("PrimSetSprt", 1, 12, 5, 7).call("PrimGroupIn", 1, 0)
+    f.call("PartsAssign", 1, 12).call("PartsLoad", 1, "art/lime")
+    f.call("PartsRGB", 1, 50, 80, 120).call("PartsSelect", 1, 1)
+    f.call("PartsMotion", 1, 2, 300).call("SaveCreate", 3, 54).call("ThreadNext")
+    f.emit("result").emit("jz", "change")
+    f.call("PartsMotionTest", 1).call("PartsMotionStop", 1)
+    f.call("GraphRGB", 3, None, None, None).call("GraphRGB", 12, None, None, None)
+    f.call("PartsSelect", 1, 2).call("ThreadNext").emit("ret")
+    f.label("change").call("PartsLoad", 1, None).call("GraphLoad", 12, None)
+    f.call("GraphLoad", 3, None).call("Load", 54).emit("ret")
+    return f.finish()
+
+
+def save_media():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SoundLoad", 7, "s/mono").call("SoundType", 7, 1).call("SoundVol", 7, 63, 0)
+    f.call("SoundPlay", 7, True, 0).call("AudioLoad", 1, "s/pair").call("AudioPlay", 1, None)
+    f.call("Movie", "clip", True)
+    f.call("SaveCreate", 3, 55).call("ThreadNext").emit("result").emit("jz", "change")
+    f.call("MovieState", 0).call("MovieState", 1).call("SoundType", 7, None)
+    f.call("AudioState", 1).call("SoundVol", 7, None, None).call("ThreadNext").emit("ret")
+    f.label("change").call("SoundLoad", 7, None).call("AudioLoad", 1, None)
+    f.call("MovieStop").call("Load", 55).emit("ret")
+    return f.finish()
+
+
+def save_words():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("GaijiLoad", "star", 12, "art/a").call("GaijiLoad", "star", 24, "art/c")
+    f.call("TextBuff", 3, 160, 76).call("TextFunction", 3, 1, 0, 0)
+    f.call("TextSize", 3, 12, 10).call("TextPrint", 3, "A<star>Z")
+    f.call("SaveCreate", 3, 56).call("ThreadNext").emit("result").emit("jz", "change")
+    f.call("TextRepaint").call("TextPrint", 3, "OK").call("ThreadNext").emit("ret")
+    f.label("change").call("TextClear", 3).call("Load", 56).emit("ret")
+    return f.finish()
+
+
+MOUNTS["save_voices"] = MOUNTS["audio_alias"]
+for _save in ("save_voices", "save_styled", "save_threads", "save_overwrite", "save_typing"):
+    SCHEDULES[_save] = FRAMES[_save] = [sample(13)]*7
+
+
+def save_voices():
+    f = Fixture().label("main").emit("init", 0, 0)
+    for n in range(4):
+        f.call("AudioLoad", n, "s/mono").call("AudioType", n, int(n >= 2))
+        f.call("AudioPlay", n, True if n == 3 else None)
+    f.call("AudioSilentOn", 1).call("AudioSilentOn", 3)
+    f.call("SoundLoad", 17, "s/pair").call("SoundType", 17, 3)
+    f.call("SoundLoad", 18, "s/pair").call("SoundPlay", 18, True, 100).call("SoundStop", 18, 0)
+    f.call("SaveCreate", 3, 57).call("ThreadNext").emit("result").emit("jz", "remove")
+    for n in range(4):
+        f.call("AudioState", n).emit("result").emit("setglobal", n)
+    for i in (17, 18):
+        f.call("SoundType", i, None)
+    f.call("ThreadNext").call("AudioVol", 0, None, 0).call("AudioVol", 3, None, 0).emit("ret")
+    f.label("remove")
+    for n in (17, 18, 36, 37, 38, 39):
+        f.call("SoundLoad", n, None)
+    return f.call("Load", 57).emit("ret").finish()
+
+
+def save_styled():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("ColorSet", 5, 255, 180, 97, 128).call("TextBuff", 4, 128, 220)
+    f.call("TextFormat", 4, 1, -1, 6, 3, 2, -2).call("TextFunction", 4, 0, 2, 1)
+    f.call("TextFont", 4, -3, -4).call("TextSize", 4, 15, 11)
+    f.call("TextColor", 4, 5, 1, 0).call("TextSuspendChr", 4, ".,!?")
+    f.call("TextPrint", 4, "[ab|XYZ]Q").call("TextFunction", 4, 0, 0, 0)
+    f.call("TextSpace", 4, 2, 3).call("TextColor", 4, 1, 5, 0)
+    f.call("TextOutSize", 4, 1, 2).call("TextShadowDist", 4, 2)
+    f.call("TextPrint", 4, "ABC").call("TextSkip", 4, 2).call("TextPause", 4, 1)
+    f.call("TextPos", 4, 41, 37).call("TextBuff", 9, 128, 96).call("TextPrint", 9, "Z")
+    f.call("SaveCreate", 3, 58).call("ThreadNext").emit("result").emit("jz", "remove")
+    f.call("TextPause", 4, None).call("TextRepaint").call("TextPrint", 4, "Q!")
+    f.call("ThreadNext").emit("ret")
+    f.label("remove").call("TextClear", 4).call("TextClear", 9)
+    f.call("TextColor", 4, 0, 0, 0).call("TextSuspendChr", 4, "a")
+    return f.call("Load", 58).emit("ret").finish()
+
+
+def save_threads():
+    f = Fixture(14, (7, 0)).label("main").emit("init", 0, 1)
+    f.push("ab").push("cd").emit("add").emit("setglobal", 0)
+    f.push(1).push(42).emit("setgtable", 1)
+    f.spawn(6, "worker").spawn(31, "last").call("SaveCreate", 3, 59).call("ThreadNext")
+    f.emit("result").emit("jz", "remove")
+    f.call("ThreadRaise", 11).call("ThreadRaise", 73).call("ThreadNext").emit("ret")
+    f.label("remove").call("ThreadExit", 6).call("ThreadExit", 31)
+    f.call("Load", 59).emit("ret")
+    f.label("worker").emit("init", 0, 2)
+    f.emit("global", 0).emit("setlocal", 0).emit("global", 1).emit("setlocal", 1)
+    f.push("xy").push("zw").emit("add").emit("call", "nested")
+    f.emit("result").emit("setglobal", 2).emit("local", 0).push("abcd").emit("eq")
+    f.emit("setglobal", 3).push(1).emit("ltable", 1).emit("setglobal", 4).emit("ret")
+    f.label("nested").emit("init", 1, 1)
+    for k in (11, -9, 13, 4):
+        f.push(k).push(3*k).emit("setltable", 0)
+    f.push(11).emit("ltable", 0).emit("setglobal", 5)
+    f.call("ThreadSleep", 11).emit("local", -2).push("xyzw").emit("eq").emit("retv")
+    f.label("last").emit("init", 0, 1)
+    f.push("3").push("1").emit("add").emit("setlocal", 0).call("ThreadSleep", 73)
+    f.emit("local", 0).push("31").emit("eq").emit("setglobal", 6)
+    return f.emit("ret").finish()
+
+
+def save_overwrite():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("SaveCreate", 1, "First").call("SaveCreate", 3, 60).call("ThreadNext")
+    f.call("SaveCreate", 1, "B").call("SaveCreate", 3, 60).call("ThreadNext")
+    f.emit("result").emit("jz", "remove")
+    f.call("SaveData", 5, 60, 0).emit("result").push("B").emit("eq").emit("setglobal", 0)
+    f.call("ThreadNext").emit("ret")
+    f.label("remove").call("SaveCreate", 1, "C")
+    return f.call("Load", 60).emit("ret").finish()
+
+
+SCHEDULES["save_stage"] = FRAMES["save_stage"] = [
+    sample(t, client=(2560,1440)) for t in (0, 100, 50, 60, 40, 100, 250, 200)
+]
+
+
+def save_stage():
+    """Move an opaque tile in the far quarter of a Studio UHD scene, save and restore."""
+    f = Fixture(mode=17).label("main").emit("init", 0, 0)
+    f.call("WindowMode", 1).call("ColorSet", 30, 55, 196, 210, 255)
+    f.call("ColorSet", 31, 240, 60, 50, 255)
+    f.call("PrimSetTile", 7, 30, 3100, 1800, 150, 90).call("PrimGroupIn", 7, 0)
+    f.call("PrimSetTile", 8, 30, 3839, 0, 1, 2160).call("PrimGroupIn", 8, 0)
+    f.call("MotionMove", 7, 3100, 1800, 3600, 2050, 500, 1, None).call("ThreadNext")
+    f.call("SaveThumbSize", 160, 90).call("SaveCreate", 3, 62).call("ThreadNext")
+    f.emit("result").emit("jz", "remove")
+    f.call("MotionMoveTest", 7).call("ThreadNext").call("ThreadNext").emit("ret")
+    f.label("remove").call("MotionMoveStop", 7).call("PrimSetDraw", 8, 0)
+    f.call("PrimSetTile", 7, 31, 31, 18, 150, 90).call("Load", 62)
+    return f.emit("ret").finish()
+
+
+def stage_header():
+    """Embed only this original fixture in the fixed-input Windows probe."""
+    data = save_stage()
+    rows = ["    " + ", ".join(f"0x{b:02x}" for b in data[i:i+16]) + ","
+            for i in range(0, len(data), 16)]
+    ticks = ", ".join(str(row[0]) for row in FRAMES["save_stage"])
+    return "\n".join(("// Generated by tests/fixtures.py stage_header() from the original save_stage script.",
+                      "#pragma once", "constexpr unsigned char save_stage_hcb[] = {", *rows,
+                      "};", "constexpr int save_stage_ticks[] = {" + ticks + "};", ""))
+
+
+def save_typing():
+    f = Fixture().label("main").emit("init", 0, 0)
+    f.call("TextBuff", 2, 160, 96).call("TextSpeed", 2, 1000)
+    f.spawn(8, "other").call("SaveCreate", 3, 61).call("ThreadNext")
+    f.emit("result").emit("jz", "remove")
+    f.call("TextSkip", 2, None).call("ThreadNext").call("ThreadNext").emit("ret")
+    f.label("remove").call("TextClear", 2).call("Load", 61).emit("ret")
+    f.label("other").emit("init", 0, 0).call("TextPrint", 2, "STILL TYPING")
+    return f.push(88).emit("setglobal", 0).emit("ret").finish()
+
+
 CASES = (demo, control, numeric, tables, strings, scene, typography, utility,
-         save_scene, save_switch,
+         save_voices, save_styled, save_threads, save_overwrite, save_typing,
+         save_images, save_media, save_words, save_stage,
+         save_scene, save_switch, save_tracks,
          save_limits, save_catalog, save_resume, save_pending,
          movie_cycle, movie_fail,
          lip_pool, lip_cycle,
@@ -1738,6 +1937,11 @@ if __name__ == "__main__":
                        ("text", text_wait), ("text-pulse", text_pulse), ("voice", sound_fades),
                        ("lip", lip_cycle), ("movie", movie_cycle), ("film", movie_stage),
                        ("save", save_resume), ("catalog", save_catalog), ("save-scene", save_scene),
+                       ("save-tracks", save_tracks),
+                       ("save-images", save_images), ("save-media", save_media), ("save-words", save_words),
+                       ("save-stage", save_stage), ("save-threads", save_threads),
+                       ("save-styled", save_styled), ("save-typing", save_typing),
+                       ("save-voices", save_voices), ("save-overwrite", save_overwrite),
                        ("window", window_stage)):
         (output.parent / (name + ".hcb")).write_bytes(make())
         (output.parent / (name + ".frames")).write_text(frame_text(FRAMES[make.__name__]), encoding="ascii")

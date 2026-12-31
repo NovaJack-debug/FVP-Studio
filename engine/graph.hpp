@@ -6,14 +6,19 @@ namespace fvp {
 // Explicit, in-memory test images at the boundary after archive decompression.
 // Script strings are never opened as paths. Pixels are row-major ARGB words.
 struct Image {
+    std::string path; // original script name, never used as a host file path
     std::vector<Byte> source;
     std::vector<std::uint32_t> pixels;
     int width = 0, height = 0, x = 0, y = 0, pivotX = 0, pivotY = 0, type = 0, frames = 1;
     std::array<int, 3> color{100, 100, 100};
 
-    // SaveData(13) creates a single, opaque texture with no backing NVSG.
-    Image(Size size, const Byte* bgra) : width(size.width), height(size.height) {
+    explicit Image(Size size) : width(size.width), height(size.height) {
+        check(width > 0 && height > 0 && width <= 4096 && height <= 4096, "blank graph dimensions");
         pixels.resize(std::size_t(width) * height);
+    }
+
+    // SaveData(13) creates a single, opaque texture with no backing NVSG.
+    Image(Size size, const Byte* bgra) : Image(size) {
         for (auto& pixel : pixels) {
             pixel = bgra[0] | (bgra[1] << 8) | (bgra[2] << 16) | 0xff000000u;
             bgra += 4;

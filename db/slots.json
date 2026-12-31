@@ -1,0 +1,2086 @@
+{
+  "tests": {
+    "save_resume:1:7": {
+      "bytes": 487781,
+      "round_trip": true,
+      "label_bytes": [
+        6,
+        0,
+        0
+      ],
+      "thumb": [
+        20,
+        15
+      ],
+      "globals": 5,
+      "cursor": 32,
+      "strings": 1,
+      "tables": 1,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          129,
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          5,
+          309,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 19,
+        "globals": 1219,
+        "threads": 1259,
+        "cursor": 92299,
+        "strings": 92303,
+        "tables": 93080,
+        "timers": 97192,
+        "palette": 97337,
+        "history": 98361,
+        "gaiji": 99569,
+        "graphs": 99573,
+        "parts": 103669,
+        "primitives": 103733,
+        "partTracks": 316725,
+        "alpha": 316855,
+        "frames": 321721,
+        "position": 354843,
+        "rotation": 453149,
+        "scale": 463391,
+        "depth": 475681,
+        "lips": 485923,
+        "cameraTrack": 486033,
+        "exitGroup": 486068,
+        "text": 486072,
+        "movie": 486104,
+        "sound": 486105,
+        "snow0": 487641,
+        "snow1": 487710,
+        "input": 487779,
+        "end": 487781
+      },
+      "sha256": "a734a415654814d998edc2815e8c060e9494b7198d38a5f6c5ee9ce385b7f0d0"
+    },
+    "save_pending:2:8": {
+      "bytes": 514198,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          42,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 27661,
+        "threads": 27693,
+        "cursor": 118733,
+        "strings": 118737,
+        "tables": 119509,
+        "timers": 123609,
+        "palette": 123754,
+        "history": 124778,
+        "gaiji": 125986,
+        "graphs": 125990,
+        "parts": 130086,
+        "primitives": 130150,
+        "partTracks": 343142,
+        "alpha": 343272,
+        "frames": 348138,
+        "position": 381260,
+        "rotation": 479566,
+        "scale": 489808,
+        "depth": 502098,
+        "lips": 512340,
+        "cameraTrack": 512450,
+        "exitGroup": 512485,
+        "text": 512489,
+        "movie": 512521,
+        "sound": 512522,
+        "snow0": 514058,
+        "snow1": 514127,
+        "input": 514196,
+        "end": 514198
+      },
+      "sha256": "46ccb25c2e2f07cd1c7f57f523aaadcdecd9c1e2349a9af81ca6b7ba7d1717c2"
+    },
+    "save_pending:3:0": {
+      "bytes": 514198,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          42,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 27661,
+        "threads": 27693,
+        "cursor": 118733,
+        "strings": 118737,
+        "tables": 119509,
+        "timers": 123609,
+        "palette": 123754,
+        "history": 124778,
+        "gaiji": 125986,
+        "graphs": 125990,
+        "parts": 130086,
+        "primitives": 130150,
+        "partTracks": 343142,
+        "alpha": 343272,
+        "frames": 348138,
+        "position": 381260,
+        "rotation": 479566,
+        "scale": 489808,
+        "depth": 502098,
+        "lips": 512340,
+        "cameraTrack": 512450,
+        "exitGroup": 512485,
+        "text": 512489,
+        "movie": 512521,
+        "sound": 512522,
+        "snow0": 514058,
+        "snow1": 514127,
+        "input": 514196,
+        "end": 514198
+      },
+      "sha256": "46ccb25c2e2f07cd1c7f57f523aaadcdecd9c1e2349a9af81ca6b7ba7d1717c2"
+    },
+    "save_switch:1:1": {
+      "bytes": 606551,
+      "round_trip": true,
+      "label_bytes": [
+        1,
+        0,
+        0
+      ],
+      "thumb": [
+        200,
+        150
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          48,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 14,
+        "globals": 120014,
+        "threads": 120046,
+        "cursor": 211086,
+        "strings": 211090,
+        "tables": 211862,
+        "timers": 215962,
+        "palette": 216107,
+        "history": 217131,
+        "gaiji": 218339,
+        "graphs": 218343,
+        "parts": 222439,
+        "primitives": 222503,
+        "partTracks": 435495,
+        "alpha": 435625,
+        "frames": 440491,
+        "position": 473613,
+        "rotation": 571919,
+        "scale": 582161,
+        "depth": 594451,
+        "lips": 604693,
+        "cameraTrack": 604803,
+        "exitGroup": 604838,
+        "text": 604842,
+        "movie": 604874,
+        "sound": 604875,
+        "snow0": 606411,
+        "snow1": 606480,
+        "input": 606549,
+        "end": 606551
+      },
+      "sha256": "41afe691819336855365ba95374cc6024d9b3557e7a87ea42556ca3ee1135567"
+    },
+    "save_switch:2:2": {
+      "bytes": 606556,
+      "round_trip": true,
+      "label_bytes": [
+        1,
+        5,
+        0
+      ],
+      "thumb": [
+        200,
+        150
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          173,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 19,
+        "globals": 120019,
+        "threads": 120051,
+        "cursor": 211091,
+        "strings": 211095,
+        "tables": 211867,
+        "timers": 215967,
+        "palette": 216112,
+        "history": 217136,
+        "gaiji": 218344,
+        "graphs": 218348,
+        "parts": 222444,
+        "primitives": 222508,
+        "partTracks": 435500,
+        "alpha": 435630,
+        "frames": 440496,
+        "position": 473618,
+        "rotation": 571924,
+        "scale": 582166,
+        "depth": 594456,
+        "lips": 604698,
+        "cameraTrack": 604808,
+        "exitGroup": 604843,
+        "text": 604847,
+        "movie": 604879,
+        "sound": 604880,
+        "snow0": 606416,
+        "snow1": 606485,
+        "input": 606554,
+        "end": 606556
+      },
+      "sha256": "8a86ba51493a3998071c4ce39bc7b5535247b3a8f60aa88c0cbbff494ea2ba3c"
+    },
+    "save_switch:3:4": {
+      "bytes": 606551,
+      "round_trip": true,
+      "label_bytes": [
+        1,
+        0,
+        0
+      ],
+      "thumb": [
+        200,
+        150
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          48,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 14,
+        "globals": 120014,
+        "threads": 120046,
+        "cursor": 211086,
+        "strings": 211090,
+        "tables": 211862,
+        "timers": 215962,
+        "palette": 216107,
+        "history": 217131,
+        "gaiji": 218339,
+        "graphs": 218343,
+        "parts": 222439,
+        "primitives": 222503,
+        "partTracks": 435495,
+        "alpha": 435625,
+        "frames": 440491,
+        "position": 473613,
+        "rotation": 571919,
+        "scale": 582161,
+        "depth": 594451,
+        "lips": 604693,
+        "cameraTrack": 604803,
+        "exitGroup": 604838,
+        "text": 604842,
+        "movie": 604874,
+        "sound": 604875,
+        "snow0": 606411,
+        "snow1": 606480,
+        "input": 606549,
+        "end": 606551
+      },
+      "sha256": "41afe691819336855365ba95374cc6024d9b3557e7a87ea42556ca3ee1135567"
+    },
+    "save_switch:5:3": {
+      "bytes": 606551,
+      "round_trip": true,
+      "label_bytes": [
+        1,
+        0,
+        0
+      ],
+      "thumb": [
+        200,
+        150
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          48,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 14,
+        "globals": 120014,
+        "threads": 120046,
+        "cursor": 211086,
+        "strings": 211090,
+        "tables": 211862,
+        "timers": 215962,
+        "palette": 216107,
+        "history": 217131,
+        "gaiji": 218339,
+        "graphs": 218343,
+        "parts": 222439,
+        "primitives": 222503,
+        "partTracks": 435495,
+        "alpha": 435625,
+        "frames": 440491,
+        "position": 473613,
+        "rotation": 571919,
+        "scale": 582161,
+        "depth": 594451,
+        "lips": 604693,
+        "cameraTrack": 604803,
+        "exitGroup": 604838,
+        "text": 604842,
+        "movie": 604874,
+        "sound": 604875,
+        "snow0": 606411,
+        "snow1": 606480,
+        "input": 606549,
+        "end": 606551
+      },
+      "sha256": "41afe691819336855365ba95374cc6024d9b3557e7a87ea42556ca3ee1135567"
+    },
+    "save_scene:1:23": {
+      "bytes": 489913,
+      "round_trip": true,
+      "label_bytes": [
+        6,
+        0,
+        0
+      ],
+      "thumb": [
+        31,
+        27
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 2,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          414,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 19,
+        "globals": 3367,
+        "threads": 3399,
+        "cursor": 94439,
+        "strings": 94443,
+        "tables": 95215,
+        "timers": 99315,
+        "palette": 99460,
+        "history": 100484,
+        "gaiji": 101701,
+        "graphs": 101705,
+        "parts": 105801,
+        "primitives": 105865,
+        "partTracks": 318857,
+        "alpha": 318987,
+        "frames": 323853,
+        "position": 356975,
+        "rotation": 455281,
+        "scale": 465523,
+        "depth": 477813,
+        "lips": 488055,
+        "cameraTrack": 488165,
+        "exitGroup": 488200,
+        "text": 488204,
+        "movie": 488236,
+        "sound": 488237,
+        "snow0": 489773,
+        "snow1": 489842,
+        "input": 489911,
+        "end": 489913
+      },
+      "sha256": "9020695b61fa4f87ce732c004f29e1339e489c5523df2970c15beb2af5f263de"
+    },
+    "save_tracks:1:42": {
+      "bytes": 544171,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        5,
+        0
+      ],
+      "thumb": [
+        160,
+        90
+      ],
+      "globals": 6,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          397,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 18,
+        "globals": 57618,
+        "threads": 57666,
+        "cursor": 148706,
+        "strings": 148710,
+        "tables": 149482,
+        "timers": 153582,
+        "palette": 153727,
+        "history": 154751,
+        "gaiji": 155959,
+        "graphs": 155963,
+        "parts": 160059,
+        "primitives": 160123,
+        "partTracks": 373115,
+        "alpha": 373245,
+        "frames": 378111,
+        "position": 411233,
+        "rotation": 509539,
+        "scale": 519781,
+        "depth": 532071,
+        "lips": 542313,
+        "cameraTrack": 542423,
+        "exitGroup": 542458,
+        "text": 542462,
+        "movie": 542494,
+        "sound": 542495,
+        "snow0": 544031,
+        "snow1": 544100,
+        "input": 544169,
+        "end": 544171
+      },
+      "sha256": "69632c88023ba1e3822993104afdc4325f1e84e1621dcba07ba703e1316d42c5"
+    },
+    "save_catalog:1:0": {
+      "bytes": 487943,
+      "round_trip": true,
+      "label_bytes": [
+        4,
+        5,
+        4
+      ],
+      "thumb": [
+        23,
+        15
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          100,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 26,
+        "globals": 1406,
+        "threads": 1438,
+        "cursor": 92478,
+        "strings": 92482,
+        "tables": 93254,
+        "timers": 97354,
+        "palette": 97499,
+        "history": 98523,
+        "gaiji": 99731,
+        "graphs": 99735,
+        "parts": 103831,
+        "primitives": 103895,
+        "partTracks": 316887,
+        "alpha": 317017,
+        "frames": 321883,
+        "position": 355005,
+        "rotation": 453311,
+        "scale": 463553,
+        "depth": 475843,
+        "lips": 486085,
+        "cameraTrack": 486195,
+        "exitGroup": 486230,
+        "text": 486234,
+        "movie": 486266,
+        "sound": 486267,
+        "snow0": 487803,
+        "snow1": 487872,
+        "input": 487941,
+        "end": 487943
+      },
+      "sha256": "2c8e47929ab7f7dcc0ae76a8c5419deda9badc52323191381c0b78ebb5904a5a"
+    },
+    "save_catalog:2:999": {
+      "bytes": 487943,
+      "round_trip": true,
+      "label_bytes": [
+        4,
+        5,
+        4
+      ],
+      "thumb": [
+        23,
+        15
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          100,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 26,
+        "globals": 1406,
+        "threads": 1438,
+        "cursor": 92478,
+        "strings": 92482,
+        "tables": 93254,
+        "timers": 97354,
+        "palette": 97499,
+        "history": 98523,
+        "gaiji": 99731,
+        "graphs": 99735,
+        "parts": 103831,
+        "primitives": 103895,
+        "partTracks": 316887,
+        "alpha": 317017,
+        "frames": 321883,
+        "position": 355005,
+        "rotation": 453311,
+        "scale": 463553,
+        "depth": 475843,
+        "lips": 486085,
+        "cameraTrack": 486195,
+        "exitGroup": 486230,
+        "text": 486234,
+        "movie": 486266,
+        "sound": 486267,
+        "snow0": 487803,
+        "snow1": 487872,
+        "input": 487941,
+        "end": 487943
+      },
+      "sha256": "2c8e47929ab7f7dcc0ae76a8c5419deda9badc52323191381c0b78ebb5904a5a"
+    },
+    "save_catalog:4:9": {
+      "bytes": 487952,
+      "round_trip": true,
+      "label_bytes": [
+        4,
+        6,
+        0
+      ],
+      "thumb": [
+        23,
+        15
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 2,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          458,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 23,
+        "globals": 1403,
+        "threads": 1435,
+        "cursor": 92475,
+        "strings": 92479,
+        "tables": 93251,
+        "timers": 97351,
+        "palette": 97496,
+        "history": 98520,
+        "gaiji": 99728,
+        "graphs": 99732,
+        "parts": 103840,
+        "primitives": 103904,
+        "partTracks": 316896,
+        "alpha": 317026,
+        "frames": 321892,
+        "position": 355014,
+        "rotation": 453320,
+        "scale": 463562,
+        "depth": 475852,
+        "lips": 486094,
+        "cameraTrack": 486204,
+        "exitGroup": 486239,
+        "text": 486243,
+        "movie": 486275,
+        "sound": 486276,
+        "snow0": 487812,
+        "snow1": 487881,
+        "input": 487950,
+        "end": 487952
+      },
+      "sha256": "26f7a107d9061778e18ee9a879fb9ecb99f236a0c6202fe41f71e1554787fc60"
+    },
+    "save_images:1:54": {
+      "bytes": 577002,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        200,
+        113
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 2,
+      "parts": 1,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          220,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 90413,
+        "threads": 90445,
+        "cursor": 181485,
+        "strings": 181489,
+        "tables": 182261,
+        "timers": 186361,
+        "palette": 186506,
+        "history": 187530,
+        "gaiji": 188738,
+        "graphs": 188742,
+        "parts": 192871,
+        "primitives": 192954,
+        "partTracks": 405946,
+        "alpha": 406076,
+        "frames": 410942,
+        "position": 444064,
+        "rotation": 542370,
+        "scale": 552612,
+        "depth": 564902,
+        "lips": 575144,
+        "cameraTrack": 575254,
+        "exitGroup": 575289,
+        "text": 575293,
+        "movie": 575325,
+        "sound": 575326,
+        "snow0": 576862,
+        "snow1": 576931,
+        "input": 577000,
+        "end": 577002
+      },
+      "sha256": "31f63ae8a85d742361a65700191268acdda418a5ebe739516c2df9585ffd28c5"
+    },
+    "save_media:1:55": {
+      "bytes": 514229,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 1,
+      "sounds": 2,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          122,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 27661,
+        "threads": 27693,
+        "cursor": 118733,
+        "strings": 118737,
+        "tables": 119509,
+        "timers": 123609,
+        "palette": 123754,
+        "history": 124778,
+        "gaiji": 125986,
+        "graphs": 125990,
+        "parts": 130086,
+        "primitives": 130150,
+        "partTracks": 343142,
+        "alpha": 343272,
+        "frames": 348138,
+        "position": 381260,
+        "rotation": 479566,
+        "scale": 489808,
+        "depth": 502098,
+        "lips": 512340,
+        "cameraTrack": 512450,
+        "exitGroup": 512485,
+        "text": 512489,
+        "movie": 512521,
+        "sound": 512535,
+        "snow0": 514089,
+        "snow1": 514158,
+        "input": 514227,
+        "end": 514229
+      },
+      "sha256": "c1f4012b92020832139d0a517382415c830ae11b9d1b599018062cf5637e8281"
+    },
+    "save_words:1:56": {
+      "bytes": 514379,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 1,
+      "graphs": 0,
+      "parts": 0,
+      "text": 1,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          147,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 27661,
+        "threads": 27693,
+        "cursor": 118733,
+        "strings": 118737,
+        "tables": 119509,
+        "timers": 123609,
+        "palette": 123754,
+        "history": 124778,
+        "gaiji": 125986,
+        "graphs": 126030,
+        "parts": 130126,
+        "primitives": 130190,
+        "partTracks": 343182,
+        "alpha": 343312,
+        "frames": 348178,
+        "position": 381300,
+        "rotation": 479606,
+        "scale": 489848,
+        "depth": 502138,
+        "lips": 512380,
+        "cameraTrack": 512490,
+        "exitGroup": 512525,
+        "text": 512529,
+        "movie": 512702,
+        "sound": 512703,
+        "snow0": 514239,
+        "snow1": 514308,
+        "input": 514377,
+        "end": 514379
+      },
+      "sha256": "1aa0df83b974323ee5fd3e81c0128460291fe6cd1668bb631207fe71653e44d1"
+    },
+    "save_voices:1:57": {
+      "bytes": 514252,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 6,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          269,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 27661,
+        "threads": 27693,
+        "cursor": 118733,
+        "strings": 118737,
+        "tables": 119509,
+        "timers": 123609,
+        "palette": 123754,
+        "history": 124778,
+        "gaiji": 125986,
+        "graphs": 125990,
+        "parts": 130086,
+        "primitives": 130150,
+        "partTracks": 343142,
+        "alpha": 343272,
+        "frames": 348138,
+        "position": 381260,
+        "rotation": 479566,
+        "scale": 489808,
+        "depth": 502098,
+        "lips": 512340,
+        "cameraTrack": 512450,
+        "exitGroup": 512485,
+        "text": 512489,
+        "movie": 512521,
+        "sound": 512522,
+        "snow0": 514112,
+        "snow1": 514181,
+        "input": 514250,
+        "end": 514252
+      },
+      "sha256": "edb82e59c92b860df6c6a701deedfe88d09ad27a32360cff4f8b95ea2d9171bd"
+    },
+    "save_styled:1:58": {
+      "bytes": 514526,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 2,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          407,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 27661,
+        "threads": 27693,
+        "cursor": 118733,
+        "strings": 118737,
+        "tables": 119509,
+        "timers": 123609,
+        "palette": 123754,
+        "history": 124778,
+        "gaiji": 125986,
+        "graphs": 125990,
+        "parts": 130086,
+        "primitives": 130150,
+        "partTracks": 343142,
+        "alpha": 343272,
+        "frames": 348138,
+        "position": 381260,
+        "rotation": 479566,
+        "scale": 489808,
+        "depth": 502098,
+        "lips": 512340,
+        "cameraTrack": 512450,
+        "exitGroup": 512485,
+        "text": 512489,
+        "movie": 512849,
+        "sound": 512850,
+        "snow0": 514386,
+        "snow1": 514455,
+        "input": 514524,
+        "end": 514526
+      },
+      "sha256": "f851302fd6f4021c3c027d383fb952a1cefc7fe31410df216da1464d0d68ae53"
+    },
+    "save_threads:1:59": {
+      "bytes": 514295,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 7,
+      "cursor": 32,
+      "strings": 3,
+      "tables": 2,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          76,
+          2,
+          1,
+          1
+        ],
+        [
+          6,
+          5,
+          253,
+          6,
+          5,
+          1
+        ],
+        [
+          31,
+          5,
+          286,
+          2,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 27661,
+        "threads": 27717,
+        "cursor": 118757,
+        "strings": 118761,
+        "tables": 119546,
+        "timers": 123706,
+        "palette": 123851,
+        "history": 124875,
+        "gaiji": 126083,
+        "graphs": 126087,
+        "parts": 130183,
+        "primitives": 130247,
+        "partTracks": 343239,
+        "alpha": 343369,
+        "frames": 348235,
+        "position": 381357,
+        "rotation": 479663,
+        "scale": 489905,
+        "depth": 502195,
+        "lips": 512437,
+        "cameraTrack": 512547,
+        "exitGroup": 512582,
+        "text": 512586,
+        "movie": 512618,
+        "sound": 512619,
+        "snow0": 514155,
+        "snow1": 514224,
+        "input": 514293,
+        "end": 514295
+      },
+      "sha256": "fb1b94eb95ef9749077c30ef3ae409eed089a2e4b33df933d99d88b67a7f0906"
+    },
+    "save_overwrite:1:60": {
+      "bytes": 514203,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        5,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          39,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 18,
+        "globals": 27666,
+        "threads": 27698,
+        "cursor": 118738,
+        "strings": 118742,
+        "tables": 119514,
+        "timers": 123614,
+        "palette": 123759,
+        "history": 124783,
+        "gaiji": 125991,
+        "graphs": 125995,
+        "parts": 130091,
+        "primitives": 130155,
+        "partTracks": 343147,
+        "alpha": 343277,
+        "frames": 348143,
+        "position": 381265,
+        "rotation": 479571,
+        "scale": 489813,
+        "depth": 502103,
+        "lips": 512345,
+        "cameraTrack": 512455,
+        "exitGroup": 512490,
+        "text": 512494,
+        "movie": 512526,
+        "sound": 512527,
+        "snow0": 514063,
+        "snow1": 514132,
+        "input": 514201,
+        "end": 514203
+      },
+      "sha256": "7d05be5b06a99e1f6a4e2aa069e3a8b136dc17fe895578718649f10d6fa4b9e6"
+    },
+    "save_overwrite:2:60": {
+      "bytes": 514199,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        1,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          67,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 14,
+        "globals": 27662,
+        "threads": 27694,
+        "cursor": 118734,
+        "strings": 118738,
+        "tables": 119510,
+        "timers": 123610,
+        "palette": 123755,
+        "history": 124779,
+        "gaiji": 125987,
+        "graphs": 125991,
+        "parts": 130087,
+        "primitives": 130151,
+        "partTracks": 343143,
+        "alpha": 343273,
+        "frames": 348139,
+        "position": 381261,
+        "rotation": 479567,
+        "scale": 489809,
+        "depth": 502099,
+        "lips": 512341,
+        "cameraTrack": 512451,
+        "exitGroup": 512486,
+        "text": 512490,
+        "movie": 512522,
+        "sound": 512523,
+        "snow0": 514059,
+        "snow1": 514128,
+        "input": 514197,
+        "end": 514199
+      },
+      "sha256": "7a4a7a611853f5e65eb2a19f1fef0d8a7a38c6143dab17ba702a73ef09029d8d"
+    },
+    "save_typing:1:61": {
+      "bytes": 514347,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        96,
+        72
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 1,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          67,
+          1,
+          1,
+          1
+        ],
+        [
+          8,
+          9,
+          132,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 27661,
+        "threads": 27693,
+        "cursor": 118733,
+        "strings": 118737,
+        "tables": 119509,
+        "timers": 123609,
+        "palette": 123754,
+        "history": 124778,
+        "gaiji": 125986,
+        "graphs": 125990,
+        "parts": 130086,
+        "primitives": 130150,
+        "partTracks": 343142,
+        "alpha": 343272,
+        "frames": 348138,
+        "position": 381260,
+        "rotation": 479566,
+        "scale": 489808,
+        "depth": 502098,
+        "lips": 512340,
+        "cameraTrack": 512450,
+        "exitGroup": 512485,
+        "text": 512489,
+        "movie": 512670,
+        "sound": 512671,
+        "snow0": 514207,
+        "snow1": 514276,
+        "input": 514345,
+        "end": 514347
+      },
+      "sha256": "915530bdfd6ff2e4690dcf2dc0365cb8abfddb9f72528ec7fd9574a68644d29c"
+    },
+    "save_stage:2:62": {
+      "bytes": 544150,
+      "round_trip": true,
+      "label_bytes": [
+        0,
+        0,
+        0
+      ],
+      "thumb": [
+        160,
+        90
+      ],
+      "globals": 4,
+      "cursor": 32,
+      "strings": 0,
+      "tables": 0,
+      "history": 1,
+      "gaiji": 0,
+      "graphs": 0,
+      "parts": 0,
+      "text": 0,
+      "movie": 0,
+      "sounds": 0,
+      "tracks": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threads": [
+        [
+          0,
+          1,
+          234,
+          1,
+          1,
+          1
+        ]
+      ],
+      "positions": {
+        "date": 0,
+        "labels": 7,
+        "thumbnail": 13,
+        "globals": 57613,
+        "threads": 57645,
+        "cursor": 148685,
+        "strings": 148689,
+        "tables": 149461,
+        "timers": 153561,
+        "palette": 153706,
+        "history": 154730,
+        "gaiji": 155938,
+        "graphs": 155942,
+        "parts": 160038,
+        "primitives": 160102,
+        "partTracks": 373094,
+        "alpha": 373224,
+        "frames": 378090,
+        "position": 411212,
+        "rotation": 509518,
+        "scale": 519760,
+        "depth": 532050,
+        "lips": 542292,
+        "cameraTrack": 542402,
+        "exitGroup": 542437,
+        "text": 542441,
+        "movie": 542473,
+        "sound": 542474,
+        "snow0": 544010,
+        "snow1": 544079,
+        "input": 544148,
+        "end": 544150
+      },
+      "sha256": "d3e66b45158177d510f52ad355923dcd563306485c9e58cecc1c3533e09bf4be"
+    }
+  },
+  "bytes_per_image": 11675890,
+  "checks": {
+    "files": 22,
+    "marker": 777,
+    "first_instruction_frame": 4,
+    "file_operations": {
+      "save_resume": [
+        [
+          1,
+          7,
+          1
+        ],
+        [
+          3,
+          7,
+          1
+        ]
+      ],
+      "save_pending": [
+        [
+          1,
+          8,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "save_switch": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          3,
+          4,
+          1
+        ],
+        [
+          1,
+          3,
+          1
+        ]
+      ],
+      "save_scene": [
+        [
+          1,
+          23,
+          1
+        ],
+        [
+          3,
+          23,
+          1
+        ]
+      ],
+      "save_tracks": [
+        [
+          1,
+          42,
+          1
+        ],
+        [
+          3,
+          42,
+          1
+        ]
+      ],
+      "save_catalog": [
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          9,
+          1
+        ]
+      ],
+      "save_images": [
+        [
+          1,
+          54,
+          1
+        ],
+        [
+          3,
+          54,
+          1
+        ]
+      ],
+      "save_media": [
+        [
+          1,
+          55,
+          1
+        ],
+        [
+          3,
+          55,
+          1
+        ]
+      ],
+      "save_words": [
+        [
+          1,
+          56,
+          1
+        ],
+        [
+          3,
+          56,
+          1
+        ]
+      ],
+      "save_voices": [
+        [
+          1,
+          57,
+          1
+        ],
+        [
+          3,
+          57,
+          1
+        ]
+      ],
+      "save_styled": [
+        [
+          1,
+          58,
+          1
+        ],
+        [
+          3,
+          58,
+          1
+        ]
+      ],
+      "save_threads": [
+        [
+          1,
+          59,
+          1
+        ],
+        [
+          3,
+          59,
+          1
+        ]
+      ],
+      "save_overwrite": [
+        [
+          1,
+          60,
+          1
+        ],
+        [
+          1,
+          60,
+          0
+        ],
+        [
+          5,
+          60,
+          1
+        ],
+        [
+          3,
+          60,
+          1
+        ]
+      ],
+      "save_typing": [
+        [
+          1,
+          61,
+          1
+        ],
+        [
+          3,
+          61,
+          1
+        ]
+      ],
+      "save_stage": [
+        [
+          1,
+          62,
+          1
+        ],
+        [
+          3,
+          62,
+          1
+        ]
+      ]
+    },
+    "reloads": {
+      "save_images:2": [
+        [
+          1,
+          220,
+          491,
+          491,
+          1
+        ],
+        [
+          1,
+          96,
+          124,
+          35664,
+          1
+        ],
+        [
+          1,
+          711,
+          66,
+          512,
+          1
+        ]
+      ],
+      "save_media:2": [
+        [
+          1,
+          86,
+          204,
+          204,
+          1
+        ],
+        [
+          1,
+          290,
+          1820,
+          1820,
+          1
+        ]
+      ],
+      "save_words:2": [
+        [
+          1,
+          50,
+          65,
+          176,
+          1
+        ],
+        [
+          1,
+          175,
+          63,
+          1056,
+          1
+        ]
+      ],
+      "save_voices:2": [
+        [
+          1,
+          86,
+          204,
+          204,
+          1
+        ],
+        [
+          1,
+          86,
+          204,
+          204,
+          1
+        ]
+      ]
+    }
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

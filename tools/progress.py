@@ -23,8 +23,15 @@ def counts(done, total):
 def report():
     verified = read_json("verification")
     samples = read_json("samples")
+    slots = read_json("slots")
+    render = read_json("renderer")
     profiles = {p["id"] for p in read_json("profiles")}
     require(profiles == set(verified["verified_profiles"]) == set(samples), "incomplete profile set")
+    require(profiles == set(slots["verified_profiles"]) == set(render["verified_profiles"]),
+            "incomplete slot or renderer verification")
+    require(len(slots["tests"]) == slots["checks"]["files"] and
+            sum(s["bytes"] for s in slots["tests"].values()) == slots["bytes_per_image"],
+            "inconsistent slot totals")
     names = {s["name"] for s in read_json("syscalls")}
     known = {n for n, steps in verified["syscall_steps"].items() if steps > 0}
     require(known <= names and known == set(read_json("semantics")["syscalls"]), "unverified semantics")
@@ -55,6 +62,8 @@ def report():
                 sites=counts(sum(sites[n] for n in known), sum(sites.values())),
                 functions=len(read_json("functions")), layouts=len(read_json("structures")),
                 profiles=by_game, steps=verified["steps_per_image"] * len(profiles),
+                slot_files=len(slots["tests"]), slot_bytes=slots["bytes_per_image"],
+                render_records=render["records_per_image"] * len(profiles),
                 families=families, pending_sites=dict(sorted(((n, sites[n]) for n in names - known),
                                                              key=lambda item: (-item[1], item[0]))))
 
@@ -78,6 +87,7 @@ def markdown(r):
         f"- 已有行为测试的调用名为 **{ratio(r['api'])}**。包含 4 个共享空实现的名称。",
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",
+        f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",
         "", "有测试表示用原创夹具对照过特定行为。一个调用可以只覆盖部分参数或只还原到系统边界。例如 GraphLoad 的文件接口和图像槽可以分开验证。各模块仍需连起来运行。",
         "", "| 分类 | 行为覆盖 | 静态调用点 | 待还原的注册名 |", "| --- | ---: | ---: | --- |",
         *(f"| {g['name']} | {ratio(g['api'])} | {ratio(g['sites'])} | " +
@@ -86,7 +96,7 @@ def markdown(r):
         *(f"| {k} | {ratio(v)} | {v['remaining']:,} |" for k, v in r["profiles"].items()),
         "", "## 下一步验证", "",
         "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10])
-        or "全部注册名均有样例。下一步验证跨模块运行、[存档互通](save.md)、真实设备和长时间运行。",
+        or "全部注册名均有样例。下一步验证系统设置、读档过渡、真实设备和长时间运行。",
         "", "更新时先复核七个构建，再运行 `python tools/progress.py --write`。省略 `--write` 可检查进度表是否与数据库一致。", ""]
     return "\n".join(rows)
 

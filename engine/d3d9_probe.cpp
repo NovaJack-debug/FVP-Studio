@@ -5,8 +5,10 @@
 #include <windows.h>
 #include <d3d9.h>
 #include "renderer.hpp"
+#include "vm.hpp"
 #include "studio_present.h"
 #include "../tests/card.h"
+#include "../tests/save_stage.hpp"
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
@@ -141,14 +143,23 @@ Plan composedPlan(const Request& req, bool align) {
 struct Counts {
     U32 exact = 0, stripes = 0, seamErrors = 0, edgeErrors = 0;
     U32 checksum = 2166136261u;
-    void measure(IDirect3DSurface9* readback, Size area, int layout) {
+    static U32 slotPixel(int frame, int x, int y) {
+        // Independent integer coordinates from the saved 100/500 ms movement.
+        constexpr int left[] = {0, 3100, 3200, 31, 3260, 3300, 3400, 3600, 3600};
+        constexpr int top[] = {0, 1800, 1850, 18, 1880, 1900, 1950, 2050, 2050};
+        if (x == 3839 && frame != 3) return 0x37c4d2;
+        if (x < left[frame] || x >= left[frame]+150 || y < top[frame] || y >= top[frame]+90)
+            return 0;
+        return frame == 3 ? 0xf03c32 : 0x37c4d2;
+    }
+    void measure(IDirect3DSurface9* readback, Size area, int layout, int frame = 0) {
         D3DLOCKED_RECT lock{};
         ok(readback->LockRect(&lock, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
         for (int y = 0; y < area.height; ++y) {
             const auto* line = reinterpret_cast<const U32*>(
                 static_cast<const BYTE*>(lock.pBits) + y * lock.Pitch);
             for (int x = 0; x < area.width; ++x) {
-                const auto diff = line[x] ^ expected_rgb(x, y, layout);
+                const auto diff = line[x] ^ (frame ? slotPixel(frame, x, y) : expected_rgb(x, y, layout));
                 checksum = fold_rgb(checksum, line[x]);
                 if (!(diff & 0xffff00)) ++stripes;
                 if (!(diff & 0xffffff)) {
@@ -186,6 +197,7 @@ struct Probe {
     unsigned quads = 0, reads = 0, presents = 0, views = 0;
     bool masked = false;
     unsigned maskReads = 0;
+    int slotFrame = 0;
 
     Probe(const Request& r, const TextureFactory& f, IDirect3D9* d, bool layers, int legacy = 0)
         : req(r), overlay(layers), plan(legacy ? composedPlan(req, legacy == 2) :
@@ -284,12 +296,12 @@ struct Probe {
         // After EndScene and before Present. Never sample the composited desktop.
         ok(dev->GetRenderTargetData(surface(plan.scene), surface(1)), "read scene");
         const int layout = masked ? CARD_MASK : overlay ? CARD_OVERLAY : CARD_BASE;
-        image.measure(surface(1), req.canvas, layout);
+        image.measure(surface(1), req.canvas, layout, slotFrame);
         Com<IDirect3DSurface9> cpu;
         ok(dev->CreateOffscreenPlainSurface(bb.Width, bb.Height, bb.Format, D3DPOOL_SYSTEMMEM,
                                             &cpu.p, nullptr), "create readback");
         ok(dev->GetRenderTargetData(back.p, cpu.p), "read back buffer");
-        screen.measure(cpu.p, plan.output, layout);
+        screen.measure(cpu.p, plan.output, layout, slotFrame);
     }
     void applyMask(U32 cpu, U32 w, U32 h) {
         D3DLOCKED_RECT lock{};
@@ -475,6 +487,89 @@ struct Probe {
             if (configured) execute(command);
         }
     }
+    void slotSequence() {
+        // Same script and ticks as the reference CPU. Here the windowed
+        // back buffer matches the canvas for direct pixel comparison.
+        const fvp::Program code({std::begin(save_stage_hcb), std::end(save_stage_hcb)});
+        auto vm = std::make_unique<fvp::Vm>(code);
+        auto& host = vm->host;
+        auto& display = host.display;
+        auto& saves = host.saves;
+        display.presentation.select(req.canvas, {req.monitor});
+        Request r = req;
+        Builder builder(r);
+        unsigned remaining = 10000;
+        std::array<U32,2> thumbnail{};
+        std::array<U32,8> checksums{};
+        std::vector<fvp::Byte> pixels;
+        for (int ms : save_stage_ticks) {
+            ++slotFrame;
+            fvp::Sample sample;
+            sample.ticks = ms;
+            sample.client = req.canvas;
+            sample.focused = true;
+            vm->runFrame(sample, [](const fvp::Vm&, fvp::Address) {}, remaining, true);
+            r.mode = display.presentation.request;
+            r.ticks = host.clock.animationTicks;
+            image = screen = Counts{};
+            plan = builder.frame(display, {});
+            for (const auto& cmd : plan.calls) {
+                execute(cmd);
+                if (cmd.op != Op::Read) continue;
+                check(slotFrame == 2 && reads == 1 && equal(plan.views[5], {160,90}),
+                      "unexpected save readback");
+                D3DLOCKED_RECT lock{};
+                auto* cpu = surface(cmd.args[1]);
+                ok(cpu->LockRect(&lock, nullptr, D3DLOCK_READONLY), "LockRect(thumbnail)");
+                for (int y = 0; y < 90; ++y) {
+                    const auto* row = static_cast<const fvp::Byte*>(lock.pBits) + y*lock.Pitch;
+                    pixels.insert(pixels.end(), row, row+640);
+                }
+                ok(cpu->UnlockRect(), "UnlockRect(thumbnail)");
+                for (std::size_t i = 3; i < pixels.size(); i += 4) pixels[i] = 255;
+                const auto at = [&](int x, int y) {
+                    return fvp::little32(pixels.data() + (y*160+x)*4) & 0xffffff;
+                };
+                // These two points distinguish the previous scene from this
+                // frame, where the rectangle has moved 100 px to the right.
+                thumbnail = {at(130,76), at(137,79)};
+                saves.previewPixels = pixels;
+            }
+            host.movie.advance();
+            vm->finishFrame();
+            checksums.at(slotFrame-1) = screen.checksum;
+            check(image.exact == 8294400 && screen.exact == 8294400 &&
+                  image.checksum == screen.checksum, "UHD slot pixels differ");
+        }
+        const auto& saved = *saves.files.at(62);
+        const auto position = fvp::SaveHeader::read(saved.bytes).pixels;
+        check(pixels.size() == 57600 && saved.prefix == position+pixels.size() &&
+              std::equal(pixels.begin(), pixels.end(), saved.bytes.begin()+position),
+              "thumbnail did not survive serialization");
+        saves.thumbnail(62, 1, {160,90}, host.images, host.graphs, host.graphRevisions);
+        const auto& restored = host.images.at(1).pixels;
+        for (unsigned i = 0; i < restored.size(); ++i)
+            check(restored[i] == fvp::little32(pixels.data()+i*4), "thumbnail import mismatch");
+        check(saves.writes == 1 && saves.loads == 1 && presents == 8 && reads == 1 &&
+              saved.bytes.size() == 544150 && restored.size() == 14400, "slot frame counters");
+        std::cout << "{\"case\":\"uhd-slot\",\"texture\":[" << rt.Width << ',' << rt.Height
+                  << "],\"scene\":[3840,2160],\"back\":[" << bb.Width << ',' << bb.Height
+                  << "],\"format\":" << bb.Format << ",\"draws\":" << quads
+                  << ",\"views\":" << views << ",\"preview_reads\":" << reads
+                  << ",\"mask_reads\":" << maskReads << ",\"presents\":" << presents
+                  << ",\"scene_exact\":" << image.exact << ",\"back_exact\":" << screen.exact
+                  << ",\"back_stripes\":" << screen.stripes << ",\"seam_errors\":" << screen.seamErrors
+                  << ",\"edge_errors\":" << screen.edgeErrors << ",\"slot_bytes\":" << saved.bytes.size()
+                  << ",\"thumbnail\":[" << thumbnail[0] << ',' << thumbnail[1] << ',' << restored.size()
+                  << "],\"frames\":[";
+        for (unsigned i = 0; i < checksums.size(); ++i) {
+            if (i) std::cout << ',';
+            std::cout << checksums[i];
+        }
+        std::cout << "],\"scene_rgb32\":\"" << std::hex << std::setfill('0') << std::setw(8)
+                  << image.checksum << "\",\"back_rgb32\":\"" << std::setw(8) << screen.checksum
+                  << "\"}" << std::dec << std::setfill(' ') << std::endl;
+    }
     void switchWindows() {
         Request r = req;
         Builder builder(r);
@@ -593,6 +688,13 @@ int main() {
         run("uhd", uhd, uhd, true, false);
         run("uhd-tiles", uhd, uhd, false, false);
         run("uhd-preview", uhd, uhd, false, true);
+        {
+            Request req;
+            req.canvas = req.monitor = uhd;
+            req.mode = 1;
+            req.square = square;
+            Probe(req, factory, api.p, false).slotSequence();
+        }
         run("uhd-overlay", uhd, uhd, false, false, true);
         run("uhd-to-panel", uhd, Size{2560, 1600}, false, false);
         run("uhd-to-hd", uhd, hd, true, false);

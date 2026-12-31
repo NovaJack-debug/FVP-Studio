@@ -3,6 +3,13 @@
 #include "glyph.hpp"
 #include "render_io.hpp"
 #include "device.hpp"
+#include <cstdio>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 #include <charconv>
 #include <filesystem>
 #include <fstream>
@@ -120,6 +127,60 @@ static Size parseResolution(const std::string& input) {
 }
 
 static Sample readSample(std::istream& in);
+
+static void emitSlot(const slot::Bytes& bytes) {
+#ifdef _WIN32
+    check(!_isatty(_fileno(stdout)), "redirect the binary slot output to a pipe");
+    check(_setmode(_fileno(stdout), _O_BINARY) != -1, "cannot set binary output");
+#else
+    check(!isatty(fileno(stdout)), "redirect the binary slot output to a pipe");
+#endif
+    std::cout.write(reinterpret_cast<const char*>(bytes.data()), std::streamsize(bytes.size()));
+    check(bool(std::cout.flush()), "short slot write");
+}
+
+static void inspectSlot(const slot::Bytes& bytes, Size thumb, unsigned globals, bool binary) {
+    slot::Positions before, after;
+    auto image = slot::File::read(bytes, thumb, globals, &before);
+    auto rebuilt = image->encode(thumb, globals, &after);
+    check(before.size() == after.size() && std::equal(before.begin(), before.end(), after.begin(),
+          [](const auto& l, const auto& r) {
+              return l.second == r.second && std::string_view(l.first) == r.first;
+          }) && rebuilt == bytes, "slot round trip changed bytes or layout");
+    if (binary) return emitSlot(rebuilt);
+    // The report deliberately omits dialogue, filenames, pixels and stack values.
+    const auto& s = *image;
+    std::cout << "{\"bytes\":" << bytes.size() << ",\"round_trip\":true,\"label_bytes\":";
+    numbers(s.labels[0].size(), s.labels[1].size(), s.labels[2].size());
+    std::cout << ",\"thumb\":";
+    numbers(thumb.width, thumb.height);
+    std::cout << ",\"globals\":" << s.globals.size() << ",\"cursor\":" << s.cursor
+              << ",\"strings\":" << s.strings.used << ",\"tables\":" << s.tables.used
+              << ",\"history\":" << s.historyCount << ",\"gaiji\":" << s.gaiji.size();
+    const auto count = [](const auto& bank, auto flag) {
+        return std::count_if(bank.begin(), bank.end(), [flag](const auto& v){ return v.*flag != 0; });
+    };
+    std::cout << ",\"graphs\":" << count(s.graphs, &slot::Graph::ready)
+              << ",\"parts\":" << count(s.parts, &slot::Part::active)
+              << ",\"text\":" << count(s.text, &slot::Text::allocated)
+              << ",\"movie\":" << +s.movie.active << ",\"sounds\":" << count(s.sound, &slot::Sound::loaded)
+              << ",\"tracks\":";
+    numbers(s.partTracks.used, s.alpha.used, s.frames.used, s.position.used, s.rotation.used,
+            s.scale.used, s.depth.used, s.lips.used, s.cameraTrack.curve);
+    std::cout << ",\"threads\":[";
+    bool first = true;
+    for (unsigned i = 0; i < s.tasks.size(); ++i) {
+        const auto& t = s.tasks[i];
+        if (!t.state) continue;
+        if (!std::exchange(first, false)) std::cout << ',';
+        numbers(i, t.state, t.pc, t.sp, t.bp, t.yielded);
+    }
+    std::cout << "],\"positions\":{";
+    first = true;
+    for (const auto& entry : before)
+        std::cout << (std::exchange(first, false) ? "\"" : ",\"") << entry.first << "\":" << entry.second;
+    std::cout << "}}\n";
+}
 
 static void scene(const Program& code, Size monitor, const std::vector<std::string>& args,
                   Images images, Images sheets, Resources resources, Movie movie, bool sequence) {
@@ -262,7 +323,7 @@ static void saveSummary(const Saves& s) {
         return sum;
     };
     std::string_view head;
-    if (s.buffer) head = {reinterpret_cast<const char*>(s.buffer->prefix.data()), s.buffer->prefix.size()};
+    if (s.buffer) head = {reinterpret_cast<const char*>(s.buffer->bytes.data()), s.buffer->prefix};
     numbers(s.create, bool(s.buffer), s.write, s.load, s.slot,
             s.cache.size(), ids(s.cache), s.files.size(), ids(s.files),
             s.labels[0].size(), weightedBytes(s.labels[0]), s.labels[1].size(), weightedBytes(s.labels[1]),
@@ -496,7 +557,9 @@ static void textSnapshot(const Vm& vm) {
     std::cout << "]}";
 }
 
-static void value(Value v) { numbers(unsigned(v.tag), v.bits); }
+static void value(Value v) {
+    numbers(unsigned(v.tag), v.is(Tag::Nil) || v.is(Tag::True) ? 0u : v.bits);
+}
 
 static void trace(const Vm& vm, Address at, unsigned frame = 0) {
     const auto& t = vm.active();
@@ -599,6 +662,15 @@ static void schedule(Vm& vm, std::istream& in) {
             })) {
             std::cout << ",\"save\":";
             saveSummary(vm.host.saves);
+            if (!vm.host.saves.reloads.empty()) {
+                std::cout << ",\"reloads\":[";
+                bool initial = true;
+                for (const auto& row : vm.host.saves.reloads) {
+                    if (!std::exchange(initial, false)) std::cout << ',';
+                    numbers(row[0],row[1],row[2],row[3],row[4]);
+                }
+                std::cout << ']';
+            }
         }
         if (std::any_of(vm.code.imports.begin(), vm.code.imports.end(), [](const Native* n) {
                 return n->api == Api::GaijiLoad || n->api == Api::TextPrint || n->api == Api::TextRepaint;
@@ -623,6 +695,11 @@ int main(int argc, char** argv) {
             return 0;
         }
         const fs::path command = argc >= 2 ? fs::path(argv[1]) : fs::path{};
+        if ((command == "slot" || command == "slot-repack") && argc == 5) {
+            inspectSlot(load(fs::path(argv[2])), parseResolution(fs::path(argv[3]).string()),
+                        unsigned(number(fs::path(argv[4]).string())), command == "slot-repack");
+            return 0;
+        }
         Images images, sheets;
         std::size_t imageBytes = 0;
         Resources resources;
@@ -763,10 +840,12 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (argc < 3 || (command != "inspect" && command != "trace" && command != "frames"
-                         && command != "schedule" && command != "display")
+                         && command != "schedule" && command != "slot-export" && command != "display")
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
+                         " | slot|slot-repack <file> <thumbnail WxH> <global count>"
+                         " | slot-export <fixture.hcb> <slot> [resources...]"
                          " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
@@ -775,7 +854,13 @@ int main(int argc, char** argv) {
         }
         std::vector<Size> available;
         bool confirmExit = false;
-        for (int i = 3; i < argc; ++i) {
+        int exportSlot = -1;
+        if (command == "slot-export") {
+            check(argc >= 4, "expected slot number");
+            exportSlot = number(fs::path(argv[3]).string());
+            check(exportSlot < 1000, "slot number out of range");
+        }
+        for (int i = exportSlot < 0 ? 3 : 4; i < argc; ++i) {
             if (command != "display" && addImage(i)) continue;
             if (command != "display" && fs::path(argv[i]) == "--confirm-exit") confirmExit = true;
             else available.push_back(parseResolution(fs::path(argv[i]).string()));
@@ -797,6 +882,17 @@ int main(int argc, char** argv) {
         vm->host.platform.confirmExit = confirmExit;
         vm->host.movie = std::move(movie);
         vm->host.input.client = vm->host.display.presentation.canvas;
+        if (exportSlot >= 0) {
+            unsigned frames = 0, remaining = 100000;
+            while (std::cin >> std::ws && !std::cin.eof()) {
+                check(++frames <= 10000 && !vm->exitRequested, "invalid export schedule");
+                vm->runFrame(readSample(std::cin), [](const Vm&, Address){}, remaining);
+            }
+            const auto& files = vm->host.saves.files;
+            check(files.count(exportSlot), "no snapshot in requested slot");
+            emitSlot(files.at(exportSlot)->bytes);
+            return 0;
+        }
         if (command == "schedule") {
             schedule(*vm, std::cin);
             return 0;

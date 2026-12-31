@@ -62,16 +62,64 @@
 
 字符串池使用另一种长度规则。空哨兵写零，其他字符串连末尾零一起写入。图像槽会根据资源来源保存路径和调色，或者保存宽高与分配方式。文字、外字、声音和影片的有效内容也会改变段长。
 
-## 复核与范围
+## 从模型生成的文件恢复
 
-按[构建说明](verification.md)生成测试程序和原创夹具。用下面的命令分别看槽位、双线程恢复和移动中读档。查看器的「还原进度」页提供交互式段图和帧表。
+[字段定义](engine/slot_file.hpp)把 31 段顺序写成小端字节流。[转换器](engine/slot_vm.hpp)将执行中的线程、对象池和场景转换成这些字段。[虚拟目录](engine/save.hpp)只保留完整字节和头部长度。读档时重新解析文件、还原 BP 链和局部变量，再由[场景恢复代码](engine/slot_state.hpp)装入资源并重绘。目录不保存旧 VM 的对象指针、像素数组或排版队列。
+
+[七作对照](db/slots.json)中的每个构建都核对了 22 份原创快照，每作共 11,675,890 字节。32 位和 64 位模型分别进行以下检查。
+
+1. 用同一份原创脚本和相同的帧输入，在模型与隔离的原版指令中分别生成快照。比较每段起点及所有字节，包含未用栈槽、调色板、池顺序和结构填充。
+2. 从虚拟磁盘读取模型的输出，重新编码，要求长度、偏移和字节都不变。原版一侧也把通过比较的模型输出放入虚拟槽位。发生读档的样例继续执行原版读取函数，比对读后的指令、线程和资源调用。样例中也包括只写入、复制、覆盖或删除的槽。
+3. 独立做一次可区分来源的对照。原版写入 111，载入时换成模型生成的 777 版本。两份快照仅第一个普通全局变量的四字节负载不同。原版从第 4 帧继续执行，实际读到 777。
+
+文件没有标注缩略图尺寸和普通全局变量数。下面在 PowerShell 中用 Python 保持二进制管道，示例只放进自动清理的临时目录。参数 `20x15` 和 `5` 来自 `save_resume` 的配置与 HCB 头。
 
 ```powershell
-Get-Content build/catalog.frames | build/fvp-model.exe schedule build/catalog.hcb
-Get-Content build/save.frames | build/fvp-model.exe schedule build/save.hcb
-Get-Content build/save-scene.frames | build/fvp-model.exe schedule build/save-scene.hcb
+python tests/fixtures.py
+@'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from subprocess import check_output
+exe = "build/fvp-model.exe"
+frames = Path("build/save.frames").read_bytes()
+data = check_output([exe, "slot-export", "build/save.hcb", "7"], input=frames)
+with TemporaryDirectory() as tmp:
+    path = Path(tmp) / "probe.bin"
+    path.write_bytes(data)
+    args = [str(path), "20x15", "5"]
+    print(check_output([exe, "slot", *args]).decode("ascii"))
+    assert check_output([exe, "slot-repack", *args]) == data
+'@ | python -
 ```
 
-[隔离测试](tests/native_trace.py)执行固定构建中的原始 x86 指令。系统时钟、存储和缩略图纹理由内存夹具提供，时间固定在 2004 年 2 月 29 日 16 时 37 分。七作逐步核对可见字段和返回结果。每个段首的偏移校验发生在原版写入与读回之间。C++ 侧以独立的内存结构恢复已建模的状态，未逐字节生成完整的原版文件。
+* `slot` 只输出段边界、字节数、资源计数与线程位置。它不会执行外部存档中的 PC、打开记录中的路径、显示对白或导出图片。`slot-repack` 把结构重新编码到二进制标准输出。检查上限为 64 MiB 输入及 128 MiB 集合预算。对截断和多余数据、数组越界、缺少字符串终止零等情况报错。解析成功不能证明参数唯一，宽高乘积相同的缩略图会占用相同字节数。
+* `slot-export` 运行指定测试脚本，按标准输入的帧样本执行，把所选虚拟槽输出到管道。图像和声音按显式提供的测试包查找。脚本不能直接操作系统存档目录。使用 `schedule` 查看可读轨迹，用 `sequence` 查看逐帧渲染命令。
 
-`save_scene` 对照了两条历史、调色板、控制开关、光标、位置、透明度、相机和雪花的恢复。当前未覆盖载有任意图片、文字及媒体的整局恢复、真实文件错误、系统设置和读档期间的音画淡变。模拟器只操作当前进程的虚拟槽，退出即丢弃。脚本参数不能指定真实的存档文件。
+## 从原版读写路径得到的细节
+
+| 测试 | 原版观察 |
+| --- | --- |
+| `save_overwrite` | 写函数 RVA `0x33FB0` 先尝试新建，失败后再截断已有文件。60 号槽由 514,203 字节缩到 514,199 字节。读函数 `0x344C0` 打开后查询长度、重新分配缓冲并完整读取。系统调用在内存中应答。 |
+| `save_threads` | 0 号与 6 号各持有第一条字符串和第一张表的一份引用。6 号进入嵌套调用，31 号持有第三条字符串。每个线程的引用区在其 2,845 字节记录内偏移 2,077 和 2,333。表头的第三个整数是最后探测的下标。 |
+| `save_tracks` | 同时恢复位置、旋转、比例、深度、透明度和帧引用。帧引用池从 `Engine + 0x65380C` 起，占 33,122 字节。位置池从 `Engine + 0x65BA54` 起，占 98,306 字节。动态测试更正了早先对这两段的命名。 |
+| `save_images` | 先按槽号读取 3、12 号图像，再读分件表，恢复调色、选中帧和时间。记录中的 `reloads` 每行依次为来源类型、偏移、压缩长度、解压长度和缓存索引数。 |
+| `save_words`、`save_styled` | 两个字号的外字资源先重建。文字里每个格式切换点使用标记 1，历史样式和当前格式各为 40 字节。重绘会重新计算笔位置。 |
+| `save_typing` | 原版在第 1 帧只上传了 13 列。第 2 帧恢复时整块重绘 160×96，待显示标记已清。8 号线程的状态仍是 9，至第 7 帧仍在等。此结论限于这组调度输入，读档动画循环单独隔离。 |
+| `save_media`、`save_voices` | 活动影片按保存路径重新开始。已请求播放的循环声重播，单次声只有类别 0 且没有静音标记时重播。原版请求 600 毫秒淡入。测试用无声 PCM 和内存接收器，影片以事件序列代替解码器。 |
+| `save_stage` | [八帧 4K 读档](renderer.md#存档预览与主画面)分开检验取预览的时机、保存运动进度的时机及读回后第一个显示帧。 |
+
+## 验证范围
+
+按[构建说明](verification.md)生成模型和夹具，打开离线页面的「还原进度」即可切换各份存档及字段。以下命令可直接查看原创样例。
+
+```powershell
+Get-Content build/save.frames | build/fvp-model.exe schedule build/save.hcb
+Get-Content build/save-images.frames | build/fvp-model.exe schedule build/save-images.hcb --bin art build/art.bin
+Get-Content build/save-words.frames | build/fvp-model.exe schedule build/save-words.hcb --bin art build/glyphs.bin
+Get-Content build/save-voices.frames | build/fvp-model.exe schedule build/save-voices.hcb --bin s build/sound.bin
+Get-Content build/save-stage.frames | build/fvp-model.exe sequence build/save-stage.hcb 2560x1600 studio
+```
+
+[隔离测试](tests/slot_diff.py)在虚拟文件接口运行原版 x86 写入和读回代码，使用固定时钟、零初始化的测试上下文、合成资源和带行距的预览图。时间固定为 2004 年 2 月 29 日 16 时 37 分。另一次窗口显卡重放用实际 GPU 缩略图替换合成预览图。
+
+尚未验证玩家存档、任意脚本版本间互换、系统设置、文件错误、复杂对象循环引用和长时间运行后的残余字段。写出时的部分历史槽和空闲轨道仍由模型重建。文字排版测试提供 CPU 图，原版设备创建的文字纹理描述另有条件字段。未把这些有限样例当作任意文件可换用的保证。测试不接触玩家的存档目录。

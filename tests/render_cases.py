@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from fixtures import (Fixture, layer_demo, layer_mix, layer_depth, layer_overlay, projected_card, history, fades,
                       transition, moving_card, snow_layer, stage, movie_layer, movie_stage, window_stage,
-                      FRAMES, frame_text)
+                      save_stage, FRAMES, frame_text)
 from support import run, digest
 
 HD, QHD, UHD = (1920, 1080), (2560, 1440), (3840, 2160)
@@ -127,6 +127,9 @@ def layer_cases():
 
 
 def sequences():
+    yield "save", save_stage(), UHD, [], FRAMES["save_stage"], 1, {}
+    full = [(*row[:6], *UHD, *row[8:]) for row in FRAMES["save_stage"]]
+    yield "save_uhd", save_stage(), UHD, [], full, 1, {"monitor": UHD}
     yield "window", window_stage(), UHD, [(1, (399, 150))], FRAMES["window_stage"], 0, {}
     yield "stage", stage(), UHD, [(8, (400, 170))], FRAMES["stage"], 1, {}
     yield "film", movie_stage(), UHD, [], FRAMES["movie_stage"], 1, dict(
@@ -186,7 +189,8 @@ def predictions(model):
             script.write_bytes(data)
             args = [f"{i}={w}x{h}" for i, (w, h) in slots]
             args.extend(movie_args(extra))
-            results = run(model, ["sequence", script, "2560x1600", "studio", *args],
+            output = "%dx%d" % extra.get("monitor", PANEL)
+            results = run(model, ["sequence", script, output, "studio", *args],
                           stdin=frame_text(frames).encode("ascii"))
             if len(results) != len(frames):
                 raise ValueError("sequence frame count")

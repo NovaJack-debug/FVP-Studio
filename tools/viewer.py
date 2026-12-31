@@ -54,7 +54,7 @@ def main():
     ui = ROOT / "viewer"
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
-          "renderer", "hardware", "images", "cg_path", "progress", "save_layout")}
+          "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots")}
     require(db["progress"] == report(), "regenerate progress.json first")
     for case in (motion_curves, thread_order):
         name = case.__name__
@@ -101,6 +101,17 @@ def main():
             values=[steps[-1]["globals"][i][1] for i in (0, 5)] if steps else []))
     frames = predictions(args.model.resolve())
     require(summary(frames)["tests"] == db["renderer"]["tests"], "different renderer results")
+    db["slotStage"] = []
+    for i, rgb in enumerate(db["hardware"]["probe"]["uhd-slot"]["frames"], 1):
+        frame = frames[f"save_uhd_{i}"]
+        calls = frame["calls"]
+        preview = calls[:calls.index(["begin"])]
+        tiles = [[int(a[0]+.5), int(a[1]+.5), int(b[0]-a[0]), int(b[1]-a[1]), a[4] & 0xffffff]
+                 for a,b in ((op[1],op[4]) for op in calls if op[0] == "solid")]
+        db["slotStage"].append(dict(tiles=tiles, rgb=f"{rgb:08x}",
+            reads=[op[1:] for op in preview if op[0] == "read"],
+            views=[op[1:] for op in preview if op[0] == "view"],
+            ticks=FRAMES["save_stage"][i-1][0], records=len(calls)))
     cycles = device_results(args.model.resolve())
     require(device_summary(cycles) == db["renderer"]["device_checks"], "different recovery results")
     db["cycles"] = {key: [dict(row, inputs=list(step)) for row, step in zip(rows, DEVICE_CASES[key][2])]

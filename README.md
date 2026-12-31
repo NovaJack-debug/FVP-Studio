@@ -16,9 +16,11 @@
 
 工程目标是独立运行七作，并正确处理画面、输入和存读档。进度表分别给出模块估计、已验证的接口数、静态脚本覆盖和待做清单。接口有样例只说明选定路径通过对照。
 
+[存读档实测](save.md)使用每作 22 份原创快照核对 31 段数据。连续八帧 [4K 读档实验](renderer.md#存档预览与主画面)区分上一帧的缩略图与帧末保存的运动进度。
+
 ## 可运行的原版引擎模型
 
-从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待、字形合成、声音控制、口型、影片事件与内存存读档。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
+从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待、字形合成、声音控制、口型、影片事件与二进制存读档。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
 
 | 想做什么 | 入口 |
 | --- | --- |
@@ -26,8 +28,9 @@
 | 看窗口切换、设备中断与重置重试 | [处理顺序](renderer.md#切换窗口与设备恢复) · [C++ 模型](engine/device.hpp) · [原版对照](tools/device_oracle.py) |
 | 从资源名追到压缩图和纹理 | [读取顺序](formats.md#从脚本名到纹理) · [挂载及索引](engine/resources.hpp) · [解压](engine/inflate.hpp) · [原版对照](tools/resources_oracle.py) |
 | 看原剧本如何安排 CG | [投影参数](db/cg_path.json) · [七作图头](db/images.json) · [原创测试卡](tests/pattern.py) |
-| 看脚本如何从调用进入原版处理函数 | [单步解释器](engine/vm.hpp) · [原创示例](tests/demo.fvas) · [执行轨迹格式](db/trace.json) |
+| 看脚本如何从调用进入原版处理函数 | [单步解释器](engine/context.hpp) · [调度器](engine/vm.hpp) · [原创示例](tests/demo.fvas) · [执行轨迹格式](db/trace.json) |
 | 从菜单追到读档后的线程恢复 | [存读档](save.md) · [31 段布局](db/save_layout.json) · [虚拟槽位](engine/save.hpp) · [原版对照](tools/save_oracle.py) |
+| 比较模型与原版生成的存档 | [二进制字段](engine/slot_file.hpp) · [编码和解码](engine/slot_vm.hpp) · [资源恢复](engine/slot_state.hpp) · [对照结果](db/slots.json) |
 | 查一个地址、结构字段或调用编号 | [查询工具](tools/read.py) · [函数](db/functions.json) · [指令](db/opcodes.json) · [系统调用](db/syscalls.json) |
 | 接着写 C++ 或分析工具 | [32 位布局](engine/layout.hpp) · [结构库](db/structures.json) · [全局量](db/globals.json) · [行为说明](db/semantics.json) |
 | 复查原版显示和文字处理 | [文字流程](text.md) · [排版与等待](engine/typeset.hpp) · [外字](engine/gaiji.hpp) · [图层和文字](engine/display.hpp) · [字形计算](engine/glyph.hpp) · [字形对照测试](tests/glyphs.py) |
@@ -35,7 +38,7 @@
 | 追踪输入、动画、局部纹理与雪花 | [输入与计时](engine/controls.hpp) · [运动](engine/motion.hpp) · [图像](engine/graph.hpp) · [局部帧](engine/parts.hpp) · [雪花](engine/snow.hpp) |
 | 交互查看还原进度、九帧轨迹、逐列文字显示、媒体状态和掩模实验 | 按[构建步骤](verification.md)生成并打开 `build/FVP-Engine-Research.html` |
 
-七个[固定构建](db/profiles.json)的 EXE 共用一套已定位入口。静态扫描覆盖 6,018,404 条脚本指令。使用原创输入对照原版 x86 指令，40 种指令与 149 个注册名都有行为样例，其中 4 个名称共用一个空实现。具体步数和调用名覆盖见[动态对照](progress.md)，另有 175 组字形、187,796 条规范化渲染记录与 161 轮设备状态对照。实验记录还包括 19 组双架构显卡重放、[启动校准的白点实验](renderer.md#启动时如何校准半像素)和 129 次独立副本运行。
+七个[固定构建](db/profiles.json)的 EXE 共用一套已定位入口。静态扫描覆盖 6,018,404 条脚本指令。使用原创输入对照原版 x86 指令，40 种指令与 149 个注册名都有行为样例，其中 4 个名称共用一个空实现。具体步数和调用名覆盖见[动态对照](progress.md)，另有 175 组字形、193,942 条规范化渲染记录与 161 轮设备状态对照。实验记录还包括 20 组双架构显卡重放、[启动校准的白点实验](renderer.md#启动时如何校准半像素)和 129 次独立副本运行。
 
 **兼容提示**　七作整数实测 `0x25` 为 ≥，`0x27` 为 ≤。Studio 1.00 的助记符依次为 `le`、`ge`。[对照表](engine.md#两个容易写反的比较符)区分了两套名称。
 

@@ -12,14 +12,48 @@ struct TextRun {
     int margin, reserve, gaiji, delay;
     glyph::Palette palette;
     glyph::Metrics body, rubyFace;
+    using Format = std::array<Byte,40>;
+    Format format;
+
+    // A run retains all of Text+0x590..0x5b7, including the original
+    // font selectors even if the fixture uses deterministic glyphs.
+    static Format pack(const TextState& t) {
+        Format f{};
+        const auto put = [&](int i, std::uint32_t n, int count = 2) {
+            for (int j = 0; j < count; ++j) f[i+j] = Byte(n >> (j*8));
+        };
+        put(0, t.font);
+        f[2] = Byte(t.size); f[3] = Byte(t.rubyFont);
+        f[4] = Byte(t.rubySize); f[5] = Byte(t.outline);
+        f[6] = Byte(t.rubyOutline); f[7] = Byte(t.shadow);
+        put(8, t.color, 4); put(12, t.edgeColor, 4); put(16, t.shadowColor, 4);
+        f[20] = Byte(t.featureB); f[21] = Byte(t.featureA); f[22] = Byte(t.featureC);
+        put(24, t.spaceX); put(26, t.spaceY); put(28, t.field5ac); put(30, t.field5ae);
+        put(32, t.field5b0); put(36, t.field5b4);
+        return f;
+    }
+    static void unpack(const Format& f, TextState& t) {
+        const auto word = [&](int i) { return signed16(f[i] | (unsigned(f[i+1]) << 8)); };
+        t.font = word(0); t.size = f[2]; t.rubyFont = signed8(f[3]); t.rubySize = f[4];
+        t.outline = f[5]; t.rubyOutline = f[6]; t.shadow = f[7];
+        t.color = little32(f.data()+8); t.edgeColor = little32(f.data()+12);
+        t.shadowColor = little32(f.data()+16);
+        t.featureB = f[20]; t.featureA = f[21]; t.featureC = f[22];
+        t.spaceX = word(24); t.spaceY = word(26);
+        t.field5ac = word(28); t.field5ae = word(30);
+        t.field5b0 = word(32); t.field5b4 = word(36);
+    }
 
     static TextRun capture(const TextState& t, std::string_view bytes) {
         auto words = packedCharacters(bytes);
         words.push_back('~');
+        return fromWords(t, std::move(words));
+    }
+    static TextRun fromWords(const TextState& t, std::vector<std::uint16_t> words) {
         return {std::move(words), {t.size, t.rubySize, t.featureB, t.spaceX, t.spaceY,
                 t.field5b0, t.field5b4}, t.field5ac, t.field5ae, t.featureA, t.featureC,
                 {0, t.color, t.edgeColor, t.shadowColor}, {t.size, t.outline, t.shadow},
-                {t.rubySize, t.rubyOutline, t.shadow}};
+                {t.rubySize, t.rubyOutline, t.shadow}, pack(t)};
     }
 
     int measure(unsigned word, bool ruby = false) const {

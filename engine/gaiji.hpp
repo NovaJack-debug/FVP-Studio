@@ -57,8 +57,11 @@ struct Gaiji {
 
     void load(const Value* a, const Values& values, Resources& resources, std::string_view folder) {
         if (!a[0].text() || !within(a[1], 12, 64) || !a[2].text()) return;
-        auto key = packedCharacters(values.text(a[0]));
-        const auto path = values.text(a[2]);
+        loadVariant(packedCharacters(values.text(a[0])), a[1].integer(), values.text(a[2]), resources, folder);
+    }
+    void loadVariant(std::vector<std::uint16_t> key, int size, std::string_view path,
+                     Resources& resources, std::string_view folder) {
+        check(size >= 12 && size <= 64, "gaiji size");
         check(key.size() <= 511 && path.size() <= 4096, "gaiji string limit");
         auto data = resources.load(path, folder);
         auto word = [&](int offset) {
@@ -78,12 +81,12 @@ struct Gaiji {
         }
         auto& list = group->variants;
         auto variant = std::find_if(list.begin(), list.end(), [&](const Bitmap& item) {
-            return item.size == a[1].integer();
+            return item.size == size;
         });
         if (variant != list.end()) bytes -= variant->pixels.size() + variant->path.size();
         bytes += data.size() - 32 + path.size();
         check(bytes <= (32u << 20), "gaiji memory limit");
-        Bitmap bitmap{a[1].integer(), w, h, word(12), word(14), std::string(path),
+        Bitmap bitmap{size, w, h, word(12), word(14), std::string(path),
                       std::vector<Byte>(data.begin()+32, data.end())};
         if (variant != list.end()) *variant = std::move(bitmap);
         else list.push_back(std::move(bitmap));

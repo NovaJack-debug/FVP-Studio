@@ -3,127 +3,127 @@
     "nop": {
       "note": "不改变栈，继续取指。",
       "stack": "0",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "init": {
       "note": "写帧头，设置 BP，局部值初始化为 nil。",
       "stack": "+1+locals",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "call": {
       "note": "保存返回偏移和原 BP，跳到被调用函数的 init。",
       "stack": "0",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "sys": {
       "note": "按当前脚本声明的编号调用，清空旧结果，消耗实参。",
       "stack": "−arity",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "ret": {
       "note": "清空结果，退栈并恢复上层执行点。",
       "stack": "frame",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "retv": {
       "note": "弹出一个返回值写入结果寄存器，再退栈。",
       "stack": "frame",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "jmp": {
       "note": "无条件跳到文件绝对偏移。",
       "stack": "0",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "jz": {
       "note": "弹栈。只有 nil 会跳转，整数 0 仍走下一条。",
       "stack": "−1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "nil": {
       "note": "推入标签 0。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "true": {
       "note": "推入标签 1。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "i32": {
       "note": "推入有符号 32 位整数。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "i16": {
       "note": "将有符号 16 位整数扩展到 32 位。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "i8": {
       "note": "将有符号 8 位整数扩展到 32 位。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "f32": {
       "note": "保留 IEEE 754 单精度位模式。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "str": {
       "note": "推进长度指定的字节数，负载是正文首字节的文件偏移。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "global": {
       "note": "复制全局值。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "local": {
       "note": "按 BP 加有符号偏移复制值，−2 是最末实参。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "gtable": {
       "note": "用栈顶整数查全局表，原地替换为表项或 nil。",
       "stack": "0",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "ltable": {
       "note": "用栈顶整数查局部表，原地替换为表项或 nil。",
       "stack": "0",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "dup": {
       "note": "复制栈顶，对托管值增加引用。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "result": {
       "note": "取走结果寄存器中的值，随后清空寄存器。",
       "stack": "+1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "setglobal": {
       "note": "将弹出的值移入全局槽。",
       "stack": "−1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "setlocal": {
       "note": "将弹出的值移入局部槽或参数槽。",
       "stack": "−1",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "setgtable": {
       "note": "依次压入键和值，写入全局表。当前模型支持整数键。",
       "stack": "−2",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "setltable": {
       "note": "依次压入键和值，写入局部表。当前模型支持整数键。",
       "stack": "−2",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "neg": {
       "note": "整数或浮点数取负，其他类型得到 nil。",
@@ -232,7 +232,7 @@
     },
     "BREAKPOINT": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "ColorSet": {
       "note": "0 到 255 号颜色，按 RGBA 传入，取各整数低 8 位。",
@@ -240,11 +240,11 @@
     },
     "ControlMask": {
       "note": "nil 写 1，其余写 0。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "ControlPulse": {
       "note": "将控制脉冲字段设为 1。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "CursorChange": {
       "note": "光标形状接受 0 到 3。",
@@ -268,27 +268,27 @@
     },
     "DissolveWait": {
       "note": "转场模式非零时 nil 查询返回 true。其他参数设置位 0x10 并让出，模式不大于 1 时恢复。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "ExitDialog": {
       "note": "模拟确认框。两种答复都清空输入，确认时请求消息并让出线程。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "ExitMode": {
       "note": "1 和 2 写管理器 +0x81，3 和 4 切换退出叠层。模型限无关闭事件的单线程，未处理关闭消息。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "FlagGet": {
       "note": "返回指定位的 true 或 nil。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "FlagSet": {
       "note": "2048 个标志位，nil 清除，其他标签置位。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "FloatToInt": {
       "note": "对有限范围内的浮点数向零截断，非浮点参数返回整数 0。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "GaijiLoad": {
       "note": "按标识和 12 至 64 的字号加载类型 4 的 NVSG 掩模，同组同字号替换。",
@@ -367,12 +367,12 @@
       "source": "engine/lips.hpp"
     },
     "Load": {
-      "note": "有效槽设置帧末读请求并让出当前线程。恢复后将所有线程结果置真，从保存的轮询序号续跑。",
-      "source": "engine/save.hpp"
+      "note": "有效槽设置帧末读请求并让出当前线程。恢复时重读资源、重绘文字，把线程结果标签置真并从已保存的轮询序号继续。",
+      "source": "engine/slot_state.hpp"
     },
     "MenuMessSkip": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "MotionAlpha": {
       "note": "按起止透明度线性插值，第五参数 1 表示保持到结束。",
@@ -576,10 +576,10 @@
     },
     "Rand": {
       "note": "CRT 线程状态更新后返回 15 位非负数，实验初始值固定为 1。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "SaveCreate": {
-      "note": "0 至 2 更新三条标签。3 请求帧末快照，第二参数为有效槽时同时请求写入。",
+      "note": "0 至 2 更新标签。3 在指令执行时取上一帧预览，帧末生成快照。第二参数为有效槽时同时请求写入。",
       "source": "engine/save.hpp"
     },
     "SaveData": {
@@ -587,8 +587,8 @@
       "source": "engine/save.hpp"
     },
     "SaveThumbSize": {
-      "note": "缩略图宽 20 到 200，高 15 到 150。模型只记录尺寸。",
-      "source": "engine/vm.hpp"
+      "note": "缩略图宽 20 到 200，高 15 到 150。尺寸变化时重建系统内存纹理。",
+      "source": "engine/context.hpp"
     },
     "SaveWrite": {
       "note": "写入请求共用槽号。已有缓冲时还会先更新菜单缓存，实际写入在帧末。",
@@ -600,11 +600,11 @@
     },
     "SnowStart": {
       "note": "开始或继续指定组，第二个实参不参与选组。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "SnowStop": {
       "note": "停止指定组，保留已有坐标和配置。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "SoundLoad": {
       "note": "接受 0 至 255，先释放旧声音，保存新名称和快进状态，播放时读取文件。",
@@ -640,11 +640,11 @@
     },
     "SysAtSkipName": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "SysProjFolder": {
       "note": "复制项目目录字符串，模拟器不访问脚本给出的宿主路径。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "TextBuff": {
       "note": "每边缺省为 8，上限为 1024。创建图像描述和 CPU 文字缓冲，恢复初始格式。",
@@ -664,11 +664,11 @@
     },
     "TextFontCount": {
       "note": "从指针范围获取字体数量。测试固定 8。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "TextFontGet": {
       "note": "返回当前字体编号。测试状态初值 0。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "TextFontName": {
       "note": "非负且在枚举范围内时复制为动态字符串。",
@@ -732,10 +732,10 @@
     },
     "TextTest": {
       "note": "按字面量偏移检查并设置已读位。首次访问返回 true。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "ThreadExit": {
-      "note": "nil 选当前线程。0 停止全部并提交退出标记，1 到 31 停止对应槽。",
+      "note": "nil 选当前线程，0 停止全部并提交退出标志。停止活动线程时抵消字符串和表的分线程引用。",
       "source": "engine/vm.hpp"
     },
     "ThreadNext": {
@@ -772,7 +772,7 @@
     },
     "TitleMenu": {
       "note": "共用直接返回的空处理函数。仍按声明消耗参数。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "V3DMotion": {
       "note": "从相机当前值移向三个目标。线性 Z 中间帧以起始 Y 为基数。",
@@ -792,7 +792,7 @@
     },
     "V3DSet": {
       "note": "三个整数参数分别覆盖观察点坐标。非整数保持原值。",
-      "source": "engine/vm.hpp"
+      "source": "engine/context.hpp"
     },
     "WindowMode": {
       "note": "处理 −1 到 6 的请求或查询。−1 分支依赖是否找到同尺寸显示模式。",

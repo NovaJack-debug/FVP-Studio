@@ -17,6 +17,7 @@ import render_cases as rc
 from hardware_report import validate as validate_hardware
 from device_cases import CASES as DEVICE_CASES, device_results, device_summary
 import progress
+import slot_cases
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -109,6 +110,35 @@ class OfflineTests(unittest.TestCase):
         colors = self.rows("save_scene", "ColorSet")
         self.assertEqual(colors[0]["effect"], colors[2]["effect"])
         self.assertNotEqual(colors[1]["effect"], colors[2]["effect"])
+
+    def test_restored_assets(self):
+        report = read_json("slots")["checks"]["reloads"]
+        for key, requests in report.items():
+            name, frame = key.split(":")
+            summary, = [v for v in self.traces[name] if "save" in v and v["frame"] == int(frame)]
+            self.assertEqual(summary["reloads"], requests)
+        self.assertEqual([x[1] for x in report["save_images:2"]], [220,96,711])
+        self.assertEqual([x[1] for x in report["save_words:2"]], [50,175])
+        self.assertEqual([x[1] for x in report["save_media:2"]], [86,290])
+        voices = self.rows("save_voices", "AudioState")
+        self.assertEqual([v["result"][0] for v in voices], [1,0,0,1])
+        self.assertEqual([voices[i]["effect"][18] for i in (0,3)], [600,600])
+        self.assertEqual(self.rows("save_media", "MovieState")[0]["effect"][5:8], [2,2,1])
+        self.assertEqual(self.rows("save_images", "PartsMotionTest")[0]["result"], [1,0])
+
+    def test_restored_text(self):
+        frames = [v for v in self.traces["save_words"] if "save" in v]
+        self.assertEqual(frames[0]["text"]["slots"], frames[1]["text"]["slots"])
+        self.assertEqual(frames[1]["text"]["uploads"], [[3,0,0,24,12],[3,0,0,160,76]])
+        self.assertEqual(frames[1]["text"]["slots"][0][13:15], [335544320,2550136832])
+        styled = [v for v in self.traces["save_styled"] if "save" in v]
+        self.assertEqual([row[11] for row in styled[1]["text"]["slots"]], [2,1])
+        self.assertNotEqual(styled[0]["text"]["slots"][0][1:3], styled[1]["text"]["slots"][0][1:3])
+        typing = [v for v in self.traces["save_typing"] if "save" in v]
+        self.assertEqual([v["text"]["slots"][0][4] for v in typing[:3]], [1,0,0])
+        self.assertEqual(typing[0]["text"]["uploads"], [[2,0,0,13,16]])
+        self.assertEqual(typing[1]["text"]["uploads"], [[2,0,0,160,96]])
+        self.assertEqual(typing[-1]["threads"][0][:2], [8,9])
 
     def test_sound_alias_and_status(self):
         st = self.rows("audio_alias", "AudioState")
@@ -521,6 +551,93 @@ class OfflineTests(unittest.TestCase):
         trace(MODEL, bad, expected_error="invalid entry")
 
 
+class SlotTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data, cls.rows, cls.alternate = slot_cases.predictions(MODEL)
+        cls.key = "save_resume:1:7"
+        cls.payload = cls.data[cls.key]
+        cls.fields = cls.rows[cls.key]["positions"]
+
+    def test_slot_round_trips(self):
+        report = read_json("slots")
+        self.assertEqual(report["verified_profiles"], read_json("verification")["verified_profiles"])
+        self.assertEqual(report["tests"], self.rows)
+        self.assertEqual(sum(map(len,self.data.values())), report["bytes_per_image"])
+        self.assertEqual(report["checks"]["files"], len(self.data))
+        self.assertEqual(report["checks"]["file_operations"]["save_overwrite"],
+                         [[1,60,1], [1,60,0], [5,60,1], [3,60,1]])
+        for entry in read_json("save_layout"):
+            self.assertEqual(self.fields[entry["key"]], entry["sample_offset"])
+
+    def test_slot_marker_and_ledgers(self):
+        # Same data in two images except for a single integer written by a script.
+        offset = self.fields["globals"] + 4
+        self.assertEqual(struct.unpack_from("<I", self.payload, offset)[0], 111)
+        self.assertEqual(struct.unpack_from("<I", self.alternate, offset)[0], 777)
+        self.assertEqual(self.payload[:offset], self.alternate[:offset])
+        self.assertEqual(self.payload[offset+4:], self.alternate[offset+4:])
+        key = "save_threads:1:59"
+        raw = self.data[key]
+        start = self.rows[key]["positions"]["threads"]
+        def ledger(task):
+            p = start + task*2845 + 2077
+            return struct.unpack_from("<3h", raw, p), struct.unpack_from("<2h", raw, p+256)
+        self.assertEqual(ledger(0), ((1,0,0),(1,0)))
+        self.assertEqual(ledger(6), ((1,1,0),(1,1)))
+        self.assertEqual(ledger(31), ((0,0,1),(0,0)))
+        self.assertEqual([t[0] for t in self.rows[key]["threads"]], [0,6,31])
+        self.assertEqual(self.rows[key]["threads"][1][3:5], [6,5])
+
+    def test_slot_objects(self):
+        entries = self.rows
+        self.assertEqual(entries["save_tracks:1:42"]["tracks"], [0,1,1,1,1,1,1,0,0])
+        images = entries["save_images:1:54"]
+        self.assertEqual([images[k] for k in ("graphs","parts")], [2,1])
+        self.assertEqual(images["tracks"][0], 1)
+        self.assertEqual(entries["save_styled:1:58"]["text"], 2)
+        self.assertEqual(entries["save_words:1:56"]["gaiji"], 1)
+        self.assertEqual(entries["save_media:1:55"]["movie"], 1)
+        self.assertEqual(entries["save_voices:1:57"]["sounds"], 6)
+        self.assertEqual(entries["save_stage:2:62"]["thumb"], [160,90])
+
+    def test_opaque_fields_and_no_evaluation(self):
+        # Only the structural codec sees this data. It must not follow a PC,
+        # access a primitive's class word, or discard bytes above the stack.
+        raw = bytearray(self.payload)
+        at = self.fields["threads"]
+        struct.pack_into("<I", raw, at+2065, 0xffffffff)
+        raw[at+80:at+88] = b"inactive"
+        raw[self.fields["primitives"]:self.fields["primitives"]+4] = b"test"
+        result = slot_cases.inspect(MODEL, raw, "20x15", 5)
+        self.assertEqual(result["threads"][0][2], 0xffffffff)
+        self.assertEqual(result["positions"], self.fields)
+        self.assertNotIn("Before", str(result))
+        self.assertNotIn("inactive", str(result))
+
+    def test_truncated_and_mismatched_slots(self):
+        def changed(at, fmt, value):
+            raw = bytearray(self.payload)
+            struct.pack_into(fmt, raw, at, value)
+            return raw
+        with TemporaryDirectory() as d:
+            f = Path(d) / "fixture.bin"
+            def reject(data, reason, size="20x15", globals_=5):
+                f.write_bytes(data)
+                run(MODEL, ["slot", f, size, globals_], reason)
+            reject(self.payload[:-1], "truncated")
+            reject(self.payload + b"!", "trailing")
+            reject(self.payload, "thumbnail dimensions", "19x15")
+            reject(self.payload, "slot", "21x15")
+            reject(self.payload, "invalid saved stack", globals_=4)
+            reject(changed(7,"<H",0xffff), "collection too large")
+            reject(changed(self.fields["cursor"],"<I",33), "slot cursor")
+            reject(changed(self.fields["gaiji"],"<I",0xffffffff), "collection too large")
+            reject(changed(self.fields["strings"]+10,"<B",1), "string terminator")
+            reject(changed(self.fields["tables"]+4,"<I",1 << 29), "collection too large")
+            reject(changed(self.fields["threads"]+2069,"<I",257), "saved stack")
+
+
 class RendererTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -660,6 +777,23 @@ class RendererTests(unittest.TestCase):
             self.assertEqual(sample[2:5], [w,7,stride])
             self.assertGreater(sample[5], 0)
         self.assertEqual(self.calls("movie_rgb_9", "movie_pixels")[0][5], 9749922)
+
+    def test_scripted_preview_and_restore(self):
+        from fixtures import stage_header
+        self.assertEqual((ROOT/"tests"/"save_stage.hpp").read_text(encoding="ascii"), stage_header())
+        for stem, output in (("save", [2560,1440]), ("save_uhd", [3840,2160])):
+            frames = [self.frames[f"{stem}_{i}"] for i in range(1,9)]
+            solids = [[row for row in f["calls"] if row[0] == "solid"] for f in frames]
+            self.assertEqual([int(s[0][1][0]+.5) for s in solids], [3100,3200,31,3260,3300,3400,3600,3600])
+            self.assertEqual([len(s) for s in solids], [2,2,1,2,2,2,2,2])
+            self.assertEqual(solids[3][1][4][:2], [3839.5,2159.5])
+            ops = frames[1]["calls"]
+            capture = ops[:ops.index(["begin"])]
+            self.assertEqual([x[1:] for x in capture if x[0] == "view"],
+                             [[1920,1080],[960,540],[480,270],[160,90],output])
+            self.assertEqual(capture[-4:], [["target",0],["view",*output],["texture",0],["read",13,9]])
+            self.assertEqual([r[1] for r in capture if r[0] == "texture"], [6,10,11,11,0])
+            self.assertEqual(ops[ops.index(["begin"])+2], ["view",3840,2160])
 
     def test_movie_stage(self):
         frames = [f"film_{i}" for i in range(1,9)]

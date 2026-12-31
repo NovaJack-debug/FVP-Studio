@@ -130,7 +130,8 @@ struct Display {
     int selectedFont = 0;
     Presentation presentation;
     Size thumbnail{96, 72};
-    std::vector<Size> thumbnailRequests;
+    struct ThumbnailRequest { Size size; bool capture; };
+    std::vector<ThumbnailRequest> thumbnailRequests;
     int exitGroup = 0;
     std::array<int, 3> camera{};
     Dissolve dissolve{};

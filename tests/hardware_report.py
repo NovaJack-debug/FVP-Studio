@@ -14,7 +14,8 @@ from layout import DB, json_text, read_json, require
 PROFILES = [r["id"] for r in read_json("profiles")]
 GPU_CASES = ("hd", "qhd", "uhd", "uhd-tiles", "uhd-preview", "uhd-overlay",
              "uhd-to-panel", "uhd-to-hd", "hd-to-uhd", "uhd-history", "uhd-mask", "uhd-mask-soft",
-             "uhd-reset", "movie-uhd", "movie-padded", "composed-qhd", "aligned-qhd", "composed-uhd", "aligned-uhd")
+             "uhd-reset", "uhd-slot", "movie-uhd", "movie-padded", "composed-qhd", "aligned-qhd",
+             "composed-uhd", "aligned-uhd")
 
 
 def numbers(item):
@@ -58,6 +59,13 @@ def gpu_results(path):
         key = row["case"]
         require(key in GPU_CASES and key not in cases, "unexpected GPU case")
         item = cases[key] = {k: numbers(row[k]) for k in ("texture", "scene", "back")}
+        if key == "uhd-slot":
+            require(len(row["frames"]) == 8 and all(type(n) is int and 0 <= n < 2**32
+                    for n in row["frames"]), "slot frame checksums")
+            require(row["thumbnail"] == [0x37c4d2, 0, 14400] and row["slot_bytes"] == 544150,
+                    "save did not contain the previous scene")
+            for field in ("frames", "thumbnail", "slot_bytes"):
+                item[field] = row[field]
         if key == "uhd-reset":
             require(len(row["frames"]) == 8 and all(len(f) == 6 and all(
                 type(n) is int and 0 <= n < 2**32 for n in f) for f in row["frames"]), "reset data")
@@ -202,6 +210,13 @@ def collect(x86, x64, roots):
 def validate(report):
     calibration(report["device"]["calibration"])
     tests = report["player"]
+    slot = report["probe"]["uhd-slot"]
+    require(slot["scene"] == slot["back"] == [3840,2160] and slot["presents"] == 8 and
+            slot["draws"] == 19 and slot["preview_reads"] == 1 and slot["views"] == 21 and
+            slot["scene_exact"] == slot["back_exact"] == 8294400 and
+            slot["thumbnail"] == [0x37c4d2, 0, 14400] and slot["slot_bytes"] == 544150 and
+            len(set(slot["frames"])) == 7 and slot["frames"][-1] == slot["frames"][-2] ==
+            int(slot["back_rgb32"], 16), "slot replay mismatch")
     reset = report["probe"]["uhd-reset"]
     require(reset["draws"] == 1083 and reset["presents"] == 8 and len(reset["frames"]) == 8,
             "reset cycle count")

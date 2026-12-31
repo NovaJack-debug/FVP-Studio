@@ -121,7 +121,7 @@ def end_step(r, thread, h, row):
 
 
 def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False,
-                 confirm=False, mounts=None, movies=None):
+                 confirm=False, mounts=None, movies=None, slot_check=None):
     """Internal tests pass original synthetic programs from fixtures.py only."""
     h = header(fixture)
     r = Reference(image)
@@ -144,11 +144,13 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
         r.graph_source()
     parts = any(c["name"].startswith("Parts") for c in h.calls)
     moving = any(c["name"].startswith(("Motion", "V3DMotion", "Snow", "Lip")) for c in h.calls)
-    r.controls = Controls(r, parts or moving)
+    # Snapshot serializers include the complete free lists even for scripts
+    # with no active animation. Run the native pool constructors in that case.
+    r.controls = Controls(r, parts or moving or saves)
     if saves:
         from fixtures import save_resume
         r.saves = SaveProbe(r, fixture == save_resume())
-    if any(c["name"].startswith("Lip") for c in h.calls):
+    if saves or any(c["name"].startswith("Lip") for c in h.calls):
         r.controls.invoke(0x424060, LIPS)
     if saves or any(c["name"].startswith(("Sound", "Audio", "Lip", "Movie")) for c in h.calls):
         from sound_oracle import SoundProbe
@@ -159,7 +161,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     if any(c["name"] in ("GaijiLoad", "TextRepaint", "TextPrint") for c in h.calls):
         from text_oracle import TextProbe
         r.text = TextProbe(r)
-    if parts:
+    if parts or saves:
         from graph_oracle import PARTS, TRACKS
         require(r.cards, "Parts fixtures require test cards")
         r.controls.invoke(0x4227D0, TRACKS)
@@ -173,7 +175,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     samples = iter(frames or ())
     r.start_thread(h.entry)
     if schedule:
-        yield from scheduled(r, h, fixture, frames, limit)
+        yield from scheduled(r, h, fixture, frames, limit, slot_check)
         return
     r.resume()
     for _ in range(limit):
@@ -192,7 +194,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     raise ValueError("reference instruction budget reached")
 
 
-def scheduled(r, h, fixture, frames, limit):
+def scheduled(r, h, fixture, frames, limit, slot_check=None):
     """Run the actual 32-slot sweep. Observe the interpreter before/after dispatch."""
     from oracle import STEP, AFTER, ESI, EBX, ESP, STACK, UC_HOOK_CODE
     for i in range(1, 32):
@@ -238,6 +240,8 @@ def scheduled(r, h, fixture, frames, limit):
         r.controls.advance(sample[0])
         if hasattr(r, "saves"):
             r.saves.finish()
+            if slot_check:
+                slot_check(frame, r.saves)
         threads = []
         for i in range(32):
             t = THREAD + i * 0xB28
@@ -251,4 +255,6 @@ def scheduled(r, h, fixture, frames, limit):
             summary["text"] = r.text.snapshot()
         if hasattr(r, "saves"):
             summary["save"] = r.saves.effect()
+            if r.saves.reloads:
+                summary["reloads"] = r.saves.reloads
         yield summary

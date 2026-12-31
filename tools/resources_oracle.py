@@ -4,7 +4,7 @@ Execute the image's own path resolution, BIN lookup, hzc1 decoding, NVSG
 conversion and texture upload. No OS function or host file is reachable.
 """
 from unicorn import UC_HOOK_CODE
-from oracle import EIP, ESP, EAX, MANAGER, RW, require
+from oracle import EIP, ESP, EAX, ESI, ENGINE, MANAGER, RW, require
 
 STORE = MANAGER + 0x6A6B98
 SCRATCH = 0x4700000
@@ -24,6 +24,7 @@ ALLOC = (0x442177, 0x442183, 0x40508A, 0x43409D, 0x4340AF)
 class ResourceProbe:
     def __init__(self, r, mounts):
         self.r, self.last, self.source = r, None, None
+        self.restoring = None
         self.files, self.handles, self.heap = {}, {}, {}
         self.head = SCRATCH + 0x100
         for option, alias, data in mounts:
@@ -43,6 +44,8 @@ class ResourceProbe:
 
     def external(self, cpu, pc, size, _):
         r = self.r
+        if cpu.reg_read(ESI) == ENGINE and pc in GET_HEAP + FREE + (0x43409D, 0x4340AF):
+            return  # the save buffer uses its own bounded heap
         sp = cpu.reg_read(ESP)
         result, drop = 0, 0
         a, b, c, d = r.read(sp, "<4I")
@@ -52,7 +55,11 @@ class ResourceProbe:
             count = r.word(STORE+0x1188)
             require((offset, length if kind else 0) == r.read(STORE+0x1294, "<2I"), "entry range")
             require(count <= 16 and r.word(STORE) in self.heap, "index or file buffer")
-            self.last = [kind, offset, length, r.word(STORE+4), count]
+            item = [kind, offset, length, r.word(STORE+4), count]
+            if self.restoring is None:
+                self.last = item
+            else:
+                self.restoring.append(item)
             self.source = None
             return
         if pc in COPY or pc in APPEND:

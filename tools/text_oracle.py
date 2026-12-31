@@ -22,7 +22,7 @@ class TextProbe:
         r.cpu.mem_map(RASTER, TARGETS-RASTER, RW)
         r.pack(MANAGER+0x90, "<I", RASTER)
         for site in (ALLOC + FREE + COPY + UPLOAD
-                     + (0x433728, 0x425A01, 0x433670, 0x430D8E, 0x43374F, 0x430EED,
+                     + (0x433728, 0x425A01, 0x433670, 0x430D8E, 0x43374F, 0x430EED, 0x433BE9,
                         0x42FE3E, 0x42FE51, 0x42FF40, 0x4333BC, 0x4334CF, 0x433591)):
             r.cpu.hook_add(UC_HOOK_CODE, self.external, begin=site, end=site)
         self.source = OutlineSource(r)
@@ -49,7 +49,10 @@ class TextProbe:
         sp = cpu.reg_read(ESP)
         a, b, c, d = r.read(sp, "<4I")
         result = drop = 0
-        if pc == 0x42FE51:
+        if pc == 0x433BE9:
+            require(0 < a <= 4*1024*1024, "restored text size")
+            result = self.allocate(a)
+        elif pc == 0x42FE51:
             result = 1  # GdiFlush
         elif pc in (0x42FE3E, 0x42FF40):
             require(RASTER+0x10000 <= a and a+c <= RASTER+0x29800 and c <= 256, "gaiji mask")

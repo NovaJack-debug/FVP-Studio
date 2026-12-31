@@ -32,7 +32,8 @@ class MovieProbe:
         r.controls.invoke(0x422300, OBJ, VIDEO)
         for site in (TERMINATE + tuple(QUERY) +
                      (0x4224AB, 0x4224F3, 0x422515, 0x42257B, 0x4225A1, 0x4225BE,
-                      0x4225E0, 0x4225F7, 0x4226BA, 0x4221DB, 0x42228F, 0x4222B7, 0x4222D7)):
+                      0x4225E0, 0x4225F7, 0x4226BA, 0x4221DB, 0x42228F, 0x4222B7, 0x4222D7,
+                      0x42279B)):
             r.cpu.hook_add(UC_HOOK_CODE, self.external, begin=site, end=site)
 
     def external(self, cpu, pc, size, _):
@@ -94,6 +95,10 @@ class MovieProbe:
             require(a == AUDIO, "movie volume")
             self.volume = r.read(sp+4, "<i")[0]
             drop = 2
+        elif pc == 0x42279B:
+            require(a == CONTROL, "movie replay on Load")
+            self.starts += 1
+            drop = 1
         elif pc == 0x4221DB:
             require(b == CONTROL, "movie run")
             self.starts += 1

@@ -439,6 +439,20 @@ class RenderReference(Reference):
         self.setup(canvas, monitor, mode, bool(movie and movie.get("caps", 0) & 32))
         self.init_layers()
         controls = Controls(self, motion=True)
+        if any(item["name"] == "SaveCreate" for item in h.calls):
+            from save_oracle import SaveProbe
+            from sound_oracle import SoundProbe
+            from movie_oracle import MovieProbe
+            from graph_oracle import PARTS, TRACKS
+            self.controls, self.mounted = controls, None
+            self.saves = SaveProbe(self, render=True)
+            self.sound = SoundProbe(self)
+            self.movie = MovieProbe(self, None)
+            controls.invoke(0x424060, ENGINE + 0x683E74)
+            controls.invoke(0x4227D0, TRACKS)
+            for i in range(64):
+                controls.invoke(0x441C50, PARTS + i*0x34)
+            controls.invoke(0x442BE0, ENGINE + 0x6A49C0)
         if movie:
             from sound_oracle import SoundProbe
             from movie_oracle import MovieProbe
@@ -457,8 +471,10 @@ class RenderReference(Reference):
             require(tuple(sample[6:8]) == self.output[:2], "client and presentation size differ")
             controls.poll(sample)
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
-            self.run(0x43F63B, 0x43F699, 5000000)
+            resume = hasattr(self, "saves") and self.read(ENGINE+0xFD9, "<B")[0]
+            self.run(0x43F61C if resume else 0x43F63B, 0x43F699, 5000000)
             require(self.cpu.reg_read(ESP) == STACK, "unbalanced thread sweep")
+            self.views[5] = list(self.read(VIDEO+0x2A8, "<2I"))
             if movie:
                 self.film.prepare()
             if not frame:
@@ -466,8 +482,11 @@ class RenderReference(Reference):
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
             self.run(0x43F6B9, 0x43F7AB, 4000000)
             require(self.cpu.reg_read(ESP) == STACK, "unbalanced frame")
+            success = bool(self.cpu.reg_read(EAX))
+            if hasattr(self, "saves"):
+                self.saves.finish()
             yield dict(matched=self.matched, mode=self.mode, output=list(self.output),
-                       views=self.views, calls=self.calls, success=bool(self.cpu.reg_read(EAX)))
+                       views=self.views, calls=self.calls, success=success)
             self.calls = []
 
     def allocate_slots(self, slots):

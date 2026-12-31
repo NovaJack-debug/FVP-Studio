@@ -2,6 +2,15 @@
 
 function progressPage(){
   const p = db.progress, local = p.profiles[profile];
+  const entries = Object.entries(db.slots.tests);
+  const titles = {resume:"双线程", pending:"延迟写入", switch:"切换快照", scene:"场景与雪花",
+    tracks:"六种动画", catalog:"菜单与复制", images:"立绘与分件", media:"影片与声音",
+    words:"图像外字", voices:"声音重播", styled:"两种文字样式", threads:"跨线程引用",
+    overwrite:"同槽覆盖", typing:"逐字显示中", stage:"4K 读档"};
+  const title = key => {
+    const [test,frame,slot] = key.split(":");
+    return (titles[test.slice(5)]||test)+" · 第 "+frame+" 帧 · "+slot+" 号槽";
+  };
   const meter = n => `<span class="gauge"><i style="width:${n}%"></i></span>`;
   const ratio = v => `${fmt(v.done)} / ${fmt(v.total)}`;
   const summary = (title, value, detail) => `<div class="metric progress-value"><small>${title}</small>
@@ -35,8 +44,11 @@ function progressPage(){
         `<p class="hint space">所有注册名都已有行为样例。下一步重点检查存读档、设备恢复与长时间运行。</p>`}
     </div>
     <div class="card">
-      <div class="line"><h2>一份存档的 31 段数据</h2>${pill("struct/SaveInfo","槽头结构")}</div>
-      <p class="note">这是「双线程恢复」原创样例的第一个快照。每段都在原版写入和读回时核对起点。标签、时间、图片和路径都由测试提供。改变脚本或资源会移动后续字段。</p>
+      <div class="line"><h2>存档里的 31 段数据</h2>${pill("struct/SaveInfo","槽头结构")}</div>
+      <p class="note">每作逐字节比较 ${entries.length} 份原创快照，共 ${fmt(db.slots.bytes_per_image)} 字节。切换样例可以看出，文字、标签与图片描述会改变后续字段的位置。</p>
+      <div class="tiles"><label for="slotCase">快照</label>
+      <select id="slotCase">${entries.map(([key])=>`<option value="${key}">${escapeText(title(key))}</option>`).join("")}</select>
+      <span id="slotSize" class="hint"></span></div>
       <div class="runtime-grid">
         <div class="chart">
           <svg id="saveMap" viewBox="0 0 480 148" role="img" aria-label="原版存档各段占用的字节范围"></svg>
@@ -47,17 +59,44 @@ function progressPage(){
         </div>
         <div><div id="saveFields"></div><div class="tiles space">
           ${pill("fn/"+0x3de90,"生成快照")} ${pill("fn/"+0x3ee90,"读回快照")}
+          ${pill("fn/"+0x33fb0,"写入文件")} ${pill("fn/"+0x344c0,"读取文件")}
         </div></div>
       </div>
+      <p class="hint space" id="slotStats"></p>
       <h3 class="panel-title">读回 7 号槽时，脚本如何继续？</h3>
       <p class="hint space">第 2 帧改写两个变量，结束时读档。点击帧号比较最后一条指令和帧末处理后的线程。没有指令的帧不会记录变量。</p>
       <div class="tiles" id="resumeFrames">${db.restore.map(r=>`<button class="btn" data-restore="${r.frame}">第 ${r.frame} 帧</button>`).join("")}</div>
       <div id="resumeData" class="space"></div>
+      <p class="note">另一次对照把模型生成的快照交给原版读档，只将第一个普通变量从 111 改成 ${db.slots.checks.marker}。第 ${db.slots.checks.first_instruction_frame} 帧恢复执行时，原版读到 ${db.slots.checks.marker}。</p>
+    </div>
+    <div class="card">
+      <div class="line"><h2>4K 画面与存档预览</h2>${tag("显卡逐像素核对","good")}</div>
+      <p class="note">色块向右下移动。第 2 帧保存，第 3 帧把色块移到左上角并隐藏右缘的单像素竖线，随后读档。逐帧检查哪一帧进入缩略图，哪一帧决定角色位置。</p>
+      <div class="runtime-grid">
+        <div class="chart">
+          <svg id="slotStage" viewBox="0 0 3840 2160" role="img" aria-label="移动色块和右侧竖线的实际绘制坐标"></svg>
+          <div class="tiles space">
+            <button class="btn" id="slotPrev" aria-label="前一帧">←</button>
+            <input type="range" id="slotNumber" min="1" max="${db.slotStage.length}" value="2" aria-label="4K 存读档的帧号">
+            <button class="btn" id="slotNext" aria-label="后一帧">→</button>
+          </div>
+        </div>
+        <div><div id="slotData"></div><p class="hint space" id="slotNote"></p></div>
+      </div>
+      <p class="hint space">按顶点坐标绘制示意图。显卡用 3840×2160 窗口后缓冲测量，右缘线在缩小显示时可能不明显。实际桌面为 2560×1600。</p>
     </div></div>`;
-  const select = $("saveSection"), parts = db.save_layout.slice(0,-1);
-  const total = db.save_layout[parts.length].sample_offset;
-  const x = b => 12 + b * 456 / total;
+  const select = $("saveSection"), example = $("slotCase");
   function saveMap(i){
+    const key = example.value, row = db.slots.tests[key];
+    const total = row.bytes, x = b => 12 + b * 456 / total;
+    const parts = db.save_layout.slice(0,-1).map((s,j)=>{
+      const start = row.positions[s.key], end = row.positions[db.save_layout[j+1].key];
+      return {...s, sample_offset:start, sample_length:end-start};
+    });
+    $("slotSize").textContent = fmt(total)+" 字节 · 缩略图 "+row.thumb.join("×");
+    $("slotStats").textContent = "活动线程 "+row.threads.map(t=>t[0]).join("、")+"　普通变量 "+row.globals+
+      "　图像 "+row.graphs+"　分件 "+row.parts+"　文字槽 "+row.text+"　声音 "+row.sounds+
+      "　影片 "+row.movie+"　字符串 "+row.strings+"　表 "+row.tables;
     const s = parts[i], end = s.sample_offset + s.sample_length;
     select.value = i;
     $("savePrev").disabled = !i;
@@ -70,12 +109,13 @@ function progressPage(){
       <path d="M${center} 54V80L${label} 100" stroke="#ae471e" stroke-width="2" fill="none"/>
       <circle cx="${center}" cy="54" r="4" fill="#ad4515"/>
       <text x="${label}" y="122" text-anchor="middle" style="font-size:16px;font-weight:600;fill:#8e3a13">${escapeText(s.label)}</text>`;
-    $("saveFields").innerHTML = table(["双线程样例","观测值"],[
+    $("saveFields").innerHTML = table(["字段","观测值"],[
       ["段长",fmt(s.sample_length)+" 字节 "+tag(s.fixed?"固定":"可变")],
       ["偏移范围",fmt(s.sample_offset)+" 至 "+fmt(end-1)],
       ["写入 RVA",hex(s.write_rva)],["读回 RVA",hex(s.read_rva)]]);
   }
   select.onchange=()=>saveMap(+select.value);
+  example.onchange=()=>saveMap(+select.value);
   $("savePrev").onclick=()=>saveMap(+select.value-1);
   $("saveNext").onclick=()=>saveMap(+select.value+1);
   saveMap(14);
@@ -94,6 +134,29 @@ function progressPage(){
   }
   controls.forEach((btn,i)=>btn.onclick=()=>showResume(i));
   showResume(1);
+  const slotFrame = $("slotNumber");
+  function updateSlot(){
+    const i = +slotFrame.value, row = db.slotStage[i-1], [x,y] = row.tiles[0];
+    $("slotPrev").disabled = i===1;
+    $("slotNext").disabled = i===db.slotStage.length;
+    $("slotStage").innerHTML = '<rect width="3840" height="2160" fill="#000"/>'+
+      row.tiles.map(([x,y,w,h,c])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#${c.toString(16).padStart(6,"0")}"/>`).join("");
+    $("slotData").innerHTML = table(["观察点","第 "+i+" 帧"],[
+      ["时间增量",row.ticks+" 毫秒"],["色块左上角",x+", "+y],["最右一列",row.tiles.length===2?"可见":"已隐藏"],
+      ["预览读回",row.reads.length?row.views.slice(0,-1).map(v=>v.join("×")).join(" → "):"无"],
+      ["后缓冲 RGB 校验值","<code>"+row.rgb+"</code>"]]);
+    $("slotNote").textContent = [
+      "第一帧绘制之后，色块从横坐标 3100 出发。",
+      "预览在新一帧绘制之前读回。160×90 的缩略图对应上一帧，帧末存入的位置却已是 3200。",
+      "演示脚本移走色块。当前画面提交后，读回第 2 帧的运动进度。",
+      "脚本本轮没有执行指令，动画已继续 60 毫秒，横坐标从 3200 推进到 3260。",
+      "恢复运行，脚本检查动画，运动继续。","色块继续移动。",
+      "运动完成，色块停在目标点。","最后两帧的像素校验值相同。"][i-1];
+  }
+  slotFrame.oninput = updateSlot;
+  $("slotPrev").onclick = ()=>{slotFrame.stepDown();updateSlot()};
+  $("slotNext").onclick = ()=>{slotFrame.stepUp();updateSlot()};
+  updateSlot();
 }
 
 function runtimePage(){

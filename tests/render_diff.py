@@ -70,7 +70,9 @@ def main():
             errors.append(compare(observed, outputs[name], name))
         for group, code, size, slots, frames, mode, extra in sequences():
             sample = RenderReference(image)
-            actual = list(sample.sequence(code, size, PANEL, slots, frames, mode, **extra))
+            params = extra.copy()
+            monitor = params.pop("monitor", PANEL)
+            actual = list(sample.sequence(code, size, monitor, slots, frames, mode, **params))
             require(len(actual) == len(frames), "sequence frame count")
             for index, frame in enumerate(actual, 1):
                 name = f"{group}_{index}"
