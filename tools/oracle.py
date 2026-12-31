@@ -258,6 +258,8 @@ class Reference:
 
         def output(cpu, pc, size, _):
             sp = cpu.reg_read(ESP)
+            if pc in (0x430EDB, 0x430D66) and getattr(getattr(self, "text", None), "texture", None):
+                return  # text texture probes also execute the graph allocator and clear
             if pc == 0x430F11:
                 require(self.word(sp) <= 1024 * 1024 * 4, "unexpected buffer request")
                 cpu.reg_write(EAX, self.text.allocate(self.word(sp)) if hasattr(self, "text") else 0)

@@ -234,3 +234,8 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
 #timeValue{font:600 16px monospace;color:var(--green)}
 @media(max-width:1100px){.runtime-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:670px){.gap-list{grid-template-columns:minmax(0,1fr)}.milestone summary{font-size:12px;gap:7px}}
+.pixelPatch{width:100%;height:auto;display:block;background:#000;image-rendering:pixelated;margin:10px 0}
+#fontLab select{max-width:100%}
+#fontLab .grid>div,#fontLab .runtime-grid>div{min-width:0}
+#fontLab .line{flex-wrap:wrap;gap:12px}
+#fontRects{font-family:var(--mono);font-size:13px}

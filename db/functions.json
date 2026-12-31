@@ -44,6 +44,7 @@
   {"rva": 147872, "kind": "core", "names": ["Pixels::AdjustRGB"], "edges": [], "cut": []},
   {"rva": 148192, "kind": "core", "names": ["Pixels::CopyRows"], "edges": [{"at": 148263, "kind": "direct", "to": 292864}], "cut": []},
   {"rva": 148288, "kind": "core", "names": ["Pixels::Crossfade"], "edges": [], "cut": []},
+  {"rva": 148432, "kind": "core", "names": ["Graph::UploadTextRect"], "edges": [{"at": 148590, "kind": "indirect_call"}, {"at": 148666, "kind": "direct", "to": 292864}, {"at": 148717, "kind": "indirect_call"}], "cut": []},
   {"rva": 148736, "kind": "core", "names": ["Part::Tint"], "edges": [{"at": 148782, "kind": "direct", "to": 147872}], "cut": []},
   {"rva": 148816, "kind": "core", "names": ["Text::ComposeGlyph"], "edges": [], "cut": []},
   {"rva": 149488, "kind": "core", "names": ["Text::SetFont"], "edges": [], "cut": []},

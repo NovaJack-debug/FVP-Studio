@@ -28,8 +28,18 @@ def report():
     settings = read_json("settings")
     window = read_json("window")
     streams = read_json("streams")
+    fonts = read_json("fonts")
+    textures = read_json("textures")
     profiles = {p["id"] for p in read_json("profiles")}
     require(profiles == set(verified["verified_profiles"]) == set(samples), "incomplete profile set")
+    require(profiles == set(fonts["verified_profiles"]) == set(textures["verified_profiles"]) and
+            sum(len(f["samples"]) for f in fonts["families"]) == fonts["per_image"]["glyphs"] and
+            sum(len(f["scripts"]) for f in fonts["families"]) == fonts["per_image"]["scripts"],
+            "incomplete font data")
+    for trial in (textures["gdi"], textures["fixture"]):
+        require(len(trial["timeline"]) == len(trial["gpu"]) == trial["per_image"]["frames"] == 8 and
+                all(row["sharp_exact"] == row["duplicate_exact"] == row["aligned_exact"] == 3840*2160
+                    for row in trial["gpu"]), "incomplete UHD text comparison")
     require(profiles == set(window["verified_profiles"]) and
             all(sum(row[k] for row in window["cases"]) == total
                 for k, total in window["per_image"].items()), "incomplete window probes")
@@ -81,6 +91,9 @@ def report():
                 settings_files=settings["files_per_image"], settings_bytes=settings["bytes_per_image"],
                 settings_starts=settings["boot_tests"],
                 window_cases=len(window["cases"]), window_checks=window["per_image"],
+                font_families=len(fonts["families"]), font_checks=fonts["per_image"],
+                texture_checks=textures["gdi"]["per_image"], texture_clips=len(textures["gdi"]["clip_cases"]),
+                text_readbacks=sum(len(textures[t]["gpu"])*5 for t in ("fixture","gdi")),
                 stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
                 stream_scripts=len(streams["scripts"]), stream_calls=sum(streams["native_calls_rva"].values()),
                 render_records=render["records_per_image"] * len(profiles),
@@ -107,6 +120,8 @@ def markdown(r):
         f"- 已有行为测试的调用名为 **{ratio(r['api'])}**。包含 4 个共享空实现的名称。",
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",
+        f"- 每作用 [{r['font_families']} 种 GDI 字体](text.md#系统字体与纹理上传)比较 {r['font_checks']['glyphs']} 组字形与 {r['font_checks']['scripts']} 段原创输入，逐点检查 {r['font_checks']['surface_pixels']:,} 个文本框像素。",
+        f"- 两组八帧文字实验各核对 {r['texture_checks']['snapshots']} 个快照和 {r['texture_clips']} 组裁剪。另由研究程序在 x86、x64 分别回读 [{r['text_readbacks']} 帧 D3D9 输出](text.md#旧坐标与高清输出)。",
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
         f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",
@@ -119,7 +134,7 @@ def markdown(r):
         *(f"| {k} | {ratio(v)} | {v['remaining']:,} |" for k, v in r["profiles"].items()),
         "", "## 下一步验证", "",
         "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10])
-        or "全部注册名均有样例。下一步验证真实字体、过场中断、设备时序和长时间运行。",
+        or "全部注册名均有样例。下一步验证字体枚举、区域编码、过场中断、设备时序和长时间运行。",
         "", "更新时先复核七个构建，再运行 `python tools/progress.py --write`。省略 `--write` 可检查进度表是否与数据库一致。", ""]
     return "\n".join(rows)
 

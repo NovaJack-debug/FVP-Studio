@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 77,
+  "estimated_completion": 79,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -18,8 +18,8 @@
     {
       "name": "图层与渲染",
       "weight": 20,
-      "assessment": 75,
-      "done": "图层树、裁剪、投影、D3D9 命令、影片纹理、设备恢复、4K 窗口重置、存档预览和读档黑幕",
+      "assessment": 80,
+      "done": "图层树、裁剪、投影、D3D9 命令、影片与文字纹理、设备恢复、4K 窗口重置、存读档和旧坐标末次呈现",
       "todo": "长期运行、实际失焦和设备丢失、更多混合与转场、实体 4K 全屏验收"
     },
     {
@@ -32,9 +32,9 @@
     {
       "name": "文字",
       "weight": 10,
-      "assessment": 75,
-      "done": "字形掩模、描边阴影、外字、注音、换行、重绘、逐列显示与等待、历史",
-      "todo": "真实字体与区域编码、长段落与异常标记、真实显示和高清文字接入"
+      "assessment": 85,
+      "done": "五种 GDI 字体、描边阴影、外字、注音、换行、历史、逐列上传、清空重绘及双倍采样",
+      "todo": "字体列表与区域编码、长段落、缺字回退、复杂标记、跨设备显示"
     },
     {
       "name": "输入与计时",
@@ -79,7 +79,7 @@
     "total": 41850,
     "percent": 100.0
   },
-  "functions": 539,
+  "functions": 540,
   "layouts": 61,
   "profiles": {
     "iroseka": {
@@ -139,6 +139,29 @@
     "resets": 25,
     "records": 5315
   },
+  "font_families": 5,
+  "font_checks": {
+    "glyphs": 90,
+    "mask_bytes": 9400320,
+    "glyph_pixels": 55427,
+    "scripts": 15,
+    "steps": 820,
+    "snapshots": 35,
+    "surface_pixels": 395360
+  },
+  "texture_checks": {
+    "steps": 88,
+    "frames": 8,
+    "snapshots": 11,
+    "surface_pixels": 230637,
+    "copies": 7,
+    "clears": 4,
+    "copied_bytes": 128820,
+    "glyphs": 20,
+    "ruby": 4
+  },
+  "texture_clips": 12,
+  "text_readbacks": 80,
   "stream_cases": 13,
   "stream_checks": {
     "steps": 61,

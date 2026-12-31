@@ -1,0 +1,66 @@
+#pragma once
+#include "renderer.hpp"
+#include "studio_present.h"
+
+// Optional research adapter. The original script and Builder always operate in
+// their native coordinate system. Transform a copy of the emitted command list.
+namespace fvp::render {
+inline Plan doubleScene(Plan p, bool align) {
+    constexpr Size original{1920,1080}, uhd{3840,2160};
+    check(equal(p.views[0], original) && p.mode == 1 && equal(p.output, uhd),
+          "2x pass requires a 1920x1080 scene fitted to 3840x2160");
+    p.views[0] = p.views[1] = uhd;
+    U32 target = 0, texture = 0;
+    unsigned finals = 0;
+    for (auto& c : p.calls) {
+        auto& a = c.args;
+        switch (c.op) {
+        case Op::Alloc:
+            // 1080p scene/history/scratch use a padded 2048-square allocation.
+            // Leave preview targets and all Graph image tiles at source size.
+            if ((a[4] == 0 || a[0] == 1) && a[1] == 2048 && a[2] == 2048)
+                a[1] = a[2] = 4096;
+            else if (a[4] == 1 && std::find(p.textHandles.begin(), p.textHandles.end(), a[0]) != p.textHandles.end()) {
+                check(a[1] <= 1024 && a[2] <= 1024, "oversized logical text texture");
+                a[1] *= 2;
+                a[2] *= 2;
+            }
+            break;
+        case Op::Target: target = a[0]; break;
+        case Op::Texture: texture = a[0]; break;
+        case Op::View:
+            if (target == p.scene) {
+                check(a[0] == 1920 && a[1] == 1080, "unexpected scene viewport");
+                a[0] = 3840;
+                a[1] = 2160;
+            }
+            break;
+        case Op::Solid:
+        case Op::Draw:
+            if (target == p.scene) {
+                // The pixel center is already included in the final vertices.
+                // Moving after projection also preserves parent/camera effects.
+                for (auto& v : c.vertices) {
+                    v.x = (v.x+.5f)*2-.5f;
+                    v.y = (v.y+.5f)*2-.5f;
+                }
+            } else if (!target) {
+                check(c.op == Op::Draw && texture == p.scene, "unknown back-buffer draw");
+                // The useful area and its backing both double. UVs are invariant.
+                Quad corrected{};
+                check(fvp_align_quad(c.vertices.data(), uhd.width, uhd.height, corrected.data()),
+                      "unexpected final quad");
+                if (align) c.vertices = corrected;
+                ++finals;
+            }
+            break;
+        case Op::Mask:
+        case Op::Upload:
+            throw std::runtime_error("2x pass requires a separate full-resolution mask adapter");
+        default: break;
+        }
+    }
+    check(finals == 1, "expected one fitted output pass");
+    return p;
+}
+} // namespace fvp::render

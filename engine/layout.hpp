@@ -1185,14 +1185,47 @@ static_assert(offsetof(GlyphPrefix, width) == 0x6600);
 static_assert(offsetof(GlyphPrefix, height) == 0x6604);
 
 struct FontRasterPrefix {
-    std::uint8_t gap_0[0x14];
+    std::uint8_t gap_0[0x4];
+    ptr32 dc; // +0x4
+    std::uint8_t gap_8[0x8];
+    ptr32 previousFont; // +0x10
     ptr32 mask; // +0x14
-    std::uint8_t gap_18[0x14];
+    std::int32_t innerLeft; // +0x18
+    std::int32_t innerTop; // +0x1c
+    std::int32_t innerRight; // +0x20
+    std::int32_t innerBottom; // +0x24
+    std::uint8_t gap_28[0x4];
     GlyphPrefix glyph; // +0x2c
+    std::uint8_t textMetrics[56]; // +0x6634
+    std::uint32_t blackBoxX; // +0x666c
+    std::uint32_t blackBoxY; // +0x6670
+    std::int32_t originX; // +0x6674
+    std::int32_t originY; // +0x6678
+    std::int16_t cellIncX; // +0x667c
+    std::uint8_t gap_667E[0x2];
+    std::uint8_t outlinePrefix[96]; // +0x6680
+    std::int32_t ascent; // +0x66e0
+    std::uint8_t gap_66E4[0x70];
+    Vector32 bitmap; // +0x6754
 };
-static_assert(sizeof(FontRasterPrefix) == 0x6634);
+static_assert(sizeof(FontRasterPrefix) == 0x676c);
+static_assert(offsetof(FontRasterPrefix, dc) == 0x4);
+static_assert(offsetof(FontRasterPrefix, previousFont) == 0x10);
 static_assert(offsetof(FontRasterPrefix, mask) == 0x14);
+static_assert(offsetof(FontRasterPrefix, innerLeft) == 0x18);
+static_assert(offsetof(FontRasterPrefix, innerTop) == 0x1c);
+static_assert(offsetof(FontRasterPrefix, innerRight) == 0x20);
+static_assert(offsetof(FontRasterPrefix, innerBottom) == 0x24);
 static_assert(offsetof(FontRasterPrefix, glyph) == 0x2c);
+static_assert(offsetof(FontRasterPrefix, textMetrics) == 0x6634);
+static_assert(offsetof(FontRasterPrefix, blackBoxX) == 0x666c);
+static_assert(offsetof(FontRasterPrefix, blackBoxY) == 0x6670);
+static_assert(offsetof(FontRasterPrefix, originX) == 0x6674);
+static_assert(offsetof(FontRasterPrefix, originY) == 0x6678);
+static_assert(offsetof(FontRasterPrefix, cellIncX) == 0x667c);
+static_assert(offsetof(FontRasterPrefix, outlinePrefix) == 0x6680);
+static_assert(offsetof(FontRasterPrefix, ascent) == 0x66e0);
+static_assert(offsetof(FontRasterPrefix, bitmap) == 0x6754);
 
 struct ComposeStylePrefix {
     std::uint8_t gap_0[0x2];

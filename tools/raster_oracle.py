@@ -1,4 +1,4 @@
-"""Give the original font code a synthetic Win32 monochrome outline source."""
+"""Give the original font code a monochrome fixture or measured GDI data."""
 from unicorn import UC_HOOK_CODE
 from oracle import EAX, ECX, EIP, ESP, require
 
@@ -13,6 +13,7 @@ class OutlineSource:
     def __init__(self, r):
         self.r = r
         self.fonts = {}
+        self.provider = None
         self.serial = self.selected = 1
         r.pack(RASTER+4, "<I", 0xA0)
         r.pack(RASTER+0x14, "<I", MASK)
@@ -37,7 +38,8 @@ class OutlineSource:
             require(r.read(sp, "<i")[0] == int(expected/100), "font height formula")
             require(r.read(sp+4, "<12I") == (0,0,0,0,0,0,0,128,0,0,0,0), "font parameters")
             self.serial += 1
-            self.fonts[self.serial] = max(3, -r.read(sp, "<i")[0])
+            height = -r.read(sp, "<i")[0]
+            self.fonts[self.serial] = height if self.provider else max(3, height)
             result, drop = self.serial, 14
         elif pc == 0x42D1FB:
             self.fonts.pop(a)
@@ -50,7 +52,9 @@ class OutlineSource:
             result, drop = 1, 2
         elif pc == 0x4327EB:
             require((b,c) == (0xD4,RASTER+0x6680), "outline metrics address")
-            r.pack(c+0x60, "<I", self.fonts[self.selected])
+            height = self.fonts[self.selected]
+            ascent = self.provider.ascent(height) if self.provider else height
+            r.pack(c+0x60, "<I", ascent)
             result, drop = b, 3
         elif pc == 0x432819:
             pass  # GetLastError after an empty character
@@ -62,6 +66,15 @@ class OutlineSource:
             require(a == 0xA0 and c in (0,1) and d == RASTER+0x666C and matrix == 0x45D8F8,
                     "unexpected GetGlyphOutlineA")
             height = self.fonts[self.selected]
+            if self.provider:
+                _, box, raw = self.provider.get(height, b, c)
+                r.pack(d, "<IIiihh", *box)
+                if out:
+                    require(pc == 0x43288C and out == BITS and 0 < len(raw) == n <= 0x4000,
+                            "GDI bitmap bounds")
+                    cpu.mem_write(out, raw)
+                r.regs([(EAX, len(raw)), (EIP, pc+size), (ESP, sp+28)])
+                return
             advance = height if b > 255 else (height+1)//2
             width, rows = max(1,advance-2), height-2
             pitch = ((width+31)//32)*4

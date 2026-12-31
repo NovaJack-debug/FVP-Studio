@@ -7,7 +7,9 @@
 #include "renderer.hpp"
 #include "vm.hpp"
 #include "window_pump.hpp"
-#include "studio_present.h"
+#include "text_layer.hpp"
+#include "../tests/font_stage.hpp"
+#include "hd_scene.hpp"
 #include "../tests/card.h"
 #include "../tests/save_stage.hpp"
 #include "../tests/window_stage.hpp"
@@ -199,7 +201,31 @@ Plan composedPlan(const Request& req, bool align) {
     check(draws == 1, "presentation should use one quad");
     return result;
 }
+// The input is a built-in HCB program. No external bitmap or font data
+// is embedded in the probe. D3D9 blends straight ARGB over opaque black.
+struct TextImage {
+    const fvp::glyph::LayerView* view = nullptr;
+    int x = 0, y = 0, scale = 1;
+    bool sharp = false, samplePatch = false;
+    static U32 overBlack(U32 pixel) {
+        const unsigned alpha = pixel >> 24;
+        U32 rgb = 0;
+        for (int s = 0; s < 24; s += 8)
+            rgb |= ((((pixel >> s)&255)*alpha+127)/255) << s;
+        return rgb;
+    }
+    U32 pixel(int i, int j, int factor, bool high) const {
+        const int u = i-x*factor, v = j-y*factor;
+        if (u < 0 || v < 0 || u >= view->width*factor || v >= view->height*factor) return 0;
+        return overBlack(view->sample(u*2/factor, v*2/factor, high));
+    }
+};
+
 struct Counts {
+    U32 sharpExact = 0;
+    // Export a small RGB patch only for the algorithmically generated test glyphs.
+    static constexpr int patchX = 3394, patchY = 2002, patchW = 48, patchH = 20;
+    std::array<U32,patchW*patchH> patch{};
     U32 exact = 0, stripes = 0, seamErrors = 0, edgeErrors = 0;
     U32 checksum = 2166136261u;
     static U32 slotPixel(int frame, int x, int y) {
@@ -224,15 +250,20 @@ struct Counts {
         return result;
     }
     void measure(IDirect3DSurface9* readback, Size area, int layout, int frame = 0, unsigned alpha = 0,
-                 int scriptCounter = 0) {
+                 int scriptCounter = 0, const TextImage* text = nullptr) {
         D3DLOCKED_RECT lock{};
         ok(readback->LockRect(&lock, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
         for (int y = 0; y < area.height; ++y) {
             const auto* line = reinterpret_cast<const U32*>(
                 static_cast<const BYTE*>(lock.pBits) + y * lock.Pitch);
+            if (text && text->samplePatch && area.width == 3840 && y >= patchY && y < patchY+patchH)
+                for (int i = 0; i < patchW; ++i)
+                    patch[(y-patchY)*patchW+i] = line[patchX+i] & 0xffffffu;
             for (int x = 0; x < area.width; ++x) {
-                const auto diff = line[x] ^ (scriptCounter ? windowPixel(scriptCounter, x, y) :
+                const auto diff = line[x] ^ (text ? text->pixel(x,y,text->scale,text->sharp) :
+                    scriptCounter ? windowPixel(scriptCounter, x, y) :
                     frame ? darken(slotPixel(frame, x, y), alpha) : expected_rgb(x, y, layout));
+                if (text && area.width == 3840 && (line[x] & 0xFFFFFF) == text->pixel(x,y,2,true)) ++sharpExact;
                 checksum = fold_rgb(checksum, line[x]);
                 if (!(diff & 0xffff00)) ++stripes;
                 if (!(diff & 0xffffff)) {
@@ -267,6 +298,7 @@ struct Probe {
     D3DSURFACE_DESC bb{}, rt{};
     D3DSURFACE_DESC movie{};
     Counts image{}, screen{};
+    TextImage text{};
     unsigned quads = 0, reads = 0, presents = 0, views = 0;
     bool masked = false;
     unsigned maskReads = 0;
@@ -320,7 +352,7 @@ struct Probe {
         factory.create(dev.p, w, h, use, D3DPOOL(pool), &t.tex.p);
         ok(t.tex->GetSurfaceLevel(0, &t.surf.p), "GetSurfaceLevel");
         if (id == plan.scene) ok(t.surf->GetDesc(&rt), "scene GetDesc");
-        if (pool != D3DPOOL_MANAGED) return;
+        if (pool != D3DPOOL_MANAGED || text.view) return;
         const U32 bgTiles = ((req.image.size.width + w - 1) / w) * ((req.image.size.height + h - 1) / h);
         const bool front = overlay && id >= plan.firstImage + bgTiles;
         const Size size = front ? Size{513, 257} : req.image.size;
@@ -371,12 +403,17 @@ struct Probe {
         // After EndScene and before Present. Never sample the composited desktop.
         ok(dev->GetRenderTargetData(surface(plan.scene), surface(1)), "read scene");
         const int layout = masked ? CARD_MASK : overlay ? CARD_OVERLAY : CARD_BASE;
-        image.measure(surface(1), req.canvas, layout, slotFrame, slotAlpha, scriptCounter);
+        image.measure(surface(1), req.canvas, layout, slotFrame, slotAlpha, scriptCounter, text.view ? &text : nullptr);
         Com<IDirect3DSurface9> cpu;
         ok(dev->CreateOffscreenPlainSurface(bb.Width, bb.Height, bb.Format, D3DPOOL_SYSTEMMEM,
                                             &cpu.p, nullptr), "create readback");
         ok(dev->GetRenderTargetData(back.p, cpu.p), "read back buffer");
-        screen.measure(cpu.p, plan.output, layout, slotFrame, slotAlpha, scriptCounter);
+        auto reference = text;
+        if (reference.view && reference.scale == 1) {
+            reference.scale = 2;
+            reference.sharp = true;  // compare a 1080p upscale with the 4K reference
+        }
+        screen.measure(cpu.p, plan.output, layout, slotFrame, slotAlpha, scriptCounter, text.view ? &reference : nullptr);
     }
     void applyMask(U32 cpu, U32 w, U32 h) {
         D3DLOCKED_RECT lock{};
@@ -562,6 +599,92 @@ struct Probe {
             if (configured) execute(command);
         }
     }
+    void updateText() {
+        auto& tex = items.at(plan.firstImage);
+        D3DSURFACE_DESC info{};
+        ok(tex.surf->GetDesc(&info), "text texture description");
+        const auto& view = *text.view;
+        check(info.Width >= UINT(view.width*text.scale) && info.Height >= UINT(view.height*text.scale),
+              "invalid text texture");
+        D3DLOCKED_RECT lock{};
+        ok(tex.tex->LockRect(0, &lock, nullptr, 0), "LockRect(text)");
+        for (UINT y = 0; y < info.Height; ++y) {
+            auto* out = reinterpret_cast<U32*>(static_cast<BYTE*>(lock.pBits)+y*lock.Pitch);
+            for (UINT x = 0; x < info.Width; ++x)
+                out[x] = view.sample(int(x*2)/text.scale, int(y*2)/text.scale, text.sharp);
+        }
+        ok(tex.tex->UnlockRect(0), "UnlockRect(text)");
+    }
+
+    void textSequence(const char* key, int scale, bool high, bool realFont, int legacy = 0) {
+        const fvp::Program program({std::begin(font_stage_hcb), std::end(font_stage_hcb)});
+        auto vm = std::make_unique<fvp::Vm>(program);
+        auto& host = vm->host;
+        auto& d = host.display;
+        d.presentation.select({1920,1080}, {{3840,2160}});
+        host.typeset.hd = true;
+        if (realFont) host.typeset.font = fvp::glyph::systemFont("MS PGothic");
+        Request r = req;
+        if (legacy) r.canvas = {1920,1080};
+        Builder builder(r);
+        unsigned remaining = 10000, frame = 0;
+        for (int ticks : font_ticks) {
+            fvp::Sample sample;
+            sample.ticks = ticks;
+            sample.client = {1920,1080};
+            sample.pointerOver = true;
+            vm->runFrame(sample, [](const fvp::Vm&, fvp::Address){}, remaining, true);
+            auto& p = d.primitives[40];
+            const auto& slot = d.text[1];
+            check(p.kind == 5 && p.text == 1 && p.x == 1679 && p.y == 993 &&
+                  slot.width == 241 && slot.height == 87, "unexpected text layer");
+            const fvp::glyph::LayerView view(host.typeset.buffers[1]);
+            text = {&view, p.x, p.y, scale, high, !realFont && frame == 3};
+            if (legacy) {
+                const auto& native = builder.frame(d, {{4097, {view.width, view.height}}});
+                plan = doubleScene(native, legacy == 2);
+            } else {
+                p.x *= scale;
+                p.y *= scale;
+                plan = builder.frame(d, {{4097, {scale*view.width, scale*view.height}}});
+                p.x = text.x;
+                p.y = text.y;
+            }
+            check(plan.firstImage && plan.firstImage == plan.textHandles.at(1), "text resource mismatch");
+            image = screen = Counts{};
+            const unsigned before = quads;
+            for (const auto& cmd : plan.calls) {
+                if (cmd.op == Op::Begin) updateText();
+                execute(cmd);
+            }
+            ++frame;
+            text.view = nullptr;
+            vm->finishFrame();
+            const auto n = view.counts();
+            std::cout << "{\"case\":\"" << key << "\",\"frame\":" << frame
+                      << ",\"scene\":[" << req.canvas.width << ',' << req.canvas.height << ']'
+                      << ",\"back\":[" << bb.Width << ',' << bb.Height << ']'
+                      << ",\"layer\":[" << scale*view.width << ',' << scale*view.height << ']'
+                      << ",\"draws\":" << quads-before << ",\"visible\":" << n.visible
+                      << ",\"detail\":" << n.detail << ",\"scene_exact\":" << image.exact
+                      << ",\"back_exact\":" << screen.exact << ",\"sharp_exact\":" << screen.sharpExact
+                      << ",\"scene_rgb32\":" << image.checksum << ",\"back_rgb32\":" << screen.checksum;
+            if (text.samplePatch) {
+                std::cout << ",\"patch\":\"" << std::hex << std::setfill('0');
+                for (auto pixel : screen.patch) std::cout << std::setw(6) << pixel;
+                std::cout << std::dec << std::setfill(' ') << '"';
+            }
+            std::cout << '}' << std::endl;
+            check(presents == frame && image.exact == UINT(req.canvas.width*req.canvas.height),
+                  "text scene does not match original texels");
+            if (scale == 2 && legacy != 1)
+                check(screen.exact == bb.Width*bb.Height && image.checksum == screen.checksum,
+                      "4K text presentation lost pixels");
+            if (n.detail && (!high || legacy == 1))
+                check(screen.sharpExact < bb.Width*bb.Height, "text negative control was inconclusive");
+        }
+    }
+
     void slotSequence(bool transitions) {
         // Same script and ticks as the reference CPU. Here the windowed
         // back buffer matches the canvas for direct pixel comparison.
@@ -801,7 +924,7 @@ struct Probe {
 };
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     try {
         Com<IDirect3D9> api;
         api.p = Direct3DCreate9(D3D_SDK_VERSION);
@@ -819,6 +942,25 @@ int main() {
         }
         TextureFactory factory;
         const bool square = (caps.TextureCaps & D3DPTEXTURECAPS_SQUAREONLY) != 0;
+        if (argc == 2) {
+            const std::string key = argv[1];
+            check(key == "--text" || key == "--text-fixture", "expected --text or --text-fixture");
+            const bool real = key == "--text";
+            Request r;
+            r.canvas = {1920,1080};
+            r.monitor = {3840,2160};
+            r.square = square;
+            Probe(r,factory,api.p,false).textSequence("linear",1,false,real);
+            r.canvas = r.monitor;
+            r.mode = 0;
+            Probe(r,factory,api.p,false).textSequence("duplicate",2,false,real);
+            Probe(r,factory,api.p,false).textSequence("sharp",2,true,real);
+            r.mode = 1;
+            Probe(r,factory,api.p,false).textSequence("legacy",2,true,real,1);
+            Probe(r,factory,api.p,false).textSequence("aligned",2,true,real,2);
+            return 0;
+        }
+        check(argc == 1, "unexpected arguments");
         std::cout << "{\"windowed\":true,\"hal\":true,\"d3dx31\":" << (factory.d3dx ? "true" : "false")
                   << ",\"uhd_mode\":" << (uhdMode ? "true" : "false")
                   << ",\"desktop\":[" << dm.Width << ',' << dm.Height << "],\"max_texture\":["

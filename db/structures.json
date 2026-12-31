@@ -312,8 +312,23 @@
   {
     "name": "FontRaster", "size": null, "description": "字形工作区的已知前缀。",
     "fields": [
+      {"offset":4,"type":"ptr32","name":"dc","note":"选择字体的内存设备上下文","evidence_rva":206734},
+      {"offset":16,"type":"ptr32","name":"previousFont","note":"完成测量或取图后恢复的旧字体","evidence_rva":206755},
       {"offset":20,"type":"u8*","name":"mask","note":"分类掩模，行跨度为 384 字节","evidence_rva":154584},
-      {"offset":44,"type":"Glyph","name":"glyph","note":"正文及注音共用的逻辑字形区","evidence_rva":154557}
+      {"offset":24,"type":"i32","name":"innerLeft","note":"描边宽度","evidence_rva":207032},
+      {"offset":28,"type":"i32","name":"innerTop","note":"描边宽度","evidence_rva":207035},
+      {"offset":32,"type":"i32","name":"innerRight","note":"水平前进量加单侧描边","evidence_rva":207029},
+      {"offset":36,"type":"i32","name":"innerBottom","note":"四倍字号减阴影和单侧描边","evidence_rva":207057},
+      {"offset":44,"type":"Glyph","name":"glyph","note":"正文及注音共用的逻辑字形区","evidence_rva":154557},
+      {"offset":26164,"type":"u8[56]","name":"textMetrics","note":"GetTextMetricsA 输出区","evidence_rva":206747},
+      {"offset":26220,"type":"u32","name":"blackBoxX","note":"单色位图宽，空白时原版置为 1","evidence_rva":207145},
+      {"offset":26224,"type":"u32","name":"blackBoxY","note":"单色位图高，空白时原版置为 1","evidence_rva":207157},
+      {"offset":26228,"type":"i32","name":"originX","note":"字形相对笔尖的水平偏移，可为负","evidence_rva":207176},
+      {"offset":26232,"type":"i32","name":"originY","note":"字形上边缘到基线的距离","evidence_rva":207194},
+      {"offset":26236,"type":"i16","name":"cellIncX","note":"四倍尺度下的水平前进量","evidence_rva":207016},
+      {"offset":26240,"type":"u8[96]","name":"outlinePrefix","note":"GetOutlineTextMetricsA 写入的 0xD4 字节中，位于上升部高度之前的部分","evidence_rva":206814},
+      {"offset":26336,"type":"i32","name":"ascent","note":"基线位置，取自 OUTLINETEXTMETRICA.otmAscent","evidence_rva":207151},
+      {"offset":26452,"type":"Vector32","name":"bitmap","note":"单色位图字节向量，每行按四字节对齐","evidence_rva":206938}
     ]
   },
   {

@@ -20,7 +20,7 @@ C++17 模型使用标准库和随仓库提供的 [stb_vorbis 1.22](third_party/s
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
-x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -municode -s engine/main.cpp engine/stream.cpp -o build/fvp-model.exe
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -municode -s engine/main.cpp engine/stream.cpp engine/system_font.cpp -lgdi32 -o build/fvp-model.exe
 python tests/fixtures.py
 python tests/test_model.py
 python tools/progress.py
@@ -30,7 +30,7 @@ python tools/viewer.py
 32 位版本使用 LLVM-MinGW 另行验证。两个程序读取同一份脚本，比较同一组预期结果。
 
 ```powershell
-i686-w64-mingw32-clang++ -std=c++17 -O2 -municode -static -s engine/main.cpp engine/stream.cpp -o build/fvp-model-x86.exe
+i686-w64-mingw32-clang++ -std=c++17 -O2 -municode -static -s engine/main.cpp engine/stream.cpp engine/system_font.cpp -lgdi32 -o build/fvp-model-x86.exe
 python tests/test_model.py build/fvp-model-x86.exe
 ```
 
@@ -42,7 +42,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-也可以直接使用本地的 C++17 编译器。Windows 的入口为 `wmain`，MinGW 需要 `-municode`。其他平台的入口为 `main`，默认程序名为 `build/fvp-model`。下文的 `python` 指向本地解释器即可。
+也可以直接使用本地的 C++17 编译器。Windows 构建还需要编译 `engine/system_font.cpp` 并链接 `gdi32`。其他平台编译同一文件时采用无 GDI 的实现。Windows 的入口为 `wmain`，MinGW 需要 `-municode`。其他平台的入口为 `main`，默认程序名为 `build/fvp-model`。下文的 `python` 指向本地解释器即可。
 
 ## 查接口、看伪代码和运行示例
 
@@ -81,9 +81,11 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 87 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 97 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
-| [函数索引](tools/flow.py) | 追踪指定的 539 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [函数索引](tools/flow.py) | 追踪指定的 540 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [系统字体](tests/font_diff.py) | 每作 90 组字形、15 段原创 HCB。先比较尺寸和分类掩模，再比较字形及完整文本框。 | 两个实现从本机 GDI 取得原始数据，可能因系统和字体版本而异。 |
+| [文字上传与高清输出](tests/text_stage_diff.py) | 原版逐行上传、重绘和清空。另对照双倍采样及 [80 帧窗口回读](experiments.md#文字显卡对照)。 | 原版与研究扩展分开计算。显卡使用固定脚本，未重放商业剧情。 |
 | [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
@@ -113,11 +115,15 @@ python tests/slot_diff.py @games
 python tests/settings_diff.py @games
 python tests/window_diff.py @games
 python tests/stream_diff.py @games --also-model build/fvp-model-x86.exe
+python tests/font_diff.py @games --also-model build/fvp-model-x86.exe
+python tests/text_stage_diff.py @games --also-model build/fvp-model-x86.exe
 ```
+
+最后两项使用 Windows GDI。默认核对同机的原版与模型，另加 `--strict` 会比较库中记录的字体和数值。要重建文字上传记录还需提供[两组显卡日志](experiments.md#文字显卡对照)。
 
 静态扫描和普通离线回归只需要 Python 标准库。Capstone 用于函数索引，Unicorn 用于原版片段对照。传入全部七组目录并加 `--write` 才会更新各自负责的数据库记录。修改结构、注册或指令清单后，用 `python tools/generate.py --write` 重建头文件，再重新编译和测试。不带 `--write` 的生成器仅核对差异。确认七个样本的行为和语义表一致后，运行 `python tools/progress.py --write` 同步进度表与离线页面数据，再生成查看器。模块估计来自 [scope.json](db/scope.json)，需人工复核。
 
-[原版片段执行器](tools/oracle.py)使用隔离的 32 位内存。只将代码节映成可执行，未启动游戏进程或执行 PE 入口。登记阶段观察调用实参，代替实际分配。绑定阶段保留原版名称查找、参数比较和写表代码，用确定的 ASCII 顺序替代系统排序。文件载入从已经在内存中的原创 HCB 开始。[资源对照](tools/resources_oracle.py)提供原创 BIN 和散文件的只读内存句柄，保留原版索引查找、解压和图像上传代码。字体目录、分配器、GPU 对象和适配器枚举由测试夹具提供。文字对照在 GDI 接口提供合成度量与黑白位图，原版完整执行所测文字流的排版、图像外字和分帧更新。两个独立的字形函数直接使用合成掩模、颜色和缓冲进行比对。
+[原版片段执行器](tools/oracle.py)使用隔离的 32 位内存。只将代码节映成可执行，未启动游戏进程或执行 PE 入口。登记阶段观察调用实参，代替实际分配。绑定阶段保留原版名称查找、参数比较和写表代码，用确定的 ASCII 顺序替代系统排序。文件载入从已经在内存中的原创 HCB 开始。[资源对照](tools/resources_oracle.py)提供原创 BIN 和散文件的只读内存句柄，保留原版索引查找、解压和图像上传代码。字体目录、分配器、GPU 对象和适配器枚举由测试夹具提供。常规文字对照在 GDI 接口提供合成度量与黑白位图，原版完整执行所测文字流的排版、图像外字和分帧更新。两个独立的字形函数直接使用合成掩模、颜色和缓冲进行比对。
 
 [声音](tools/sound_oracle.py)和[影片](tools/movie_oracle.py)使用内存端点。声音输入是原创静音 PCM 和从测试代码生成的 Vorbis 静音流，影片输入是人工指定的到达和结束事件。
 

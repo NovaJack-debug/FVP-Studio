@@ -1,0 +1,2717 @@
+{
+  "per_image": {
+    "glyphs": 90,
+    "mask_bytes": 9400320,
+    "glyph_pixels": 55427,
+    "scripts": 15,
+    "steps": 820,
+    "snapshots": 35,
+    "surface_pixels": 395360
+  },
+  "families": [
+    {
+      "requested": "MS Gothic",
+      "actual": "MS Gothic",
+      "charset": 128,
+      "samples": [
+        {
+          "word": 73,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            16,
+            69,
+            15,
+            70,
+            46,
+            78
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            103715,
+            733,
+            0,
+            0
+          ],
+          "digest": "dbb61a6f93c4a402f1e6ed7cf2639fecc4f2ca67dc01dea142e976c261616194"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            43,
+            70,
+            1,
+            70,
+            46,
+            78
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            102844,
+            1604,
+            0,
+            0
+          ],
+          "digest": "c14943ec3864bdbbd183e7a0c360c18f0930892fb8366e7df0121885e5e39002"
+        },
+        {
+          "word": 105,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            7,
+            70,
+            19,
+            70,
+            46,
+            78
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            104042,
+            406,
+            0,
+            0
+          ],
+          "digest": "b111caa6124713cdf104c30576acfa7b6483e9b8ae4d89fc2779521accd04b84"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            39,
+            63,
+            1,
+            64,
+            42,
+            71
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            101799,
+            1315,
+            757,
+            577
+          ],
+          "digest": "354a6b7fe4a1e3272470bc092ebf5cc79014f330437b542332fac703e3fcb7c0"
+        },
+        {
+          "word": 73,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            15,
+            63,
+            13,
+            64,
+            42,
+            71
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            103192,
+            602,
+            332,
+            322
+          ],
+          "digest": "0983337bd7a90923baba86a3c4c6e0f1d074856d958857a0d3906664b60a84e8"
+        },
+        {
+          "word": 106,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            23,
+            75,
+            7,
+            64,
+            42,
+            71
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            103146,
+            536,
+            370,
+            396
+          ],
+          "digest": "4165080132fe5b0eae566512889f5141dc14e98fe721d7043dc436475e879b38"
+        },
+        {
+          "word": 32,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            46,
+            78
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "fa54906e6c994d184036e52498cc80368dc43b6ef698769ccd09157e7103b614"
+        },
+        {
+          "word": 33088,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            91,
+            78
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "c7e1dff1eead2d109654c5d64247ac7c6ba84fe11420a23e5abc65e2d55cd836"
+        },
+        {
+          "word": 103,
+          "style": [
+            13,
+            0,
+            3
+          ],
+          "request": -46,
+          "geometry": [
+            20,
+            31,
+            2,
+            25,
+            23,
+            40
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            103959,
+            282,
+            0,
+            207
+          ],
+          "digest": "46574768a372a5adb682054120a9a00b841e2f9f81a2c99d66078bf909cede35"
+        },
+        {
+          "word": 33440,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            66,
+            74,
+            11,
+            67,
+            84,
+            71
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            100676,
+            1909,
+            967,
+            896
+          ],
+          "digest": "17713beaf88d5f2f2075559f335a3e50ddefd58b36a3d0748c6f05700c490094"
+        },
+        {
+          "word": 37882,
+          "style": [
+            40,
+            3,
+            4
+          ],
+          "request": -142,
+          "geometry": [
+            87,
+            107,
+            28,
+            102,
+            142,
+            122
+          ],
+          "width": 38,
+          "measure": 38,
+          "classes": [
+            96001,
+            4769,
+            2256,
+            1422
+          ],
+          "digest": "298daac0cda1f5de40579f8fa144ee9ff6f6e5ef7789f9199ed6844b16e81a35"
+        },
+        {
+          "word": 33661,
+          "style": [
+            64,
+            4,
+            6
+          ],
+          "request": -229,
+          "geometry": [
+            184,
+            149,
+            22,
+            150,
+            230,
+            197
+          ],
+          "width": 61,
+          "measure": 61,
+          "classes": [
+            91532,
+            8117,
+            2738,
+            2061
+          ],
+          "digest": "f2631f4f9cfa18bb2e1f3738cc99ed802010e7c1cc1d4afd6714886f32057a9d"
+        },
+        {
+          "word": 35982,
+          "style": [
+            12,
+            1,
+            0
+          ],
+          "request": -43,
+          "geometry": [
+            30,
+            37,
+            4,
+            33,
+            44,
+            37
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            103720,
+            501,
+            227,
+            0
+          ],
+          "digest": "1be115e0c3d1a3b5b0bdeab2d4f93b98ac167ab56cafb543bf65c1f616e0d97f"
+        },
+        {
+          "word": 33442,
+          "style": [
+            8,
+            0,
+            0
+          ],
+          "request": -30,
+          "geometry": [
+            24,
+            21,
+            4,
+            21,
+            30,
+            26
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            104323,
+            125,
+            0,
+            0
+          ],
+          "digest": "8f6563a21df6bb2d77a9b1558e748b8af4edde4c64cee6ae1138fdcca60ca036"
+        },
+        {
+          "word": 121,
+          "style": [
+            17,
+            3,
+            2
+          ],
+          "request": -57,
+          "geometry": [
+            24,
+            38,
+            2,
+            31,
+            29,
+            49
+          ],
+          "width": 10,
+          "measure": 10,
+          "classes": [
+            103585,
+            313,
+            409,
+            141
+          ],
+          "digest": "f850da504d7c4515ab55517b94849b840f7efc4020e5f42e2e63464b35027303"
+        },
+        {
+          "word": 81,
+          "style": [
+            32,
+            0,
+            8
+          ],
+          "request": -114,
+          "geometry": [
+            49,
+            92,
+            4,
+            88,
+            57,
+            98
+          ],
+          "width": 17,
+          "measure": 17,
+          "classes": [
+            100951,
+            2079,
+            0,
+            1418
+          ],
+          "digest": "fd8c426591e704fff392ff0b22755dc55963d993d34d001e6ffee9c0fc48a87f"
+        },
+        {
+          "word": 48,
+          "style": [
+            24,
+            5,
+            0
+          ],
+          "request": -81,
+          "geometry": [
+            34,
+            61,
+            3,
+            62,
+            41,
+            70
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            102322,
+            927,
+            1199,
+            0
+          ],
+          "digest": "062ba2049a29774bcf9f8ebadcd1d41887aa918490796495731884f23e9db83a"
+        },
+        {
+          "word": 35284,
+          "style": [
+            36,
+            6,
+            6
+          ],
+          "request": -119,
+          "geometry": [
+            105,
+            104,
+            6,
+            95,
+            120,
+            102
+          ],
+          "width": 35,
+          "measure": 35,
+          "classes": [
+            93817,
+            3811,
+            4647,
+            2173
+          ],
+          "digest": "41d09f61566c65e563a72f6b2a0855963d72f38dd6cf8f30e305cebf9228866a"
+        }
+      ],
+      "scripts": [
+        {
+          "case": "mixed",
+          "steps": 57,
+          "snapshots": 2,
+          "pixels": 36288,
+          "states": [
+            [
+              3,
+              74,
+              2
+            ],
+            [
+              3,
+              74,
+              3
+            ]
+          ],
+          "digest": "ca0b8b6312836fbf0b3e15871656ac533568898128e3d82dcd40c5da4694a57d"
+        },
+        {
+          "case": "wrapping",
+          "steps": 53,
+          "snapshots": 3,
+          "pixels": 25920,
+          "states": [
+            [
+              1,
+              52,
+              2
+            ],
+            [
+              1,
+              78,
+              3
+            ],
+            [
+              1,
+              78,
+              4
+            ]
+          ],
+          "digest": "e1f484a70279545827f553e9fe564e85163c919a26973518c570baf1d4880b02"
+        },
+        {
+          "case": "clipped",
+          "steps": 54,
+          "snapshots": 2,
+          "pixels": 16864,
+          "states": [
+            [
+              0,
+              26,
+              1
+            ],
+            [
+              0,
+              68,
+              2
+            ]
+          ],
+          "digest": "8e4ab13864380f515ee595c6122174c46119fe8b11622d61f70392e7fb84d0df"
+        }
+      ]
+    },
+    {
+      "requested": "MS PGothic",
+      "actual": "MS PGothic",
+      "charset": 128,
+      "samples": [
+        {
+          "word": 73,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            16,
+            61,
+            3,
+            62,
+            22,
+            78
+          ],
+          "width": 6,
+          "measure": 6,
+          "classes": [
+            103787,
+            661,
+            0,
+            0
+          ],
+          "digest": "1192c831309c1fc5f83455e99cc406f2740e4e3ef5368de9edb1a7f52aeb2a88"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            66,
+            62,
+            1,
+            62,
+            68,
+            78
+          ],
+          "width": 17,
+          "measure": 17,
+          "classes": [
+            102783,
+            1665,
+            0,
+            0
+          ],
+          "digest": "0cebf8882c371524567af33f6309a4cf6c85d960e67f22a2e9942ad4986857ea"
+        },
+        {
+          "word": 105,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            7,
+            61,
+            6,
+            62,
+            19,
+            78
+          ],
+          "width": 5,
+          "measure": 5,
+          "classes": [
+            104098,
+            350,
+            0,
+            0
+          ],
+          "digest": "397fdaba4abf3510653eeb70b6507e4502404a9800186315b76d242d4c40b0b8"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            60,
+            56,
+            1,
+            56,
+            62,
+            71
+          ],
+          "width": 18,
+          "measure": 18,
+          "classes": [
+            101630,
+            1376,
+            761,
+            681
+          ],
+          "digest": "9b9c61fc3e878fba58ae07ac013f9275f7584bc2eaab11c7812965a2e4d74672"
+        },
+        {
+          "word": 73,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            15,
+            55,
+            3,
+            56,
+            20,
+            71
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            103320,
+            538,
+            300,
+            290
+          ],
+          "digest": "8572d9ae71a7216e55476842a439993cfba5e1c195626a0b32d0a6dcdb81b603"
+        },
+        {
+          "word": 106,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            22,
+            67,
+            -10,
+            56,
+            18,
+            71
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            103398,
+            462,
+            274,
+            314
+          ],
+          "digest": "9900363fe809d05e728958ef47a45135b21d2c51c95b99044b931a8b2cbe0581"
+        },
+        {
+          "word": 32,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            28,
+            78
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "19b5ab279814654926ba210d0e01d06eac6a95ea315f07b954ed7a5fa7337b45"
+        },
+        {
+          "word": 33088,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            60,
+            78
+          ],
+          "width": 15,
+          "measure": 15,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "6a0f78994c11128c7772ad85061f283918f4e0d88bf700f6db2e071ac3845eeb"
+        },
+        {
+          "word": 103,
+          "style": [
+            13,
+            0,
+            3
+          ],
+          "request": -46,
+          "geometry": [
+            20,
+            27,
+            1,
+            21,
+            21,
+            40
+          ],
+          "width": 6,
+          "measure": 6,
+          "classes": [
+            103997,
+            261,
+            0,
+            190
+          ],
+          "digest": "2db0d233d8db0adf986deab5366563285dadd35600aad1350cd3d26eedc1fed9"
+        },
+        {
+          "word": 33440,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            66,
+            74,
+            6,
+            67,
+            78,
+            71
+          ],
+          "width": 22,
+          "measure": 22,
+          "classes": [
+            100679,
+            1906,
+            969,
+            894
+          ],
+          "digest": "cf07d3e4f3951dd8bbfa7a825067428bf453028b65d2be09de14d101bd0f7e0b"
+        },
+        {
+          "word": 37882,
+          "style": [
+            40,
+            3,
+            4
+          ],
+          "request": -142,
+          "geometry": [
+            87,
+            107,
+            28,
+            102,
+            142,
+            122
+          ],
+          "width": 38,
+          "measure": 38,
+          "classes": [
+            96001,
+            4769,
+            2256,
+            1422
+          ],
+          "digest": "9bda574327d17e7c197006b510de7a59eb1680f68adf4cf3f541ca372047aa41"
+        },
+        {
+          "word": 33661,
+          "style": [
+            64,
+            4,
+            6
+          ],
+          "request": -229,
+          "geometry": [
+            184,
+            149,
+            13,
+            150,
+            207,
+            197
+          ],
+          "width": 56,
+          "measure": 56,
+          "classes": [
+            91534,
+            8119,
+            2734,
+            2061
+          ],
+          "digest": "4c1930c0f170f7e81744dc97bce0c5219b62e12dfefbb051e2befa2a2a4a8f65"
+        },
+        {
+          "word": 35982,
+          "style": [
+            12,
+            1,
+            0
+          ],
+          "request": -43,
+          "geometry": [
+            30,
+            37,
+            4,
+            33,
+            43,
+            37
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            103720,
+            501,
+            227,
+            0
+          ],
+          "digest": "369567d6c04e9483b102c1b6afc3e996e58b593f76654f760bc4c87eb01704ed"
+        },
+        {
+          "word": 33442,
+          "style": [
+            8,
+            0,
+            0
+          ],
+          "request": -30,
+          "geometry": [
+            24,
+            21,
+            2,
+            21,
+            28,
+            26
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            104328,
+            120,
+            0,
+            0
+          ],
+          "digest": "8bf473ee07d75ff19a8cac74b493d5fa82449f7dcedfcee352755ebbbaee71df"
+        },
+        {
+          "word": 121,
+          "style": [
+            17,
+            3,
+            2
+          ],
+          "request": -57,
+          "geometry": [
+            26,
+            33,
+            0,
+            26,
+            27,
+            49
+          ],
+          "width": 9,
+          "measure": 9,
+          "classes": [
+            103666,
+            280,
+            371,
+            131
+          ],
+          "digest": "526a8b291bdb4520247d9072ca320973552e0a401c3590773d14d42eee4f6a3e"
+        },
+        {
+          "word": 81,
+          "style": [
+            32,
+            0,
+            8
+          ],
+          "request": -114,
+          "geometry": [
+            66,
+            82,
+            7,
+            78,
+            81,
+            98
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            100884,
+            2172,
+            0,
+            1392
+          ],
+          "digest": "f4e8f9104220f99450cdca8d1123d1d7973e1c309913aadd94adbebc3868a49d"
+        },
+        {
+          "word": 48,
+          "style": [
+            24,
+            5,
+            0
+          ],
+          "request": -81,
+          "geometry": [
+            35,
+            55,
+            3,
+            56,
+            41,
+            70
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            102435,
+            894,
+            1119,
+            0
+          ],
+          "digest": "2e6c063cf44cb11b10d132ea2b76a25e4e72f624168c1fa1be8c457987896455"
+        },
+        {
+          "word": 35284,
+          "style": [
+            36,
+            6,
+            6
+          ],
+          "request": -119,
+          "geometry": [
+            105,
+            104,
+            6,
+            95,
+            119,
+            102
+          ],
+          "width": 35,
+          "measure": 35,
+          "classes": [
+            93817,
+            3811,
+            4647,
+            2173
+          ],
+          "digest": "e0a9c7a8ffea1e5df19f392761376676d19bd46639ceda4ef57ef846b07a2630"
+        }
+      ],
+      "scripts": [
+        {
+          "case": "mixed",
+          "steps": 57,
+          "snapshots": 2,
+          "pixels": 36288,
+          "states": [
+            [
+              3,
+              74,
+              2
+            ],
+            [
+              3,
+              74,
+              3
+            ]
+          ],
+          "digest": "cf48e31f449e15ac53d4441edd822f483015647c4629026e02c3000f39cab0b3"
+        },
+        {
+          "case": "wrapping",
+          "steps": 53,
+          "snapshots": 3,
+          "pixels": 25920,
+          "states": [
+            [
+              1,
+              26,
+              1
+            ],
+            [
+              1,
+              78,
+              3
+            ],
+            [
+              1,
+              78,
+              4
+            ]
+          ],
+          "digest": "36ec9940ccc6098d03d29882a2900088d00f8b7a145652c8864ee3c1de8cec51"
+        },
+        {
+          "case": "clipped",
+          "steps": 54,
+          "snapshots": 2,
+          "pixels": 16864,
+          "states": [
+            [
+              0,
+              26,
+              1
+            ],
+            [
+              0,
+              68,
+              2
+            ]
+          ],
+          "digest": "cee1a55e9245a0635d499cef8685d5e432a499748907f8a09c5c4b6caa827e62"
+        }
+      ]
+    },
+    {
+      "requested": "SimSun",
+      "actual": "宋体",
+      "charset": 128,
+      "samples": [
+        {
+          "word": 73,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            28,
+            61,
+            9,
+            62,
+            46,
+            78
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            103990,
+            458,
+            0,
+            0
+          ],
+          "digest": "5c2fdefa4e663880d7ad798e48865ff1a44f27a2110721fd2cbbc9f3c115f7f4"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            44,
+            61,
+            1,
+            62,
+            46,
+            78
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            103623,
+            825,
+            0,
+            0
+          ],
+          "digest": "75d918ae39a590176246d1b98d4ffa7c62156c6bd9f18243dff33d3ef5acd946"
+        },
+        {
+          "word": 105,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            27,
+            61,
+            9,
+            62,
+            46,
+            78
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            104103,
+            345,
+            0,
+            0
+          ],
+          "digest": "1d60291c3011129a00df1b0c98dc83a4e41b20a8ad92e3b7e766a4503eef95ef"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            40,
+            56,
+            1,
+            57,
+            42,
+            71
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            102435,
+            695,
+            734,
+            584
+          ],
+          "digest": "b4ff499e5042a9f9ee34e386978a9aa0404dfc42ad1e0357bf89bad705f5371f"
+        },
+        {
+          "word": 73,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            25,
+            56,
+            8,
+            57,
+            42,
+            71
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            103316,
+            364,
+            392,
+            376
+          ],
+          "digest": "271203da85071869226e886c460994e34e82d2ab8a60870264e21602a0ccf315"
+        },
+        {
+          "word": 106,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            29,
+            68,
+            6,
+            57,
+            42,
+            71
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            103294,
+            378,
+            382,
+            394
+          ],
+          "digest": "479985823edecb3de37b1639f8d57a0366cd31a87d3487ae578f15a1ff6c8031"
+        },
+        {
+          "word": 32,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            46,
+            78
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "d4ef3aa7a7909928286684fb94319edffcbeae24ab47312680c459e78bf7bd3d"
+        },
+        {
+          "word": 33088,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            91,
+            78
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "c329330ac5aaa6ac2c0afc515b575f79e5eabd947f45b2bb74ab8ef265c62b33"
+        },
+        {
+          "word": 103,
+          "style": [
+            13,
+            0,
+            3
+          ],
+          "request": -46,
+          "geometry": [
+            19,
+            27,
+            3,
+            21,
+            23,
+            40
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            104115,
+            184,
+            0,
+            149
+          ],
+          "digest": "265bc345f44b9b8c99c396a1ff427effb7250bd11ba63f02b5067c948c7aa334"
+        },
+        {
+          "word": 33440,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            55,
+            68,
+            14,
+            64,
+            83,
+            71
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            101868,
+            907,
+            858,
+            815
+          ],
+          "digest": "c279c39138fcce1b499d5969e862a774c0bfaaf8bdce5499ad43fbdb04aed8f7"
+        },
+        {
+          "word": 37882,
+          "style": [
+            40,
+            3,
+            4
+          ],
+          "request": -142,
+          "geometry": [
+            86,
+            122,
+            30,
+            111,
+            142,
+            122
+          ],
+          "width": 38,
+          "measure": 38,
+          "classes": [
+            97802,
+            2464,
+            2552,
+            1630
+          ],
+          "digest": "6c88098cf892fa7c6660f3b019b8ca2108b808b28510f82fd844d82b523200ed"
+        },
+        {
+          "word": 33661,
+          "style": [
+            64,
+            4,
+            6
+          ],
+          "request": -229,
+          "geometry": [
+            159,
+            120,
+            33,
+            124,
+            229,
+            197
+          ],
+          "width": 61,
+          "measure": 61,
+          "classes": [
+            96973,
+            3259,
+            2387,
+            1829
+          ],
+          "digest": "fc8a24166fa452b69a13527adb339c52cf5b99ea9ff5e598aecb0b4b3dc27a71"
+        },
+        {
+          "word": 35982,
+          "style": [
+            12,
+            1,
+            0
+          ],
+          "request": -43,
+          "geometry": [
+            31,
+            38,
+            3,
+            34,
+            43,
+            37
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            103959,
+            247,
+            242,
+            0
+          ],
+          "digest": "7dc85fe8ef77d05cdeb310689c6bd3f9819a964cddfc242309dc08e2f09ce40a"
+        },
+        {
+          "word": 33442,
+          "style": [
+            8,
+            0,
+            0
+          ],
+          "request": -30,
+          "geometry": [
+            21,
+            16,
+            4,
+            18,
+            30,
+            26
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            104391,
+            57,
+            0,
+            0
+          ],
+          "digest": "07d94ff132d88b5508c9dff4da1fe6185843f03d26a0ef7c02dac1814ade3e0a"
+        },
+        {
+          "word": 121,
+          "style": [
+            17,
+            3,
+            2
+          ],
+          "request": -57,
+          "geometry": [
+            25,
+            33,
+            2,
+            26,
+            29,
+            49
+          ],
+          "width": 10,
+          "measure": 10,
+          "classes": [
+            103735,
+            166,
+            411,
+            136
+          ],
+          "digest": "eaea4fafaa4265378b21ba7f6c32b7c3a3697aa5d0225a3ff79edc4c98b0168b"
+        },
+        {
+          "word": 81,
+          "style": [
+            32,
+            0,
+            8
+          ],
+          "request": -114,
+          "geometry": [
+            49,
+            88,
+            4,
+            79,
+            57,
+            98
+          ],
+          "width": 17,
+          "measure": 17,
+          "classes": [
+            101898,
+            1422,
+            0,
+            1128
+          ],
+          "digest": "315b1f28f7ddbaa21769d9c3c47cfb1d5134bf48f9c4a63295743e9e8e1adbfb"
+        },
+        {
+          "word": 48,
+          "style": [
+            24,
+            5,
+            0
+          ],
+          "request": -81,
+          "geometry": [
+            33,
+            55,
+            4,
+            56,
+            41,
+            70
+          ],
+          "width": 13,
+          "measure": 13,
+          "classes": [
+            102667,
+            590,
+            1191,
+            0
+          ],
+          "digest": "4b8b26bb836629b7c951c2b538856ad3d5d3142986b630b60966f3645642930e"
+        },
+        {
+          "word": 35284,
+          "style": [
+            36,
+            6,
+            6
+          ],
+          "request": -119,
+          "geometry": [
+            109,
+            107,
+            5,
+            96,
+            119,
+            102
+          ],
+          "width": 35,
+          "measure": 35,
+          "classes": [
+            94712,
+            2466,
+            4930,
+            2340
+          ],
+          "digest": "7496d55767b34398be5237cc6c089d57e66dd46b03654d43ba2fb9b3f1ed1b47"
+        }
+      ],
+      "scripts": [
+        {
+          "case": "mixed",
+          "steps": 57,
+          "snapshots": 2,
+          "pixels": 36288,
+          "states": [
+            [
+              3,
+              74,
+              2
+            ],
+            [
+              3,
+              74,
+              3
+            ]
+          ],
+          "digest": "7b17f7bc7c2908504729ca8f8729dc2e5ff0062ed8582b162ed6b75a7bfa6973"
+        },
+        {
+          "case": "wrapping",
+          "steps": 53,
+          "snapshots": 3,
+          "pixels": 25920,
+          "states": [
+            [
+              1,
+              52,
+              2
+            ],
+            [
+              1,
+              78,
+              3
+            ],
+            [
+              1,
+              78,
+              4
+            ]
+          ],
+          "digest": "0dafb9987bc76da5f559f980b1013a22b3516cef4e2bc9735d62d22b746e3200"
+        },
+        {
+          "case": "clipped",
+          "steps": 54,
+          "snapshots": 2,
+          "pixels": 16864,
+          "states": [
+            [
+              0,
+              26,
+              1
+            ],
+            [
+              0,
+              68,
+              2
+            ]
+          ],
+          "digest": "173ed3c8e379cdcd08054d01a91c5ee1d3d4602e33743c2c875bd343c6173c06"
+        }
+      ]
+    },
+    {
+      "requested": "Microsoft YaHei",
+      "actual": "微软雅黑",
+      "charset": 128,
+      "samples": [
+        {
+          "word": 73,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            9,
+            69,
+            9,
+            69,
+            27,
+            74
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            103827,
+            621,
+            0,
+            0
+          ],
+          "digest": "0286221bad3d8c5b85e1f9ce0495db15cee1763c4592e3b3ec2e4d0f55d8afdd"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            91,
+            69,
+            1,
+            69,
+            93,
+            74
+          ],
+          "width": 24,
+          "measure": 24,
+          "classes": [
+            102151,
+            2297,
+            0,
+            0
+          ],
+          "digest": "68162a66321aa3f7cae5d0edf0ad9f544d857f88b7fa526318aa352aa9d4a4bc"
+        },
+        {
+          "word": 105,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            11,
+            72,
+            7,
+            72,
+            24,
+            74
+          ],
+          "width": 6,
+          "measure": 6,
+          "classes": [
+            103910,
+            538,
+            0,
+            0
+          ],
+          "digest": "bbf4d9993d2d9e46f15a9446a4c51e5729c85a4e43eab04b13c83aff02ccdede"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            82,
+            63,
+            1,
+            63,
+            84,
+            67
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            100820,
+            1827,
+            934,
+            867
+          ],
+          "digest": "503c3c90263ecf14132192c6378fa9a14f0fb1226a5bfc21a6f0f50feaf5d2d7"
+        },
+        {
+          "word": 73,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            8,
+            63,
+            8,
+            63,
+            24,
+            67
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            103362,
+            504,
+            288,
+            294
+          ],
+          "digest": "b2c8ea5a560d86b6f6e25b3372d128d3ec61db42df18f8825e5e331f3d8ab870"
+        },
+        {
+          "word": 106,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            25,
+            88,
+            -9,
+            66,
+            22,
+            67
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            103017,
+            682,
+            345,
+            404
+          ],
+          "digest": "be9132a7d1377abb8c292b8cd364900a559a5c1bcf6507147fb3ea85d9cea1e7"
+        },
+        {
+          "word": 32,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            27,
+            74
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "8ff00d086519e6d63778c36b00d75442be52a7a85bb5de348ed69388a44ec1fd"
+        },
+        {
+          "word": 33088,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            91,
+            74
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "09b763aff1058c995894dd71656b72fec45284fe9d221ceed78b6764935540f6"
+        },
+        {
+          "word": 103,
+          "style": [
+            13,
+            0,
+            3
+          ],
+          "request": -46,
+          "geometry": [
+            23,
+            36,
+            2,
+            25,
+            29,
+            37
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            103783,
+            403,
+            0,
+            262
+          ],
+          "digest": "17fff02fb6e65ef6053d562dfcf2d3dbbdc2aa238db4413ce0a92f9d444a8b5d"
+        },
+        {
+          "word": 33440,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            66,
+            73,
+            9,
+            67,
+            83,
+            67
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            100827,
+            1801,
+            939,
+            881
+          ],
+          "digest": "41aa45d36f1d24712281cf1d84e383417d8b84ce7977b15c37c2bc830eaa38a3"
+        },
+        {
+          "word": 37882,
+          "style": [
+            40,
+            3,
+            4
+          ],
+          "request": -142,
+          "geometry": [
+            99,
+            126,
+            22,
+            109,
+            142,
+            115
+          ],
+          "width": 38,
+          "measure": 38,
+          "classes": [
+            94666,
+            5274,
+            2754,
+            1754
+          ],
+          "digest": "cf3d50d6aad3cd1a4bc84c796994023b502042a10296055281b35c629e280ab6"
+        },
+        {
+          "word": 33661,
+          "style": [
+            64,
+            4,
+            6
+          ],
+          "request": -229,
+          "geometry": [
+            179,
+            149,
+            25,
+            145,
+            229,
+            186
+          ],
+          "width": 61,
+          "measure": 61,
+          "classes": [
+            92293,
+            7123,
+            2880,
+            2152
+          ],
+          "digest": "238ac650211d234311fc5ac609ef134f9fa303a81f09972ea8e6875ced3318da"
+        },
+        {
+          "word": 35982,
+          "style": [
+            12,
+            1,
+            0
+          ],
+          "request": -43,
+          "geometry": [
+            34,
+            39,
+            2,
+            34,
+            43,
+            35
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            103704,
+            462,
+            282,
+            0
+          ],
+          "digest": "a2e60fd5ba0d664ed99304d25244a10a2fc9d4712ceedc41941e72fde704786c"
+        },
+        {
+          "word": 33442,
+          "style": [
+            8,
+            0,
+            0
+          ],
+          "request": -30,
+          "geometry": [
+            23,
+            20,
+            4,
+            21,
+            30,
+            24
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            104361,
+            87,
+            0,
+            0
+          ],
+          "digest": "909a0e1d31a454b2db26c40780de94a092e67c5027c534d44e0a492ee56a00b6"
+        },
+        {
+          "word": 121,
+          "style": [
+            17,
+            3,
+            2
+          ],
+          "request": -57,
+          "geometry": [
+            30,
+            46,
+            0,
+            31,
+            30,
+            46
+          ],
+          "width": 10,
+          "measure": 10,
+          "classes": [
+            103375,
+            429,
+            467,
+            177
+          ],
+          "digest": "268bd6e55589e0e316676023a96a73875f1abb9355fbcf4c5d0603a05b8086c5"
+        },
+        {
+          "word": 81,
+          "style": [
+            32,
+            0,
+            8
+          ],
+          "request": -114,
+          "geometry": [
+            89,
+            99,
+            6,
+            87,
+            93,
+            93
+          ],
+          "width": 26,
+          "measure": 26,
+          "classes": [
+            99800,
+            2908,
+            0,
+            1740
+          ],
+          "digest": "c7e7d94836d88383f0bf2f968d1c6e95fb53bf145b8f6f3803a33c96b28e761d"
+        },
+        {
+          "word": 48,
+          "style": [
+            24,
+            5,
+            0
+          ],
+          "request": -81,
+          "geometry": [
+            41,
+            63,
+            4,
+            62,
+            48,
+            66
+          ],
+          "width": 15,
+          "measure": 15,
+          "classes": [
+            102032,
+            1077,
+            1339,
+            0
+          ],
+          "digest": "56333e2dc4846542d45668cddddea1328a5b3ae637565a15becc84389f9e3e5c"
+        },
+        {
+          "word": 35284,
+          "style": [
+            36,
+            6,
+            6
+          ],
+          "request": -119,
+          "geometry": [
+            116,
+            114,
+            2,
+            99,
+            119,
+            97
+          ],
+          "width": 35,
+          "measure": 35,
+          "classes": [
+            92599,
+            4222,
+            5095,
+            2532
+          ],
+          "digest": "88622991f262fcb615e584f7b8de70c86439aac3a5bf366ff01077b794a0b532"
+        }
+      ],
+      "scripts": [
+        {
+          "case": "mixed",
+          "steps": 57,
+          "snapshots": 2,
+          "pixels": 36288,
+          "states": [
+            [
+              3,
+              74,
+              2
+            ],
+            [
+              3,
+              74,
+              3
+            ]
+          ],
+          "digest": "a813b67b65cbe7e1407d3a69ed4830dd5bcfac87b64e76d9e7f0f61b03cfec30"
+        },
+        {
+          "case": "wrapping",
+          "steps": 53,
+          "snapshots": 3,
+          "pixels": 25920,
+          "states": [
+            [
+              1,
+              52,
+              2
+            ],
+            [
+              1,
+              78,
+              3
+            ],
+            [
+              1,
+              78,
+              4
+            ]
+          ],
+          "digest": "8b535a32e9d9ffe95d62aae5e992d21b3eece25f88680f5c75088bd8d57065c8"
+        },
+        {
+          "case": "clipped",
+          "steps": 54,
+          "snapshots": 2,
+          "pixels": 16864,
+          "states": [
+            [
+              0,
+              26,
+              1
+            ],
+            [
+              0,
+              68,
+              2
+            ]
+          ],
+          "digest": "ac72ee02541bc7435344859eb6e5125d9fa53452da2aad97b6022799dffdeb4d"
+        }
+      ]
+    },
+    {
+      "requested": "Yu Gothic",
+      "actual": "Yu Gothic",
+      "charset": 128,
+      "samples": [
+        {
+          "word": 73,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            6,
+            67,
+            10,
+            69,
+            27,
+            80
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            104046,
+            402,
+            0,
+            0
+          ],
+          "digest": "ae804add83e8a9a98374060591e0a39bd8ed9d617ffe8a2e8c4992474e8ddc54"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            77,
+            67,
+            4,
+            69,
+            85,
+            80
+          ],
+          "width": 22,
+          "measure": 22,
+          "classes": [
+            103031,
+            1417,
+            0,
+            0
+          ],
+          "digest": "df321c0d45f62ab3642502f19a7d6956e1600d252db7e9ca8403b61d9db28bee"
+        },
+        {
+          "word": 105,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            8,
+            64,
+            8,
+            66,
+            24,
+            80
+          ],
+          "width": 6,
+          "measure": 6,
+          "classes": [
+            104108,
+            340,
+            0,
+            0
+          ],
+          "digest": "c264ae21797295230e87dea0131f5f3501267caeaf7ddeaa744919b319cca47a"
+        },
+        {
+          "word": 87,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            69,
+            61,
+            4,
+            63,
+            77,
+            73
+          ],
+          "width": 22,
+          "measure": 22,
+          "classes": [
+            101437,
+            1184,
+            958,
+            869
+          ],
+          "digest": "f2f8f12b2e3d1b05972d229f88b9468c5110ea8a3fc2a720ecb4ce933abd98c2"
+        },
+        {
+          "word": 73,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            6,
+            61,
+            9,
+            63,
+            24,
+            73
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            103532,
+            366,
+            272,
+            278
+          ],
+          "digest": "acee8170313f550229da8922a59c3f80a293b8d8d09e96b2b8588688f787ae51"
+        },
+        {
+          "word": 106,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            16,
+            74,
+            1,
+            60,
+            24,
+            73
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            103374,
+            371,
+            335,
+            368
+          ],
+          "digest": "744942e7652b67fc4d6153958f6e91a721125f8c005acab89c53fdd74016e47a"
+        },
+        {
+          "word": 32,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            26,
+            80
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "45e9c26135a9418e9f97f59ddfbd02f5f351402b7dbad8f8573d52e789fa2c9b"
+        },
+        {
+          "word": 33088,
+          "style": [
+            24,
+            0,
+            0
+          ],
+          "request": -91,
+          "geometry": [
+            0,
+            0,
+            0,
+            0,
+            91,
+            80
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            104448,
+            0,
+            0,
+            0
+          ],
+          "digest": "48ef66ba1188f043c4e6c422fdf735068dc9ba4691702adccbfb76e5b71182dd"
+        },
+        {
+          "word": 103,
+          "style": [
+            13,
+            0,
+            3
+          ],
+          "request": -46,
+          "geometry": [
+            21,
+            35,
+            2,
+            27,
+            25,
+            40
+          ],
+          "width": 7,
+          "measure": 7,
+          "classes": [
+            104001,
+            245,
+            0,
+            202
+          ],
+          "digest": "37d24405d8d3a7983209876f2f299a1e6d2c622a8112ccab013a2e894e194935"
+        },
+        {
+          "word": 33440,
+          "style": [
+            24,
+            2,
+            4
+          ],
+          "request": -83,
+          "geometry": [
+            62,
+            68,
+            10,
+            65,
+            83,
+            73
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            101554,
+            1020,
+            933,
+            941
+          ],
+          "digest": "b8e5cc28a64d388a4c825ab1a7ccaf87189beab426672a45ece8371799acea9b"
+        },
+        {
+          "word": 37882,
+          "style": [
+            40,
+            3,
+            4
+          ],
+          "request": -142,
+          "geometry": [
+            82,
+            113,
+            30,
+            108,
+            142,
+            125
+          ],
+          "width": 38,
+          "measure": 38,
+          "classes": [
+            97700,
+            2710,
+            2472,
+            1566
+          ],
+          "digest": "4dcae36392eb66b09d25b6af385650c84e43af00c0163a56a0a4ab0c852d1911"
+        },
+        {
+          "word": 33661,
+          "style": [
+            64,
+            4,
+            6
+          ],
+          "request": -229,
+          "geometry": [
+            173,
+            128,
+            28,
+            140,
+            229,
+            201
+          ],
+          "width": 61,
+          "measure": 61,
+          "classes": [
+            95362,
+            4435,
+            2645,
+            2006
+          ],
+          "digest": "d1200e5615a1e9a37e1c456081d529c4c780737fc7f5b68cb4d32a0ee2fdf302"
+        },
+        {
+          "word": 35982,
+          "style": [
+            12,
+            1,
+            0
+          ],
+          "request": -43,
+          "geometry": [
+            29,
+            36,
+            4,
+            33,
+            43,
+            38
+          ],
+          "width": 12,
+          "measure": 12,
+          "classes": [
+            103942,
+            265,
+            241,
+            0
+          ],
+          "digest": "2b34a724f08064b4b597981f3e830960062ed1c1f0fbb78837238c8ef23c4fd3"
+        },
+        {
+          "word": 33442,
+          "style": [
+            8,
+            0,
+            0
+          ],
+          "request": -30,
+          "geometry": [
+            23,
+            19,
+            4,
+            20,
+            30,
+            26
+          ],
+          "width": 8,
+          "measure": 8,
+          "classes": [
+            104383,
+            65,
+            0,
+            0
+          ],
+          "digest": "c5a68f0fb39bb29f9442f9673fbc6ff0dcefec11cee2e795ff328d36cf7ba08f"
+        },
+        {
+          "word": 121,
+          "style": [
+            17,
+            3,
+            2
+          ],
+          "request": -57,
+          "geometry": [
+            24,
+            39,
+            2,
+            30,
+            28,
+            50
+          ],
+          "width": 9,
+          "measure": 9,
+          "classes": [
+            103633,
+            237,
+            426,
+            152
+          ],
+          "digest": "fe79a0238fc41e6f0c2c457d0676c92de8ec600bdc1b3b767b20cb06968d4d0a"
+        },
+        {
+          "word": 81,
+          "style": [
+            32,
+            0,
+            8
+          ],
+          "request": -114,
+          "geometry": [
+            67,
+            105,
+            8,
+            88,
+            83,
+            100
+          ],
+          "width": 23,
+          "measure": 23,
+          "classes": [
+            101146,
+            1849,
+            0,
+            1453
+          ],
+          "digest": "f51be4a04a558c05bd40b5c87f8d70942b07063abdb299da32b8da7d9b2e9131"
+        },
+        {
+          "word": 48,
+          "style": [
+            24,
+            5,
+            0
+          ],
+          "request": -81,
+          "geometry": [
+            35,
+            61,
+            5,
+            61,
+            45,
+            71
+          ],
+          "width": 14,
+          "measure": 14,
+          "classes": [
+            102408,
+            704,
+            1336,
+            0
+          ],
+          "digest": "65e395601a70a211c835b9c817911e0943138232846e8bb549ef5dd45619a863"
+        },
+        {
+          "word": 35284,
+          "style": [
+            36,
+            6,
+            6
+          ],
+          "request": -119,
+          "geometry": [
+            103,
+            105,
+            8,
+            98,
+            119,
+            105
+          ],
+          "width": 35,
+          "measure": 35,
+          "classes": [
+            95194,
+            2175,
+            4749,
+            2330
+          ],
+          "digest": "e8696aeed34a4933f712652d7d169c7390dbd8df7839cd94e9d660a9bbacccaa"
+        }
+      ],
+      "scripts": [
+        {
+          "case": "mixed",
+          "steps": 57,
+          "snapshots": 2,
+          "pixels": 36288,
+          "states": [
+            [
+              3,
+              74,
+              2
+            ],
+            [
+              3,
+              74,
+              3
+            ]
+          ],
+          "digest": "142de9582b1d0b9b038a572f14299fcec332736db8bf186313ae4e864e130d46"
+        },
+        {
+          "case": "wrapping",
+          "steps": 53,
+          "snapshots": 3,
+          "pixels": 25920,
+          "states": [
+            [
+              1,
+              52,
+              2
+            ],
+            [
+              1,
+              78,
+              3
+            ],
+            [
+              1,
+              78,
+              4
+            ]
+          ],
+          "digest": "4e0c2812145673940886ab04119127f5a5b6db85c8c6da992b5247a2f551a8e3"
+        },
+        {
+          "case": "clipped",
+          "steps": 54,
+          "snapshots": 2,
+          "pixels": 16864,
+          "states": [
+            [
+              0,
+              26,
+              1
+            ],
+            [
+              0,
+              68,
+              2
+            ]
+          ],
+          "digest": "6899dc675cee7f6b9520252f1d4ab350cc1b92f0acfe84c79c2f4c3dbb35ebe6"
+        }
+      ]
+    }
+  ],
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

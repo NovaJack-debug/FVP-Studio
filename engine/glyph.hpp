@@ -1,8 +1,9 @@
 #pragma once
 #include "program.hpp"
 #include <array>
+#include <memory>
 
-// Two isolated original CPU stages. No fonts, OS rasterizer or GPU resources.
+// Engine-side glyph processing, independent of the source of the bitmap.
 namespace fvp::glyph {
 using Pixel = std::uint32_t; // ARGB in a little-endian 32-bit word
 using Palette = std::array<Pixel, 4>;
@@ -10,6 +11,8 @@ constexpr int glyphStride = 96, glyphRows = 68, maskStride = 384, maskRows = 272
 struct Glyph {
     int width, height;
     std::array<Pixel, glyphStride * glyphRows> pixels{};
+    std::vector<Byte> mask{};
+    Palette palette{};
 };
 
 inline Pixel averageBlock(const Byte* mask, int stride, const Palette& palette) {
@@ -29,7 +32,7 @@ inline Pixel averageBlock(const Byte* mask, int stride, const Palette& palette) 
 
 // RVA 0x25B80. Native arguments store edge, body, shadow in that order.
 // The public palette is in mask-index order: transparent, body, edge, shadow.
-inline Glyph reduce(const std::vector<Byte>& mask, int width, int height, const Palette& colors) {
+inline Glyph reduce(std::vector<Byte> mask, int width, int height, const Palette& colors, bool retain = false) {
     check(width > 0 && width <= glyphStride && height > 0 && height <= glyphRows,
           "glyph size out of range");
     check(mask.size() == maskStride * maskRows && colors[0] == 0, "invalid mask or palette");
@@ -38,6 +41,10 @@ inline Glyph reduce(const std::vector<Byte>& mask, int width, int height, const 
         for (int x = 0; x < width; ++x)
             result.pixels[y * glyphStride + x] =
                 averageBlock(mask.data() + 4 * y * maskStride + 4 * x, maskStride, colors);
+    if (retain) {
+        result.mask = std::move(mask);
+        result.palette = colors;
+    }
     return result;
 }
 
@@ -87,26 +94,93 @@ inline void decorate(std::vector<Byte>& mask, int w, int h, int edge, int shadow
     }
 }
 
-// Monochrome bitmap returned by the deterministic test GDI supplier.
-// Preserve its DWORD pitch, MSB-first bit order and one-pixel bearings.
-inline Glyph synthetic(unsigned word, Metrics metrics, const Palette& palette) {
-    const int cell = metrics.cell(word);
-    const int width = std::max(1, cell-2), rows = metrics.height()-2;
-    const int pitch = (width+31)/32*4;
-    std::vector<Byte> outline(std::size_t(pitch*rows));
+// The GDI advance controls the cursor. The black box can be narrower,
+// offset from the origin, or empty for a character such as space.
+struct Outline {
+    int width = 0, rows = 0, left = 0, top = 0, advance = 0, ascent = 0;
+    std::vector<Byte> bits;
+    int pitch() const { return (width+31)/32*4; }
+};
+
+struct Font {
+    virtual ~Font() = default;
+    virtual Outline read(int request, unsigned word, bool bitmap) = 0;
+    virtual std::string name() const = 0; // UTF-8 actual family selected
+    virtual int charset() const = 0;
+};
+std::unique_ptr<Font> systemFont(const std::string& family);
+
+inline int logicalWidth(int cell, Metrics m) {
+    check(cell >= 0 && cell <= maskStride && m.edge >= 0 && m.edge <= 64 &&
+          m.shadow >= 0 && m.shadow <= 64, "glyph advance");
+    return (cell + m.edge*2 + m.shadow + 3)/4;
+}
+
+// RVA 0x328F0. Rasterize the selected monochrome outline at its actual
+// bearing. The origin along Y is measured up from the baseline.
+inline std::vector<Byte> classify(const Outline& src, Metrics m, const Palette& palette) {
+    check(src.width >= 0 && src.width < maskStride && src.rows >= 0 && src.rows <= maskRows &&
+          src.bits.size() == std::size_t(src.pitch()*src.rows) &&
+          src.left >= -maskStride && src.left <= maskStride &&
+          src.top >= -maskRows && src.top <= maskRows && src.ascent >= 0 && src.ascent <= maskRows &&
+          m.size > 0 && m.size <= glyphRows, "outline geometry");
+    check(logicalWidth(src.advance, m) <= glyphStride, "glyph width");
     std::vector<Byte> mask(maskStride*maskRows);
-    if (word != 32) {
-        for (int y = 0; y < rows; ++y)
-            for (int x = 0; x < width; ++x)
-                if ((x/4 + 3*(y/4) + word) % 5)
-                    outline[y*pitch+x/8] |= Byte(128 >> (x%8));
-        for (int y = 0; y < rows; ++y)
-            for (int x = 0; x < width; ++x)
-                if (outline[y*pitch+x/8] & (128 >> (x%8))) mask[(y+1)*maskStride+x+1] = 1;
+    const int offset = std::max(0, src.ascent-src.top)*maskStride + src.left;
+    for (int y = 0; y < src.rows; ++y)
+        for (int x = 0; x < src.width; ++x)
+            if (src.bits[y*src.pitch()+x/8] & (128 >> (x%8))) {
+                // Signed bearings can reach the previous row in the native
+                // linear scratch area. Never address outside the allocation.
+                const int at = offset + y*maskStride + x;
+                check(at >= 0 && at < int(mask.size()), "outline exceeds scratch mask");
+                mask[at] = 1;
+            }
+    decorate(mask, src.advance+2*m.edge, m.size*4-m.shadow, m.edge, m.shadow, palette);
+    return mask;
+}
+
+inline Outline fixture(unsigned word, Metrics metrics) {
+    Outline result;
+    result.advance = metrics.cell(word);
+    result.ascent = metrics.height();
+    if (word == 32) return result;
+    result.width = std::max(1, result.advance-2);
+    result.rows = result.ascent-2;
+    result.left = 1;
+    result.top = result.ascent-1;
+    result.bits.resize(std::size_t(result.pitch()*result.rows));
+    for (int y = 0; y < result.rows; ++y)
+        for (int x = 0; x < result.width; ++x)
+            if ((x/4 + 3*(y/4) + word) % 5)
+                result.bits[y*result.pitch()+x/8] |= Byte(128 >> (x%8));
+    return result;
+}
+
+inline Glyph raster(unsigned word, Metrics m, const Palette& palette, Font* font = nullptr, bool hd = false) {
+    const auto src = font ? font->read(m.request(), word, true) : fixture(word, m);
+    return reduce(classify(src, m, palette), logicalWidth(src.advance, m), m.size, palette, hd);
+}
+
+// Sample the original 4x mask at half-logical-pixel intervals. This
+// preserves the per-channel [1,3,3,1] filter in Studio 1.00 coverage.h.
+inline Pixel halfSample(const Glyph& g, int cx, int cy) {
+    constexpr unsigned taps[4] = {1,3,3,1};
+    std::array<unsigned,4> sum{};
+    for (int j = 0; j < 4; ++j) {
+        const int y = cy+j-1;
+        if (y < 0 || y >= g.height*4) continue;
+        for (int i = 0; i < 4; ++i) {
+            const int x = cx+i-1;
+            if (x < 0 || x >= g.width*4) continue;
+            const auto pixel = g.palette.at(g.mask[y*maskStride+x]);
+            const unsigned weight = taps[i]*taps[j];
+            for (int c = 0; c < 4; ++c) sum[c] += ((pixel >> (c*8)) & 255)*weight;
+        }
     }
-    decorate(mask, cell+2*metrics.edge, metrics.size*4-metrics.shadow,
-             metrics.edge, metrics.shadow, palette);
-    return reduce(mask, metrics.width(word), metrics.size, palette);
+    Pixel out = 0;
+    for (int c = 0; c < 4; ++c) out |= ((sum[c]+32)/64) << (c*8);
+    return out;
 }
 
 inline Pixel blend(Pixel dst, Pixel src) {
@@ -135,7 +209,8 @@ struct Target {
 // RVA 0x24550. The configured height is independent of the glyph width.
 // The original reads from a fixed stride bitmap and advances by the clipped
 // width. It does not move the cursor when the rectangle is completely outside.
-inline void compose(Target& dst, const Style& style, const Glyph& glyph, bool ruby) {
+inline void compose(Target& dst, const Style& style, const Glyph& glyph, bool ruby,
+                    std::vector<Pixel>* high = nullptr) {
     check(dst.width > 0 && dst.width <= 1024 && dst.height > 0 && dst.height <= 1024
               && dst.pixels.size() == std::size_t(dst.width * dst.height), "invalid glyph target");
     const int height = ruby ? style.ruby : style.body;
@@ -151,6 +226,11 @@ inline void compose(Target& dst, const Style& style, const Glyph& glyph, bool ru
                     std::min(dst.width, originX + glyph.width),
                     std::min(dst.height, originY + height)};
     if (clip.right <= clip.left || clip.bottom <= clip.top) return;
+    if (high) {
+        check(glyph.mask.size() == maskStride*maskRows && glyph.height == height, "missing glyph mask");
+        const auto pixels = std::size_t(clip.bottom)*dst.width*4;
+        if (pixels > high->size()) high->resize(pixels);
+    }
     auto& d = dst.dirty;
     d.left = std::min(d.left, clip.left);
     d.top = std::min(d.top, clip.top);
@@ -160,6 +240,16 @@ inline void compose(Target& dst, const Style& style, const Glyph& glyph, bool ru
         for (int x = clip.left; x < clip.right; ++x) {
             auto& pixel = dst.pixels[y * dst.width + x];
             const int source = (y - originY) * glyphStride + (x - originX);
+            // Keep transparent logical cells empty. Neighbouring samples
+            // must not introduce a halo outside the original footprint.
+            if (high && (glyph.pixels[source] >> 24)) {
+                for (int j = 0; j < 2; ++j)
+                    for (int i = 0; i < 2; ++i) {
+                        const auto v = halfSample(glyph, 4*(x-originX)+2*i, 4*(y-originY)+2*j);
+                        auto& dest = (*high)[(2*y+j)*(2*dst.width)+2*x+i];
+                        dest = blend(dest, v);
+                    }
+            }
             pixel = blend(pixel, glyph.pixels[source]);
         }
     }

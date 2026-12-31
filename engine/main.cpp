@@ -1,7 +1,9 @@
 #include "vm.hpp"
 #include "layout.hpp"
 #include "glyph.hpp"
+#include "text_layer.hpp"
 #include "render_io.hpp"
+#include "hd_scene.hpp"
 #include "device.hpp"
 #include "window_pump.hpp"
 #include <cstdio>
@@ -14,6 +16,7 @@
 #include <charconv>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <memory>
 #include <sstream>
@@ -246,11 +249,19 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     std::vector<render::Binding> bindings;
     std::bitset<4096> declared;
     bool pendingMovie = false;
+    int hdPass = 0;
+    std::string family;
     LoadTiming timing;
     for (const auto& arg : args) {
         if (arg == "studio") {
             if (code.mode == 16) req.canvas = {2560, 1440};
             if (code.mode == 17) req.canvas = {3840, 2160};
+        } else if (arg == "fit-2x" || arg == "align-2x") {
+            check(!hdPass, "choose one 2x output pass");
+            hdPass = arg == "align-2x" ? 2 : 1;
+        } else if (arg.substr(0,5) == "font=") {
+            check(family.empty() && arg.size() > 5, "expected one font family");
+            family = arg.substr(5);
         } else if (arg == "center-zero") {
             req.center.accept(0);
         } else if (arg == "preview") {
@@ -282,7 +293,14 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             bindings.push_back({slot, parseResolution(arg.substr(split + 1))});
         }
     }
+    check(family.empty() || hdPass, "scene font requires a 2x pass");
+    if (hdPass) {
+        check(render::equal(req.canvas, {1920,1080}) && render::equal(monitor, {3840,2160})
+              && req.center.offset == -.5f, "2x pass needs 1080p script, UHD monitor and -0.5 center");
+    }
     auto vm = std::make_unique<Vm>(code);
+    if (!family.empty()) vm->host.typeset.font = glyph::systemFont(family);
+    vm->host.typeset.hd = hdPass != 0;
     vm->host.movie = std::move(movie);
     const bool scriptedMovie = !vm->host.movie.sequences.empty();
     if (req.movie.size.width && !scriptedMovie) {
@@ -298,6 +316,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     for (const auto& entry : vm->host.images)
         check(!declared.test(entry.first), "duplicate Graph slot");
     render::Builder renderer(req);
+    render::Plan adapted;
     auto paint = [&](const LoadFrame* load) -> const render::Plan& {
         std::vector<render::Binding> loaded;
         std::bitset<4096> ready;
@@ -319,14 +338,25 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             if (t.allocated)
                 loaded.push_back({4096 + i, {t.width, t.height}, {}, {}, 0, t.revision});
         }
-        req.mode = d.presentation.request;
+        req.mode = hdPass ? 1 : d.presentation.request;
         req.ticks = vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks;
         auto& media = vm->host.movie;
         if (scriptedMovie) {
             req.movie.generation = media.attached ? media.starts : 0;
             req.movie.ready = media.ready;
         }
-        return renderer.frame(d, std::move(loaded), load);
+        const auto& native = renderer.frame(d, std::move(loaded), load);
+        if (!hdPass) return native;
+        adapted = render::doubleScene(native, hdPass == 2);
+        for (unsigned slot = 0; slot < adapted.textHandles.size(); ++slot) {
+            const auto handle = adapted.textHandles[slot];
+            if (!handle) continue;
+            const glyph::LayerView layer(vm->host.typeset.buffers[slot]);
+            const auto n = layer.counts();
+            adapted.hdLayers.push_back({slot, handle, unsigned(layer.width*2), unsigned(layer.height*2),
+                                        n.visible, n.detail, n.different});
+        }
+        return adapted;
     };
     auto draw = [&] {
         const auto& first = paint(nullptr);
@@ -631,6 +661,46 @@ static void textSnapshot(const Vm& vm) {
         if (!std::exchange(first, false)) std::cout << ',';
         numbers(row[0], row[1], row[2], row[3], row[4]);
     }
+    if (layout.includePixels) {
+        std::cout << "],\"surfaces\":[";
+        unsigned count = 0;
+        first = true;
+        for (unsigned i = 0; i < layout.buffers.size(); ++i) {
+            if (!vm.host.display.text[i].allocated) continue;
+            const auto& src = layout.buffers[i].target;
+            check(src.pixels.size() <= 131072-count, "text snapshot pixel limit");
+            count += unsigned(src.pixels.size());
+            if (!std::exchange(first, false)) std::cout << ',';
+            std::cout << '[' << i << ',' << src.width << ',' << src.height << ",[";
+            for (std::size_t j = 0; j < src.pixels.size(); ++j)
+                std::cout << (j ? "," : "") << src.pixels[j];
+            std::cout << "]]";
+        }
+    }
+    if (layout.hd) {
+        std::cout << "],\"layers\":[";
+        first = true;
+        for (unsigned i = 0; i < layout.buffers.size(); ++i) {
+            if (!vm.host.display.text[i].allocated) continue;
+            const glyph::LayerView view(layout.buffers[i]);
+            const auto s = view.counts();
+            if (!std::exchange(first, false)) std::cout << ',';
+            std::cout << "{\"slot\":" << i << ",\"size\":";
+            numbers(view.width*2, view.height*2);
+            std::cout << ",\"visible\":" << s.visible << ",\"detail\":" << s.detail
+                      << ",\"different\":" << s.different;
+            if (layout.includePixels) {
+                for (int k : {1,2}) {
+                    std::cout << (k == 1 ? ",\"base\":[" : ",\"sharp\":[");
+                    for (int y = 0; y < view.height*k; ++y)
+                        for (int x = 0; x < view.width*k; ++x)
+                            std::cout << (x || y ? "," : "") << view.sample(x*2/k,y*2/k,k==2);
+                    std::cout << ']';
+                }
+            }
+            std::cout << '}';
+        }
+    }
     std::cout << "]}";
 }
 
@@ -781,6 +851,51 @@ static std::uint32_t messageWord(std::string_view word) {
     const auto r = std::from_chars(word.data(), last, n, base);
     check(r.ec == std::errc{} && r.ptr == last, "invalid message word");
     return n;
+}
+
+// Supply a character in the engine's packed ANSI representation. Detailed
+// records are used only in memory for x86 differential checks.
+static void fontProbe(const std::string& family, bool detail) {
+    auto font = glyph::systemFont(family);
+    constexpr glyph::Palette ink{0, 0xFFFFFFFF, 0xFF235889, 0x80000000};
+    unsigned count = 0;
+    while (std::cin >> std::ws && !std::cin.eof()) {
+        std::string line, word;
+        glyph::Metrics m{};
+        check(++count <= 2048 && std::getline(std::cin, line) && line.size() <= 120, "font row limit");
+        std::istringstream input(line);
+        check(bool(input >> word >> m.size >> m.edge >> m.shadow) && (input >> std::ws).eof()
+              && m.size >= 8 && m.size <= 64 && m.edge >= 0 && m.edge <= 12
+              && m.shadow >= 0 && m.shadow <= 12 && m.request() < 0, "invalid font probe");
+        const auto code = messageWord(word);
+        const auto measured = font->read(m.request(), code, false);
+        const auto src = font->read(m.request(), code, true);
+        const auto mask = glyph::classify(src, m, ink);
+        const int width = glyph::logicalWidth(src.advance, m);
+        const auto g = glyph::reduce(mask, width, m.size, ink);
+        std::array<unsigned,4> cells{};
+        for (auto v : mask) ++cells.at(v);
+        std::cout << "{\"face\":" << std::quoted(font->name()) << ",\"charset\":" << font->charset()
+                  << ",\"word\":" << code << ",\"request\":" << m.request() << ",\"geometry\":";
+        numbers(src.width, src.rows, src.left, src.top, src.advance, src.ascent);
+        std::cout << ",\"measure\":" << glyph::logicalWidth(measured.advance, m)
+                  << ",\"size\":";
+        numbers(width, m.size);
+        std::cout << ",\"classes\":";
+        numbers(cells[0],cells[1],cells[2],cells[3]);
+        if (detail) {
+            std::string ascii;
+            ascii.reserve(mask.size());
+            for (auto v : mask) ascii.push_back(char('0'+v));
+            std::cout << ",\"mask\":\"" << ascii << "\",\"pixels\":[";
+            for (int y = 0; y < m.size; ++y)
+                for (int x = 0; x < width; ++x)
+                    std::cout << (x || y ? "," : "") << g.pixels[y*glyph::glyphStride+x];
+            std::cout << ']';
+        }
+        std::cout << "}\n";
+    }
+    check(count, "empty font probe");
 }
 
 static void streamProbe(std::vector<Byte> ogg, const fs::path& mode) {
@@ -1117,6 +1232,11 @@ int main(int argc, char** argv) {
             while (std::cin >> std::ws && !std::cin.eof()) glyphProbe(std::cin);
             return 0;
         }
+        if (command == "font" && (argc == 3 || argc == 4)) {
+            check(argc == 3 || fs::path(argv[3]) == "--detail", "expected --detail");
+            fontProbe(fs::path(argv[2]).string(), argc == 4);
+            return 0;
+        }
         if (argc < 3 || (command != "inspect" && command != "trace" && command != "frames"
                          && command != "schedule" && command != "slot-export" && command != "display"
                          && command != "settings-export" && command != "settings-boot")
@@ -1132,12 +1252,15 @@ int main(int argc, char** argv) {
                          " | settings-boot <fixture.hcb> [--settings FILE]"
                          " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
+                         " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY] [--text-pixels] [--hd-text]"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [font=FAMILY] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;
         bool confirmExit = false;
+        std::unique_ptr<glyph::Font> selectedFont;
+        bool textPixels = false, hdText = false;
         const bool exportSettings = command == "settings-export";
         const bool bootSettings = command == "settings-boot";
         bool fresh = false, previous = false, lastSave = false, moveWindow = false;
@@ -1153,6 +1276,17 @@ int main(int argc, char** argv) {
             if (command != "display" && addImage(i)) continue;
             const fs::path option(argv[i]);
             if (command != "display" && option == "--confirm-exit") confirmExit = true;
+            else if (option == "--text-pixels" || option == "--hd-text") {
+                check(command == "trace" || command == "frames" || command == "schedule",
+                      "text snapshots require a trace");
+                if (option == "--text-pixels") textPixels = true;
+                else hdText = true;
+            } else if (option == "--font") {
+                check(!selectedFont && ++i < argc &&
+                      (command == "trace" || command == "frames" || command == "schedule"),
+                      "expected a single GDI family for a trace");
+                selectedFont = glyph::systemFont(fs::path(argv[i]).string());
+            }
             else if (option == "--settings" || option == "--fresh") {
                 check((exportSettings || bootSettings || command == "schedule" || command == "slot-export") &&
                       !fresh && !previous, "expected one startup option");
@@ -1182,6 +1316,9 @@ int main(int argc, char** argv) {
         }
         auto vm = std::make_unique<Vm>(program);
         vm->host.resources = std::move(resources);
+        vm->host.typeset.font = std::move(selectedFont);
+        vm->host.typeset.includePixels = textPixels;
+        vm->host.typeset.hd = hdText;
         vm->host.images = std::move(images);
         vm->host.parts.sheets = std::move(sheets);
         vm->host.display.presentation.select(originalMode(program.mode), available);

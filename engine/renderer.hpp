@@ -83,7 +83,9 @@ struct Plan {
     std::array<Size, 6> views{};
     std::vector<Command> calls;
     std::vector<std::array<int, 6>> load;
+    std::vector<std::array<U32, 7>> hdLayers; // optional 2x model, first draw of the sweep
     U32 scene = 0, history = 0, auxiliary = 0, firstImage = 0;
+    std::array<U32,32> textHandles{}; // per-frame texture ids, including reused slots
 };
 
 inline bool equal(Size a, Size b) { return a.width == b.width && a.height == b.height; }
@@ -531,6 +533,7 @@ public:
         prepareMovie();
         std::array<const Binding*, 4128> slots{};
         std::map<int, Binding> updated;
+        plan.textHandles.fill(0);
         for (auto& binding : images) {
             check(binding.slot >= 0 && binding.slot < int(slots.size()) && !slots[binding.slot],
                   "invalid or duplicate image slot");
@@ -539,6 +542,7 @@ public:
             if (old != resident.end() && old->second.revision == binding.revision &&
                 equal(old->second.size, binding.size)) binding.first = old->second.first;
             else binding.first = allocateImage(binding.size, binding.slot >= 4096);
+            if (binding.slot >= 4096) plan.textHandles[binding.slot-4096] = binding.first;
             updated.emplace(binding.slot, binding);
         }
         resident.swap(updated);

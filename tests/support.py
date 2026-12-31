@@ -46,11 +46,17 @@ def options(name):
 
 
 def trace(model, data, available=(), expected_error=None, frames=None, cards=None, schedule=False,
-          confirm=False, mounts=None, movies=None):
+          confirm=False, mounts=None, movies=None, font=None, text_pixels=False, hd_text=False):
     with TemporaryDirectory(prefix="fvp-model-") as tmp:
         script = Path(tmp) / "原创测试.hcb"
         script.write_bytes(data)
         args = screen_args(available)
+        if font:
+            args.extend(("--font", font))
+        if text_pixels:
+            args.append("--text-pixels")
+        if hd_text:
+            args.append("--hd-text")
         if confirm:
             args.append("--confirm-exit")
         for movie, events in (movies or {}).items():

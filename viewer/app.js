@@ -260,6 +260,98 @@ function display(){
   $("two").onclick=()=>{boxes.forEach((c,i)=>c.checked=i===2||i===5);draw()};
   draw();
 }
+function fontLab(){
+  const families = db.fonts.families, patch = db.textures.fixture.patch;
+  const paths = [["linear","1080p 放大"],["duplicate","复制像素"],["legacy","旧坐标 · 原末次绘制"],
+                 ["aligned","旧坐标 · 对齐末次绘制"],["sharp","4K 直接呈现"]];
+  $("fontLab").innerHTML = `
+    <section class="card">
+      <div class="eyebrow">D3D9 · 3840 × 2160</div>
+      <h2>最后一次绘制会改变笔画吗？</h2>
+      <p class="note">两边都是显卡回读。左边切换输出方式，右边固定为 4K 直接呈现。注意大块笔画上边缘和中间的细缝。</p>
+      <div class="tiles space" id="patchPaths">${paths.map(([key,label])=>`<button class="btn" data-patch="${key}">${label}</button>`).join("")}</div>
+      <div class="grid space">
+        <div><h3 id="patchTitle"></h3><canvas class="pixelPatch" id="patchA" aria-label="所选路径的显卡回读"></canvas></div>
+        <div><h3>4K 直接呈现</h3><canvas class="pixelPatch" id="patchB" aria-label="直接输出参考"></canvas></div>
+      </div>
+      <div class="notice space" id="patchResult"></div>
+      <p class="hint">原创几何字形 · 第 4 帧 · 后缓冲坐标 (${patch.rect[0]}, ${patch.rect[1]}) · 每格一个输出像素。仅显示这个窗口内的计数。未载入字体文件或游戏素材。</p>
+    </section>
+    <section class="card">
+      <div class="line"><h2>八帧文字上传</h2>
+        <select id="fontTest" aria-label="文字来源"><option value="gdi">MS PGothic</option><option value="fixture">原创几何字形</option></select>
+      </div>
+      <p class="note">241 × 87 的文本框贴在逻辑画布右下方。点击帧号，比较逐列显示、重绘、清空和负坐标裁剪。统计来自同一份脚本的五种输出。</p>
+      <div class="tiles" id="fontFrames">${Array.from({length:8},(_,i)=>`<button class="btn" data-fidx="${i}">${i+1}</button>`).join("")}</div>
+      <div class="runtime-grid">
+        <div><h3 id="fontPhase"></h3><div id="fontRects"></div><div id="fontStats"></div></div>
+        <div><h3>整帧与高清参考相差的 RGB 像素数</h3><div id="fontDeltas"></div>
+        <p class="hint">3840 × 2160 窗口后缓冲，x86、x64 一致。实体 4K 全屏仍待复测。</p></div>
+      </div>
+      <div class="tiles space">${pill("fn/"+0x243d0,"上传函数","btn")}${pill("fn/"+0x24090,"清空纹理","btn")}${pill("struct/FontRaster","字形工作区","btn")}</div>
+    </section>
+    <section class="card">
+      <div class="line"><h2>字体宽度和换行</h2><select id="fontFace" aria-label="选择测量字体">${families.map((f,i)=>`<option value="${i}">${escapeText(f.requested)}</option>`).join("")}</select></div>
+      <p class="note">字号 24，测试行宽 54。字体由当时的 Windows GDI 选择。页面只读取汇总数据，换电脑不会重新测量。</p>
+      <div id="fontMeasurements"></div>
+      <div class="tiles space">${pill("fn/"+0x32770,"字宽测量","btn")}${pill("fn/"+0x328f0,"字形展开","btn")}</div>
+    </section>`;
+  function paintPatch(canvas, data){
+    const [,,w,h] = patch.rect;
+    canvas.width = w; canvas.height = h;
+    const c = canvas.getContext("2d"), pixels = c.createImageData(w,h);
+    for(let i=0;i<w*h;++i) {
+      const n = parseInt(data.slice(i*6,i*6+6),16);
+      pixels.data.set([n>>16,(n>>8)&255,n&255,255],i*4);
+    }
+    c.putImageData(pixels,0,0);
+  }
+  function pickPath(key){
+    const data = key === "aligned" && patch.aligned_same ? patch.sharp : patch[key];
+    $("patchTitle").textContent = paths.find(p=>p[0]===key)[1];
+    paintPatch($("patchA"),data);
+    let different=0;
+    for(let i=0;i<data.length;i+=6) if(data.slice(i,i+6)!==patch.sharp.slice(i,i+6))++different;
+    $("patchResult").textContent = `${patch.rect[2]} × ${patch.rect[3]} 区域内，${fmt(different)} 个像素不同。` +
+      ({linear:"先压到逻辑分辨率再放大，无法还原每个像素内的笔画位置。",
+        duplicate:"每格复制成四个相同的点，边缘呈现成对的色块。",
+        legacy:"两边进入最后一次绘制之前已经相同。原版末次四边形在右边和下边各多出半个像素。",
+        aligned:"只校正末次四边形的右边和下边。脚本位置、场景和源纹理均不变。",
+        sharp:"两侧选中同一份直接呈现结果。"}[key]);
+    for(const btn of $("patchPaths").children) {
+      btn.classList.toggle("active",btn.dataset.patch===key);
+      btn.setAttribute("aria-pressed",String(btn.dataset.patch===key));
+    }
+  }
+  let active = 3;
+  function showFrame(i){
+    active = i;
+    const trial = db.textures[$("fontTest").value], t=trial.timeline[i], g=trial.gpu[i];
+    const labels = ["开始逐列上传","继续逐列上传","继续逐列上传","文字全部显示","重绘整块","清空","裁剪负坐标","保持上一帧"];
+    $("fontPhase").textContent = `第 ${i+1} 帧 · ${labels[i]}`;
+    const rectangles=t.uploads.map(([x,y,w,h])=>`(${x}, ${y})　${w} × ${h}`);
+    $("fontRects").textContent = rectangles.join(" / ") || (i===5?"清空 256 × 128 纹理":"无新增上传");
+    $("fontStats").innerHTML=pairs([["时间增量",t.ticks],["有内容的逻辑像素",fmt(t.visible)],["四个取样值有差异的格子",fmt(t.detail)]]);
+    const delta = [g.linear_delta,t.duplicate_delta,g.legacy_delta,8294400-g.aligned_exact,8294400-g.sharp_exact];
+    $("fontDeltas").innerHTML = table(["输出方式","差异数"],paths.map(([,label],j)=>[label,fmt(delta[j])]));
+    for(const b of $("fontFrames").children){
+      b.classList.toggle("active",+b.dataset.fidx===i);
+      b.setAttribute("aria-pressed",String(+b.dataset.fidx===i));
+    }
+  }
+  function showFace(){
+    const f=families[+$("fontFace").value], a=f.samples, wrap=f.scripts.find(x=>x.case==="wrapping");
+    $("fontMeasurements").innerHTML=pairs([["实际选择",escapeText(f.actual)],["GDI 字符集",hex(f.charset)],
+      ["I / W 的逻辑宽度",a[0].measure+" / "+a[1].measure],["IIIIIII! 使用行数",wrap.states[0][2]]]);
+  }
+  for(const b of $("patchPaths").children)b.onclick=()=>pickPath(b.dataset.patch);
+  for(const b of $("fontFrames").children)b.onclick=()=>showFrame(+b.dataset.fidx);
+  $("fontTest").onchange=()=>showFrame(active);
+  $("fontFace").onchange=showFace;
+  $("fontFace").value="1";
+  paintPatch($("patchB"),patch.sharp);
+  pickPath("legacy"); showFrame(3); showFace();
+}
 function glyph(){
   const presets = ["1100".repeat(4),"0011".repeat(4),"1000010000100001","0000".repeat(4)];
   let bits = [...presets[0]].map(Number);
@@ -284,7 +376,9 @@ function glyph(){
        ${source("engine/glyph.hpp")}</div>
       <div class="card"><h2>如何理解右图</h2><p class="note">右侧演示 Studio 1.00 的 2 倍采样规则。水平、垂直权重均为 [1, 3, 3, 1]，相邻格子以透明处理。真实字形还会受到相邻笔画、描边、阴影、底色和最终画面缩放的影响。</p><p class="hint">这是单个逻辑像素的计算示例，未加载游戏字体或画面。</p></div>
     </div>
+    <div class="stack" id="fontLab"></div>
   </div>`;
+  fontLab();
   function paint(){
     const {stock, sharp}=coverage(bits);
     const tone=n=>`background:rgb(${n},${n},${n});color:${n>135?"#102d33":"#fff"}`;

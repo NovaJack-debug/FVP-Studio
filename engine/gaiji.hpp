@@ -37,7 +37,7 @@ struct Gaiji {
     }
 
     glyph::Glyph raster(const std::vector<std::uint16_t>& key, int size,
-                        const glyph::Palette& palette) const {
+                        const glyph::Palette& palette, bool hd = false) const {
         const auto* bitmap = find(key, size);
         check(bitmap != nullptr, "unresolved external character");
         std::vector<Byte> mask(glyph::maskStride * glyph::maskRows);
@@ -52,7 +52,7 @@ struct Gaiji {
             for (int x = std::max(0, -left); x < w; ++x)
                 mask[dst + left + x] = bitmap->pixels[y * bitmap->width + x];
         }
-        return glyph::reduce(mask, size, size, palette);
+        return glyph::reduce(std::move(mask), size, size, palette, hd);
     }
 
     void load(const Value* a, const Values& values, Resources& resources, std::string_view folder) {

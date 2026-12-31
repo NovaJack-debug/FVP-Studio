@@ -54,8 +54,8 @@ Frame 1953 display=2560x1600 client=1920x1080 buffer=1920x1080 draws=6 glyphs=64
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
-x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp engine/stream.cpp -o build/fvp-d3d9-probe.exe -ld3d9 -luser32
-i686-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp engine/stream.cpp -o build/fvp-d3d9-probe-x86.exe -ld3d9 -luser32
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp engine/stream.cpp engine/system_font.cpp -lgdi32 -o build/fvp-d3d9-probe.exe -ld3d9 -luser32
+i686-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp engine/stream.cpp engine/system_font.cpp -lgdi32 -o build/fvp-d3d9-probe-x86.exe -ld3d9 -luser32
 $lab = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory $lab | Out-Null
 .\build\fvp-d3d9-probe.exe | Set-Content -Encoding utf8 "$lab\x64.jsonl"
@@ -63,6 +63,20 @@ New-Item -ItemType Directory $lab | Out-Null
 ```
 
 `uhd-reset` 在同一隐藏窗口重置四次。`frames` 每行依次给出后缓冲宽、高、累计重置数、主场景匹配像素、后缓冲同坐标匹配像素和后缓冲 RGB 校验值的十进制表示。尺寸改变时用独立同尺寸重放的校验值作对照。[故障分支](renderer.md#切换窗口与设备恢复)由离线指令仿真覆盖。
+
+### 文字显卡对照
+
+[文字实测](text.md#旧坐标与高清输出)使用同一套探针，另加参数。以下 PowerShell 命令沿用上文的 `$lab`。本地指定[七作原文件目录](verification.md#持有相同样本时重新对照)到 `$games` 后才需要执行最后一行。系统字体路径受本机 GDI 字体替代和版本影响，`--text-fixture` 使用原创几何字形。
+
+```powershell
+.\build\fvp-d3d9-probe-x86.exe --text | Set-Content -Encoding ascii "$lab\font86.jsonl"
+.\build\fvp-d3d9-probe.exe --text | Set-Content -Encoding ascii "$lab\font64.jsonl"
+.\build\fvp-d3d9-probe-x86.exe --text-fixture | Set-Content -Encoding ascii "$lab\shape86.jsonl"
+.\build\fvp-d3d9-probe.exe --text-fixture | Set-Content -Encoding ascii "$lab\shape64.jsonl"
+python tests/text_stage_diff.py @games --also-model build/fvp-model-x86.exe --gpu "$lab\font86.jsonl" "$lab\font64.jsonl" --fixture-gpu "$lab\shape86.jsonl" "$lab\shape64.jsonl"
+```
+
+每个文件应包含五组各八行。按顺序为逻辑画面线性放大、复制文字像素、高清等尺寸直接呈现、高清保留原版末次绘制、高清校正末次绘制。`scene_exact` 对照各组应有的场景，`sharp_exact` 对照同一帧的高清参考。只有原创几何字形会输出第四帧的局部 RGB。两套架构的对应文件须一致。加 `--strict` 也会比较已记录的环境结果。
 
 ### 从 Studio 1.00 构建观察版
 

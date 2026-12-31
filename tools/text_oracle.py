@@ -16,6 +16,8 @@ class TextProbe:
     def __init__(self, r):
         self.r = r
         self.redrawn = []
+        self.detail = False
+        self.texture = None
         self.heap = {}
         self.next = TARGETS
         self.uploads = []
@@ -60,6 +62,8 @@ class TextProbe:
             result = a
         elif pc in (0x430D8E, 0x43374F):
             require(TARGETS <= a and not b and a+c <= self.next, "text clear")
+            if self.texture:
+                self.texture.clear_source(a, c)
             if c:
                 cpu.mem_write(a, bytes(c))
             result = a
@@ -92,6 +96,9 @@ class TextProbe:
             require(not delta and 0 <= slot < 32, "text target")
             if pc == 0x433728:
                 self.redrawn.append(slot)
+                if self.texture:
+                    self.texture.attach(slot)
+                    return
             else:
                 t = TEXT+slot*0x648
                 x, y, pixels, w, h = r.read(sp, "<iiIii")
@@ -100,12 +107,16 @@ class TextProbe:
                     require(self.redrawn[-1] == slot and (x, y, w, h) ==
                             (0, 0, *r.read(t+0x5DC, "<hh")), "repaint dimensions")
                 self.uploads.append([slot, x, y, w, h])
+                if self.texture:
+                    self.texture.attach(slot)
+                    return  # execute Graph::UploadTextRect instead of acknowledging the request
                 drop = 5
         r.regs([(EIP, pc+size), (ESP, sp+4*drop), (EAX, result)])
 
     def snapshot(self):
         import struct
         r, rows = self.r, []
+        surfaces = []
         for slot in range(32):
             t = TEXT+slot*0x648
             if not r.read(t+0x5D4, "<B")[0]:
@@ -116,6 +127,8 @@ class TextProbe:
             queue = [list(r.read(k, "<4hi")) for k in range(start, end, 12)]
             ptr = r.word(t+0x520)
             pixels = r.cpu.mem_read(ptr, w*h*4)
+            if self.detail:
+                surfaces.append([slot, w, h, list(struct.unpack(f"<{w*h}I", pixels))])
             total = weighted = 0
             for i, (word,) in enumerate(struct.iter_unpack("<I", pixels), 1):
                 total += word
@@ -124,7 +137,12 @@ class TextProbe:
                          *r.read(t+0x640, "<2i"), r.word(t+0x58C), r.word(t+0x5D0),
                          r.read(t+0x62C, "<i")[0], total & 0xFFFFFFFF, weighted & 0xFFFFFFFF, queue])
         events, self.uploads = self.uploads, []
-        return {"slots": rows, "uploads": events}
+        result = {"slots": rows, "uploads": events}
+        if self.detail:
+            result["surfaces"] = surfaces
+        if self.texture:
+            result["layers"] = [self.texture.snapshot()]
+        return result
 
     def repaint(self):
         r, rows = self.r, []

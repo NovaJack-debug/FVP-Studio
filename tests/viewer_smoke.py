@@ -215,6 +215,24 @@ frame.onload = () => {
     check(get("sharp").firstElementChild.innerText === "28", "right sample");
     d.querySelector('[data-cell="0"]').click();
     check(get("stock").innerText === "143", "mask editor");
+    check(get("patchResult").innerText.includes("541 个像素") && get("patchA").width===48 &&
+          get("patchB").height===20, "original final pass");
+    for(const [key,delta] of Object.entries({linear:686,duplicate:524,aligned:0,sharp:0})){
+      d.querySelector('[data-patch="'+key+'"]').click();
+      check(get("patchResult").innerText.includes("，"+delta+" 个像素"), "GPU patch "+key);
+    }
+    check(get("patchA").toDataURL()===get("patchB").toDataURL(), "identical 4K patches");
+    check(get("fontDeltas").innerText.includes("4,419") && get("fontStats").innerText.includes("1,109"),
+          "GDI readback");
+    get("fontFrames").children[5].click();
+    check(get("fontRects").innerText.includes("清空") && !get("fontDeltas").innerText.includes("4,419"),
+          "text clear");
+    get("fontTest").value="fixture"; get("fontTest").onchange();
+    get("fontFrames").children[3].click();
+    check(get("fontDeltas").innerText.includes("12,493"), "synthetic layer");
+    check(get("fontMeasurements").innerText.includes("6 / 17"), "proportional metrics");
+    get("fontFace").value="0"; get("fontFace").onchange();
+    check(get("fontMeasurements").innerText.includes("12 / 12"), "monospace metrics");
     page("home");
     get("profile").value = "finale";
     get("profile").onchange();

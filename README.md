@@ -10,6 +10,8 @@
 
 [渲染器还原与实测](renderer.md)说明从脚本到 `Present` 的路径、旧坐标合成的半像素误差及遮罩回传问题。两项修复均为研究分支的可选实验。正式版 1.00 保持原样。
 
+[五种输出方式的文字对照](text.md#旧坐标与高清输出)使用同一段原创脚本。保留 1080p 坐标时，双倍取样加末次绘制校正，在研究程序中与 4K 等尺寸呈现逐点一致。
+
 ## 还原进度
 
 [按模块查看完成度、剩余项目和高频缺口](progress.md) · [机器可读进度](db/progress.json) · [连续九帧实验](runtime.md)
@@ -36,6 +38,7 @@
 | 查一个地址、结构字段或调用编号 | [查询工具](tools/read.py) · [函数](db/functions.json) · [指令](db/opcodes.json) · [系统调用](db/syscalls.json) |
 | 接着写 C++ 或分析工具 | [32 位布局](engine/layout.hpp) · [结构库](db/structures.json) · [全局量](db/globals.json) · [行为说明](db/semantics.json) |
 | 复查原版显示和文字处理 | [文字流程](text.md) · [排版与等待](engine/typeset.hpp) · [外字](engine/gaiji.hpp) · [图层和文字](engine/display.hpp) · [字形计算](engine/glyph.hpp) · [字形对照测试](tests/glyphs.py) |
+| 对比 GDI 字宽、换行、纹理上传和 4K 输出 | [文字实测](text.md#系统字体与纹理上传) · [五种字体](db/fonts.json) · [八帧回读](db/textures.json) · [旧坐标适配](engine/hd_scene.hpp) |
 | 看 Ogg 循环与自然停止 | [游标实验](streams.md) · [C++ 模型](engine/stream.cpp) · [原版对照](tools/stream_oracle.py) · [逐步记录](db/streams.json) |
 | 查看声音别名、口型、渐变和影片查询 | [音视频实验](media.md) · [声音](engine/sound.hpp) · [口型](engine/lips.hpp) · [影片](engine/movie.hpp) |
 | 追踪输入、动画、局部纹理与雪花 | [输入与计时](engine/controls.hpp) · [运动](engine/motion.hpp) · [图像](engine/graph.hpp) · [局部帧](engine/parts.hpp) · [雪花](engine/snow.hpp) |

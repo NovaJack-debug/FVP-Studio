@@ -4,7 +4,7 @@
 #include <deque>
 
 namespace fvp {
-// The window-system rasterizer is a fixture. The packed text stream,
+// The rasterizer can use deterministic records or Windows GDI. The packed text stream,
 // styling, layout, dirty rectangles, timing and waits are engine state.
 struct TextRun {
     std::vector<std::uint16_t> words;
@@ -56,13 +56,6 @@ struct TextRun {
                 {t.rubySize, t.rubyOutline, t.shadow}, pack(t)};
     }
 
-    int measure(unsigned word, bool ruby = false) const {
-        return (ruby ? rubyFace : body).width(word);
-    }
-
-    glyph::Glyph testGlyph(unsigned word, bool ruby) const {
-        return glyph::synthetic(word, ruby ? rubyFace : body, palette);
-    }
 };
 
 struct Typesetter {
@@ -70,11 +63,16 @@ struct Typesetter {
     struct Buffer {
         std::vector<TextRun> runs;
         glyph::Target target{};
+        // Only keep the doubled rows and the uploaded region on demand.
+        std::vector<glyph::Pixel> high, visible, visibleHigh;
         std::deque<Region> queue;
         int owner = -1, cursor = 0, remaining = 0;
         unsigned words = 0;
     };
     std::array<Buffer, 32> buffers{};
+    std::unique_ptr<glyph::Font> font;
+    bool includePixels = false;
+    bool hd = false;
     std::vector<std::array<int, 5>> uploads;
 
     void clear(int slot, TextState& t, bool history) {
@@ -89,6 +87,9 @@ struct Typesetter {
         b.queue.clear();
         b.target = {t.width, t.height, t.x, t.y, {t.width,t.height,0,0}, {}};
         b.target.pixels.resize(std::size_t(t.width) * t.height);
+        b.high.clear();
+        b.visible.clear();
+        b.visibleHigh.clear();
     }
 
     static void flush(Buffer& b, int delay = 0) {
@@ -108,7 +109,7 @@ struct Typesetter {
         return b.target.y >= b.target.height;
     }
 
-    static void layout(Buffer& b, TextState& t, const Gaiji& external) {
+    void layout(Buffer& b, TextState& t, const Gaiji& external) {
         auto& dst = b.target;
         dst.x = t.x;
         dst.y = t.y;
@@ -136,19 +137,26 @@ struct Typesetter {
                 const bool allowed = std::find(list.begin(), list.end(), test) != list.end();
                 return dst.x + width > dst.width - (allowed ? 0 : run.reserve) && line(b, run);
             };
+            auto measure = [&](unsigned value, bool ruby = false) {
+                const auto& m = ruby ? run.rubyFace : run.body;
+                if (!font) return m.width(value);
+                return glyph::logicalWidth(font->read(m.request(), value, false).advance, m);
+            };
             auto put = [&](unsigned value, bool ruby = false) {
-                glyph::compose(dst, style, run.testGlyph(value, ruby), ruby);
+                const auto& m = ruby ? run.rubyFace : run.body;
+                const auto g = glyph::raster(value, m, run.palette, font.get(), hd);
+                glyph::compose(dst, style, g, ruby, hd ? &b.high : nullptr);
             };
             if (ch == '[' && style.mode) {
                 const auto rubyFirst = pos;
                 int rubyWidth = 0, bodyWidth = 0;
                 while (pos < stream.size() && stream[pos] != '|')
-                    rubyWidth += run.measure(stream[pos++], true) + style.rubySpacing;
+                    rubyWidth += measure(stream[pos++], true) + style.rubySpacing;
                 if (pos == stream.size() || ++pos == stream.size()) break;
                 if (rubyWidth) rubyWidth -= style.rubySpacing;
                 const auto bodyFirst = pos;
                 while (pos < stream.size() && stream[pos] != ']')
-                    bodyWidth += run.measure(stream[pos++]) + style.bodySpacing;
+                    bodyWidth += measure(stream[pos++]) + style.bodySpacing;
                 if (pos == stream.size() || ++pos == stream.size()) break;
                 if (bodyWidth) bodyWidth -= style.bodySpacing;
                 if (style.mode == 2) {
@@ -159,7 +167,7 @@ struct Typesetter {
                     dst.x = saved;
                 }
                 for (auto j = bodyFirst; j + 1 < pos; ++j) {
-                    if (style.mode == 1 && wrap(run.measure(stream[j]), '[')) break;
+                    if (style.mode == 1 && wrap(measure(stream[j]), '[')) break;
                     put(stream[j]);
                 }
             } else if (ch == '{' && run.delay) {
@@ -177,17 +185,44 @@ struct Typesetter {
                 std::vector<std::uint16_t> key;
                 while (pos < stream.size() && stream[pos] != '>') key.push_back(stream[pos++]);
                 if (pos == stream.size() || ++pos == stream.size()) break;
-                glyph::compose(dst, style, external.raster(key, style.body, run.palette), false);
+                glyph::compose(dst, style, external.raster(key, style.body, run.palette, hd),
+                               false, hd ? &b.high : nullptr);
             } else if (ch == '~') {
                 if (line(b, run)) break;
             } else {
-                if (wrap(run.measure(ch), ch)) break;
+                if (wrap(measure(ch), ch)) break;
                 put(ch);
             }
         }
         if (!stream.empty()) flush(b);
         t.x = dst.x;
         t.y = dst.y;
+    }
+
+    void publish(int slot, int x, int y, int width, int height) {
+        uploads.push_back({slot,x,y,width,height});
+        if (!hd) return;
+        auto& b = buffers[slot];
+        const auto& g = b.target;
+        const int right = std::min(g.width,x+width), bottom = std::min(g.height,y+height);
+        x = std::max(0,x);
+        y = std::max(0,y);
+        if (x >= right || y >= bottom) return;
+        const auto pixels = std::size_t(bottom)*g.width;
+        if (pixels > b.visible.size()) {
+            b.visible.resize(pixels);
+            b.visibleHigh.resize(4*pixels);
+        }
+        for (int j = y; j < bottom; ++j) {
+            const int offset = j*g.width+x;
+            std::copy_n(g.pixels.begin()+offset, right-x, b.visible.begin()+offset);
+            for (int sub = 0; sub < 2; ++sub) {
+                const auto i = std::size_t((j*2+sub)*g.width+x)*2;
+                const int n = 2*(right-x);
+                if (i < b.high.size()) std::copy_n(b.high.begin()+i, n, b.visibleHigh.begin()+i);
+                else std::fill_n(b.visibleHigh.begin()+i, n, 0u);
+            }
+        }
     }
 
     void upload(int slot, TextState& t, int speed, int ticks, bool forced) {
@@ -199,12 +234,12 @@ struct Typesetter {
             if (speed) {
                 int advance = std::max(1, int(std::int64_t(ticks)*1000/speed));
                 if (advance < amount) {
-                    uploads.push_back({slot,from,q.y,advance,q.h});
+                    publish(slot,from,q.y,advance,q.h);
                     b.cursor += advance;
                     return;
                 }
             }
-            uploads.push_back({slot,from,q.y,amount,q.h});
+            publish(slot,from,q.y,amount,q.h);
             b.queue.pop_front();
             if (!b.queue.empty()) b.cursor = b.queue.front().x;
             else if (speed) b.cursor = 0;
@@ -241,7 +276,7 @@ struct Typesetter {
         clear(slot, t, false);
         layout(buffers[slot], t, external);
         if (!speed || forced) upload(slot, t, 0, 0, forced);
-        uploads.push_back({slot,0,0,t.width,t.height});
+        publish(slot,0,0,t.width,t.height);
         buffers[slot].queue.clear();
         ++t.redraws;
     }

@@ -21,6 +21,9 @@ import slot_cases
 import settings_cases
 import window_cases
 import stream_cases
+import fixtures
+import font_cases
+import text_stage
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -1259,6 +1262,156 @@ class RendererTests(unittest.TestCase):
         for k in ("uhd-overlay", "uhd-mask", "uhd-history", "uhd-to-panel"):
             self.assertEqual(gpu[k]["back_rgb32"], players[k]["frame_15"]["back_rgb32"])
         self.assertEqual(players["uhd-mask-passthrough"]["frame_15"], players["uhd-mask"]["frame_15"])
+
+
+class FontTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = read_json("textures")
+        cls.rows = text_stage.predictions(MODEL, None)
+        cls.fixture = cls.data["fixture"]
+        cls.frames = text_stage.frames(cls.rows)
+
+    def test_original_header_and_schedule(self):
+        self.assertEqual((ROOT/"tests/font_stage.hpp").read_text(encoding="ascii"), fixtures.font_header())
+        self.assertEqual(text_stage.summarize(self.rows),
+                         {k:self.fixture[k] for k in ("digest","timeline")})
+        calls = self.fixture["calls"]
+        checks = text_stage.check_history(self.rows, calls)
+        self.assertEqual(checks, {k:self.fixture["per_image"][k] for k in checks})
+        self.assertEqual(self.fixture["per_image"]["ruby"], 4)
+        self.assertEqual(self.fixture["per_image"]["glyphs"], 20)
+
+    def test_gdi_report(self):
+        d = read_json("fonts")
+        self.assertEqual(tuple(f["requested"] for f in d["families"]), font_cases.FAMILIES)
+        self.assertEqual(d["per_image"], font_cases.totals(d["families"]))
+        for f in d["families"]:
+            self.assertEqual([s["word"] for s in f["samples"]], [q[0] for q in font_cases.PROBES])
+            for s in f["samples"]:
+                size, edge, shadow = s["style"]
+                self.assertEqual(s["request"], -((4*size-2*edge-shadow)*95//100))
+                self.assertEqual(sum(s["classes"]), 384*272)
+                self.assertEqual(s["measure"], s["width"])
+                self.assertEqual(s["width"], (s["geometry"][4]+2*edge+shadow+3)//4)
+        self.assertEqual([f["scripts"][1]["states"][0][2] for f in d["families"][:2]], [2,1])
+
+    def test_published_columns(self):
+        first = text_stage.snapshots(self.rows)[0]["text"]
+        self.assertTrue(any(first["surfaces"][0][-1]))
+        self.assertFalse(any(first["layers"][0]["sharp"]))
+        layers = [r["text"]["layers"][0] for r in self.frames]
+        for q,n in zip(layers, (8,21,47)):
+            self.assertTrue(q["visible"] and q["detail"] and q["different"])
+            self.assertFalse(any(v for i,v in enumerate(q["base"]) if i % 241 >= n))
+            self.assertFalse(any(v for i,v in enumerate(q["sharp"]) if i % 482 >= 2*n))
+        self.assertEqual(layers[3], layers[4])
+        for k in ("base","sharp"):
+            self.assertFalse(any(layers[5][k]))
+        self.assertTrue(layers[6]["detail"])
+        self.assertFalse(any(layers[6]["sharp"][:2*49*482]))
+        self.assertEqual(layers[6],layers[7])
+
+    def test_clipped_rows(self):
+        for key in ("gdi","fixture"):
+            for q in self.data[key]["clip_cases"]:
+                x,y,w,h = q["rect"]
+                nx = max(0,min(241,x+w)-max(0,x))
+                ny = max(0,min(87,y+h)-max(0,y))
+                self.assertEqual(q["pixels"], nx*ny)
+                self.assertEqual(q["lines"], ny if nx else 0)
+            self.assertEqual(len(self.data[key]["clip_cases"]),12)
+
+    def test_2x_plans_and_pixel_patch(self):
+        self.assertEqual(text_stage.verify_plans(MODEL,self.rows),self.fixture["plans"])
+        patch = self.fixture["patch"]
+        self.assertTrue(patch["aligned_same"])
+        text_stage.verify_patch(self.frames[3]["text"]["layers"][0], dict(patch, aligned=patch["sharp"]))
+        self.assertNotIn("patch",self.data["gdi"])
+        for name in ("gdi","fixture"):
+            case = self.data[name]
+            for i,(t,g) in enumerate(zip(case["timeline"],case["gpu"],strict=True)):
+                self.assertEqual(g["sharp_exact"],text_stage.UHD)
+                self.assertEqual(g["aligned_exact"],text_stage.UHD)
+                for delta in (t["duplicate_delta"],g["legacy_delta"],g["linear_delta"]):
+                    self.assertEqual(delta > 0, i != 5)
+
+    def test_2x_projects_after_camera_and_parent_transforms(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"mixed.hcb"
+            for hcb,args,count in ((fixtures.layer_mix(), ["7=768x512","12=300x510"],10),
+                                   (fixtures.projected_card(), ["21=3840x2160"],135)):
+                path.write_bytes(hcb)
+                cmd = ["scene",path,"3840x2160",*args]
+                source, = run(MODEL,cmd)
+                hd, = run(MODEL,[*cmd,"align-2x"])
+                def quads(plan):
+                    return [q for q in plan["calls"] if q[0] in ("solid","draw")]
+                self.assertEqual(len(quads(hd)),count+1)
+                for a,b in zip(quads(source),quads(hd)[:-1],strict=True):
+                    self.assertEqual(a[0],b[0])
+                    for x,y in zip(a[1:],b[1:]):
+                        self.assertEqual(x[2:],y[2:])
+                        for v,w in zip(x[:2],y[:2]):
+                            self.assertAlmostEqual(2*v+.5,w,delta=1/1024)
+                managed = [q[2:4] for q in hd["calls"] if q[0]=="alloc" and q[-1]==1]
+                if count == 135:
+                    self.assertEqual(managed,[[256,256]]*135)
+                else:
+                    self.assertEqual(managed.count([2048,512]),1)
+                    self.assertEqual(hd["hd_layers"],[[3,19,1600,360,0,0,0]])
+            path.write_bytes(fixtures.transition("art/wipe",True,14))
+            run(MODEL,["scene",path,"3840x2160","fit-2x","mask=1920x1080"],"mask adapter")
+
+    def test_2x_input_limits(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"stage.hcb"
+            path.write_bytes(fixtures.font_stage())
+            for opts,error in ((["1920x1080","fit-2x"],"2x pass needs"),
+                               (["3840x2160","center-zero","align-2x"],"2x pass needs"),
+                               (["3840x2160","fit-2x","align-2x"],"choose one"),
+                               (["3840x2160","font=Family"],"scene font requires")):
+                run(MODEL,["scene",path,*opts],error)
+            run(MODEL,["settings-boot",path,"--hd-text"],"text snapshots require")
+            run(MODEL,["trace",path,"--font"],"expected a single")
+        script = Fixture().label("main").emit("init",0,0).call("TextBuff",1,1024,512)
+        trace(MODEL,script.call("TextPrint",1,"S").emit("ret").finish(),text_pixels=True,
+              expected_error="text snapshot pixel limit")
+
+    def test_external_and_saved_text(self):
+        for f in (fixtures.gaiji_print,fixtures.save_words,fixtures.save_typing,fixtures.save_styled):
+            raw = trace(MODEL,f(),**options(f.__name__))
+            hd = trace(MODEL,f(),hd_text=True,**options(f.__name__))
+            layers = [row["text"].pop("layers") for row in hd if "text" in row]
+            self.assertEqual(raw,hd)
+            self.assertTrue(any(q["detail"] for q in layers[-1]))
+            if f == fixtures.gaiji_print:
+                self.assertEqual([q[0]["detail"] for q in layers],[126,221,264,328,528,824])
+            elif f == fixtures.save_styled:
+                self.assertEqual([q["slot"] for q in layers[-1]],[4,9])
+                self.assertEqual(layers[-1][1],layers[2][1])
+
+    def test_text_trace_summary(self):
+        compact = trace(MODEL,fixtures.font_stage(),hd_text=True,**text_stage.OPTS)
+        for detailed,short in zip(text_stage.snapshots(self.rows),text_stage.snapshots(compact),strict=True):
+            t = short["text"]
+            self.assertNotIn("surfaces",t)
+            self.assertEqual(t["layers"][0],{k:v for k,v in detailed["text"]["layers"][0].items()
+                                             if k not in ("base","sharp")})
+
+    @unittest.skipUnless(sys.platform == "win32","GDI requires Windows")
+    def test_gdi_measurement(self):
+        # Windows can substitute a different family. Compare within this run.
+        records = run(MODEL,["font","MS PGothic"],stdin=b"73 24 0 0\n87 24 0 0\n32 24 0 0\n")
+        self.assertEqual(len(records),3)
+        self.assertTrue(records[0]["face"])
+        self.assertEqual(records[-1]["classes"],[384*272,0,0,0])
+        for r in records:
+            self.assertEqual(r["size"],[r["measure"],24])
+        run(MODEL,["font","A"*32],"ASCII font family",stdin=b"73 24 0 0\n")
+        run(MODEL,["font","Arial"],"invalid font probe",stdin=b"73 0 0 0\n")
+        run(MODEL,["font","Arial"],"invalid font probe",stdin=b"73 8 12 12\n")
+        run(MODEL,["font","Arial"],"empty font probe",stdin=b"\n")
 
 
 if __name__ == "__main__":

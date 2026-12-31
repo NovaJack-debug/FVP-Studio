@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "offset_unit": "HCB file byte",
   "slot": [
     "tag",
@@ -568,8 +568,19 @@
       "y",
       "width",
       "height"
-    ]
+    ],
+    "surfaces": ["slot", "width", "height", "logical_argb_rows"],
+    "layers": {
+      "slot": "text buffer id",
+      "size": "2x width and height",
+      "visible": "published logical pixels with nonzero alpha",
+      "detail": "logical cells with nonuniform 2x2 output",
+      "different": "published ARGB samples different from nearest duplication",
+      "base": "published logical ARGB, row-major, only with --text-pixels",
+      "sharp": "published 2x ARGB, row-major, only with --text-pixels"
+    }
   },
+  "hd_layers": ["slot","texture","width","height","visible","detail","different"],
   "save": {
     "record": "Load|SaveCreate|SaveData|SaveWrite",
     "schedule": "save",

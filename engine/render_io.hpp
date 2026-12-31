@@ -89,6 +89,15 @@ inline void writePlan(std::ostream& out, const Plan& p) {
         if (!std::exchange(first, false)) out << ',';
         writeCommand(out, call);
     }
+    if (!p.hdLayers.empty()) {
+        out << "],\"hd_layers\":[";
+        first = true;
+        for (const auto& row : p.hdLayers) {
+            out << (std::exchange(first, false) ? "[" : ",[");
+            for (unsigned i = 0; i < row.size(); ++i) out << (i ? "," : "") << row[i];
+            out << ']';
+        }
+    }
     if (!p.load.empty()) {
         out << "],\"load\":[";
         first = true;
