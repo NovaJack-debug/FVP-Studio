@@ -1,0 +1,1559 @@
+{
+  "per_image": {
+    "steps": 61,
+    "records": 353,
+    "decoded": 3810080,
+    "filled": 6174000,
+    "seeks": 32
+  },
+  "cases": [
+    {
+      "case": "once",
+      "frames": 110250,
+      "rate": 44100,
+      "channels": 2,
+      "loop": false,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 8,
+      "records": 42,
+      "decoded": 441000,
+      "filled": 1058400,
+      "seeks": 1,
+      "digest": "7620f1b5f26123d19b276961b8f016ab43ccad632b2b5f87fa90943fabfe0b3c"
+    },
+    {
+      "case": "tags",
+      "frames": 110250,
+      "rate": 44100,
+      "channels": 2,
+      "loop": true,
+      "tags": [
+        22050,
+        44100
+      ],
+      "steps": 4,
+      "records": 28,
+      "decoded": 529200,
+      "filled": 529200,
+      "seeks": 5,
+      "digest": "c28f5084a7916b484010ee2c47073b7f8efdfc5241fe1d6ceae1e4e4512795a9"
+    },
+    {
+      "case": "edge",
+      "frames": 8192,
+      "rate": 8000,
+      "channels": 1,
+      "loop": false,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 4,
+      "records": 27,
+      "decoded": 16384,
+      "filled": 529200,
+      "seeks": 1,
+      "digest": "29310d0668d596ee2dc7d377581fa0a97024baca267aa29d5331826cb66b5b08"
+    },
+    {
+      "case": "partial",
+      "frames": 1024,
+      "rate": 44100,
+      "channels": 2,
+      "loop": false,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 4,
+      "records": 23,
+      "decoded": 4096,
+      "filled": 352800,
+      "seeks": 1,
+      "digest": "8f3e857bff01a328f9dc7583ee38101368188eda347b65d42671c35e5b4a8027"
+    },
+    {
+      "case": "drop",
+      "frames": 32768,
+      "rate": 48000,
+      "channels": 2,
+      "loop": false,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 8,
+      "records": 29,
+      "decoded": 131072,
+      "filled": 176400,
+      "seeks": 1,
+      "digest": "bdc11f85c18dd7dd5d422bcc9e7eb1d9a13021422e8283198a4b6c8158578bd4"
+    },
+    {
+      "case": "mid_loss",
+      "frames": 110250,
+      "rate": 44100,
+      "channels": 2,
+      "loop": false,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 6,
+      "records": 31,
+      "decoded": 441000,
+      "filled": 529200,
+      "seeks": 1,
+      "digest": "e2f65030461d52155f4e6e2c9236d7614872b9c0342082fcedd0336dd024fd2e"
+    },
+    {
+      "case": "wrapped",
+      "frames": 55296,
+      "rate": 22050,
+      "channels": 2,
+      "loop": false,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 5,
+      "records": 28,
+      "decoded": 221184,
+      "filled": 529200,
+      "seeks": 1,
+      "digest": "c7b207f83e52b092b48908f7ae34bf10be151e58be171c1001f6743680f52e17"
+    },
+    {
+      "case": "none",
+      "frames": 16384,
+      "rate": 22050,
+      "channels": 1,
+      "loop": true,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 3,
+      "records": 29,
+      "decoded": 352800,
+      "filled": 352800,
+      "seeks": 11,
+      "digest": "daf3db01666a6967200248d6395a8d75c7fc53cff9e236b9178fc6d2fdc8453e"
+    },
+    {
+      "case": "skipped",
+      "frames": 44100,
+      "rate": 44100,
+      "channels": 2,
+      "loop": false,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 5,
+      "records": 24,
+      "decoded": 176400,
+      "filled": 352800,
+      "seeks": 1,
+      "digest": "66a63cdef4f5f8ec09ed8aa641feea00f60ebabd068d06e87a5b40438b37ee74"
+    },
+    {
+      "case": "lowercase",
+      "frames": 65536,
+      "rate": 48000,
+      "channels": 2,
+      "loop": true,
+      "tags": [
+        0,
+        0
+      ],
+      "steps": 3,
+      "records": 20,
+      "decoded": 352800,
+      "filled": 352800,
+      "seeks": 2,
+      "digest": "386ca7654d0ce11da721042c731d5bbcf652629c55cb53bf853383ca713530f8"
+    },
+    {
+      "case": "duplicate",
+      "frames": 65536,
+      "rate": 44100,
+      "channels": 2,
+      "loop": true,
+      "tags": [
+        16384,
+        49152
+      ],
+      "steps": 3,
+      "records": 21,
+      "decoded": 352800,
+      "filled": 352800,
+      "seeks": 3,
+      "digest": "e130bb7ab0b402f46980afb22fa2becbbae072b7ad0faf2969e24dc2fe99f8f6"
+    },
+    {
+      "case": "open_end",
+      "frames": 65536,
+      "rate": 44100,
+      "channels": 2,
+      "loop": true,
+      "tags": [
+        16384,
+        0
+      ],
+      "steps": 4,
+      "records": 26,
+      "decoded": 529200,
+      "filled": 529200,
+      "seeks": 3,
+      "digest": "eb1269dd887d43119ca0280f577ea32f9ee0f72cbb39aaba2701f8a0f293b550"
+    },
+    {
+      "case": "once_tags",
+      "frames": 65536,
+      "rate": 44100,
+      "channels": 2,
+      "loop": false,
+      "tags": [
+        16384,
+        32768
+      ],
+      "steps": 4,
+      "records": 25,
+      "decoded": 262144,
+      "filled": 529200,
+      "seeks": 1,
+      "digest": "690b28a7ee7376e40a38ada8e3ac22015322bcedc4edd394d55c140b06416f14"
+    }
+  ],
+  "scripts": [
+    {
+      "case": "end",
+      "steps": 37,
+      "sweeps": 6,
+      "status": [
+        3,
+        3,
+        3,
+        0,
+        0,
+        0,
+        0
+      ],
+      "digest": "1235dca2ff7a4e393887b3591973e2022197ec4893c095124c4c45313ceff4e4"
+    },
+    {
+      "case": "fade",
+      "steps": 37,
+      "sweeps": 6,
+      "status": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        0,
+        0
+      ],
+      "digest": "8b9b74960b01b547c3bf2e90b9ff339fe041a329fddf47989d5579c2546416bc"
+    },
+    {
+      "case": "replay",
+      "steps": 37,
+      "sweeps": 6,
+      "status": [
+        3,
+        3,
+        3,
+        0,
+        3,
+        3,
+        0
+      ],
+      "digest": "b6be5b94723e6a8a88337b063c90ff968028f4b1b3af3fe734b8454a6ad3687a"
+    }
+  ],
+  "timeline": [
+    {
+      "case": "once",
+      "step": [
+        "start",
+        0,
+        0,
+        "ok"
+      ],
+      "state": [
+        2,
+        176400,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "format",
+          44100,
+          2,
+          16,
+          705600,
+          360608
+        ],
+        [
+          "stop"
+        ],
+        [
+          "rewind"
+        ],
+        [
+          "seek",
+          0
+        ],
+        [
+          "cursor",
+          0,
+          0
+        ],
+        [
+          "lock",
+          0,
+          176400,
+          0
+        ],
+        [
+          "read",
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ],
+        [
+          "play",
+          1
+        ],
+        [
+          "worker"
+        ]
+      ]
+    },
+    {
+      "case": "once",
+      "step": [
+        "tick",
+        0,
+        8192,
+        "ok"
+      ],
+      "state": [
+        2,
+        352800,
+        0,
+        0,
+        0
+      ],
+      "frame": 88200,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          0,
+          8192
+        ],
+        [
+          "lock",
+          176400,
+          176400,
+          0
+        ],
+        [
+          "read",
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "once",
+      "step": [
+        "tick",
+        8192,
+        16384,
+        "ok"
+      ],
+      "state": [
+        2,
+        529200,
+        1,
+        8192,
+        441000
+      ],
+      "frame": 110250,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          8192,
+          16384
+        ],
+        [
+          "lock",
+          352800,
+          176400,
+          0
+        ],
+        [
+          "read",
+          88200
+        ],
+        [
+          "zero",
+          441000,
+          88200
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "once",
+      "step": [
+        "tick",
+        16000,
+        24000,
+        "ok"
+      ],
+      "state": [
+        2,
+        0,
+        1,
+        8192,
+        441000
+      ],
+      "frame": 110250,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          16000,
+          24000
+        ],
+        [
+          "lock",
+          529200,
+          176400,
+          0
+        ],
+        [
+          "zero",
+          529200,
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "once",
+      "step": [
+        "tick",
+        440996,
+        470000,
+        "ok"
+      ],
+      "state": [
+        2,
+        176400,
+        1,
+        8192,
+        441000
+      ],
+      "frame": 110250,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          440996,
+          470000
+        ],
+        [
+          "lock",
+          0,
+          176400,
+          0
+        ],
+        [
+          "zero",
+          0,
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "once",
+      "step": [
+        "tick",
+        441000,
+        470000,
+        "ok"
+      ],
+      "state": [
+        0,
+        352800,
+        1,
+        8192,
+        441000
+      ],
+      "frame": 110250,
+      "status": 0,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          441000,
+          470000
+        ],
+        [
+          "lock",
+          176400,
+          176400,
+          0
+        ],
+        [
+          "zero",
+          176400,
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ],
+        [
+          "stop"
+        ]
+      ]
+    },
+    {
+      "case": "once",
+      "step": [
+        "tick",
+        460000,
+        490000,
+        "ok"
+      ],
+      "state": [
+        0,
+        352800,
+        1,
+        8192,
+        441000
+      ],
+      "frame": 110250,
+      "status": 0,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ]
+      ]
+    },
+    {
+      "case": "once",
+      "step": [
+        "stop"
+      ],
+      "state": [
+        0,
+        352800,
+        1,
+        8192,
+        441000
+      ],
+      "frame": 110250,
+      "status": 0,
+      "handle": 0,
+      "calls": [
+        [
+          "stop"
+        ],
+        [
+          "signal"
+        ],
+        [
+          "join",
+          5000
+        ],
+        [
+          "close"
+        ]
+      ]
+    },
+    {
+      "case": "tags",
+      "step": [
+        "start",
+        0,
+        0,
+        "ok"
+      ],
+      "state": [
+        2,
+        176400,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "format",
+          44100,
+          2,
+          16,
+          705600,
+          360608
+        ],
+        [
+          "stop"
+        ],
+        [
+          "rewind"
+        ],
+        [
+          "seek",
+          0
+        ],
+        [
+          "cursor",
+          0,
+          0
+        ],
+        [
+          "lock",
+          0,
+          176400,
+          0
+        ],
+        [
+          "read",
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ],
+        [
+          "play",
+          1
+        ],
+        [
+          "worker"
+        ]
+      ]
+    },
+    {
+      "case": "tags",
+      "step": [
+        "tick",
+        0,
+        8192,
+        "ok"
+      ],
+      "state": [
+        2,
+        352800,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          0,
+          8192
+        ],
+        [
+          "lock",
+          176400,
+          176400,
+          0
+        ],
+        [
+          "seek",
+          22050
+        ],
+        [
+          "seek",
+          22050
+        ],
+        [
+          "read",
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "tags",
+      "step": [
+        "tick",
+        1000,
+        9000,
+        "ok"
+      ],
+      "state": [
+        2,
+        529200,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          1000,
+          9000
+        ],
+        [
+          "lock",
+          352800,
+          176400,
+          0
+        ],
+        [
+          "seek",
+          22050
+        ],
+        [
+          "seek",
+          22050
+        ],
+        [
+          "read",
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "tags",
+      "step": [
+        "stop"
+      ],
+      "state": [
+        2,
+        529200,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 0,
+      "handle": 0,
+      "calls": [
+        [
+          "stop"
+        ],
+        [
+          "signal"
+        ],
+        [
+          "join",
+          5000
+        ],
+        [
+          "close"
+        ]
+      ]
+    },
+    {
+      "case": "edge",
+      "step": [
+        "start",
+        696000,
+        700000,
+        "ok"
+      ],
+      "state": [
+        2,
+        170800,
+        1,
+        696000,
+        716384
+      ],
+      "frame": 8192,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "format",
+          8000,
+          1,
+          16,
+          705600,
+          360608
+        ],
+        [
+          "stop"
+        ],
+        [
+          "rewind"
+        ],
+        [
+          "seek",
+          0
+        ],
+        [
+          "cursor",
+          696000,
+          700000
+        ],
+        [
+          "lock",
+          700000,
+          176400,
+          0
+        ],
+        [
+          "read",
+          5600
+        ],
+        [
+          "read",
+          10784
+        ],
+        [
+          "zero",
+          10784,
+          160016
+        ],
+        [
+          "unlock",
+          5600,
+          170800
+        ],
+        [
+          "play",
+          1
+        ],
+        [
+          "worker"
+        ]
+      ]
+    },
+    {
+      "case": "edge",
+      "step": [
+        "tick",
+        704000,
+        128,
+        "ok"
+      ],
+      "state": [
+        2,
+        347200,
+        1,
+        696000,
+        716384
+      ],
+      "frame": 8192,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          704000,
+          128
+        ],
+        [
+          "lock",
+          170800,
+          176400,
+          0
+        ],
+        [
+          "zero",
+          170800,
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "edge",
+      "step": [
+        "tick",
+        0,
+        1024,
+        "ok"
+      ],
+      "state": [
+        0,
+        523600,
+        1,
+        696000,
+        716384
+      ],
+      "frame": 8192,
+      "status": 0,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          0,
+          1024
+        ],
+        [
+          "lock",
+          347200,
+          176400,
+          0
+        ],
+        [
+          "zero",
+          347200,
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ],
+        [
+          "stop"
+        ]
+      ]
+    },
+    {
+      "case": "edge",
+      "step": [
+        "stop"
+      ],
+      "state": [
+        0,
+        523600,
+        1,
+        696000,
+        716384
+      ],
+      "frame": 8192,
+      "status": 0,
+      "handle": 0,
+      "calls": [
+        [
+          "stop"
+        ],
+        [
+          "signal"
+        ],
+        [
+          "join",
+          5000
+        ],
+        [
+          "close"
+        ]
+      ]
+    },
+    {
+      "case": "mid_loss",
+      "step": [
+        "start",
+        0,
+        0,
+        "ok"
+      ],
+      "state": [
+        2,
+        176400,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "format",
+          44100,
+          2,
+          16,
+          705600,
+          360608
+        ],
+        [
+          "stop"
+        ],
+        [
+          "rewind"
+        ],
+        [
+          "seek",
+          0
+        ],
+        [
+          "cursor",
+          0,
+          0
+        ],
+        [
+          "lock",
+          0,
+          176400,
+          0
+        ],
+        [
+          "read",
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ],
+        [
+          "play",
+          1
+        ],
+        [
+          "worker"
+        ]
+      ]
+    },
+    {
+      "case": "mid_loss",
+      "step": [
+        "tick",
+        0,
+        16384,
+        "lost"
+      ],
+      "state": [
+        1,
+        176400,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          0,
+          16384
+        ],
+        [
+          "lock",
+          176400,
+          176400,
+          2289565846
+        ]
+      ]
+    },
+    {
+      "case": "mid_loss",
+      "step": [
+        "tick",
+        1024,
+        17408,
+        "busy"
+      ],
+      "state": [
+        1,
+        176400,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "restore",
+          2289565846
+        ]
+      ]
+    },
+    {
+      "case": "mid_loss",
+      "step": [
+        "tick",
+        4096,
+        20480,
+        "ok"
+      ],
+      "state": [
+        2,
+        352800,
+        0,
+        0,
+        0
+      ],
+      "frame": 88200,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "restore",
+          0
+        ],
+        [
+          "cursor",
+          4096,
+          20480
+        ],
+        [
+          "lock",
+          176400,
+          176400,
+          0
+        ],
+        [
+          "read",
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "mid_loss",
+      "step": [
+        "tick",
+        16000,
+        24000,
+        "ok"
+      ],
+      "state": [
+        2,
+        529200,
+        1,
+        16000,
+        441000
+      ],
+      "frame": 110250,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          16000,
+          24000
+        ],
+        [
+          "lock",
+          352800,
+          176400,
+          0
+        ],
+        [
+          "read",
+          88200
+        ],
+        [
+          "zero",
+          441000,
+          88200
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ]
+      ]
+    },
+    {
+      "case": "mid_loss",
+      "step": [
+        "stop"
+      ],
+      "state": [
+        2,
+        529200,
+        1,
+        16000,
+        441000
+      ],
+      "frame": 110250,
+      "status": 0,
+      "handle": 0,
+      "calls": [
+        [
+          "stop"
+        ],
+        [
+          "signal"
+        ],
+        [
+          "join",
+          5000
+        ],
+        [
+          "close"
+        ]
+      ]
+    },
+    {
+      "case": "wrapped",
+      "step": [
+        "start",
+        499000,
+        501552,
+        "ok"
+      ],
+      "state": [
+        2,
+        677952,
+        0,
+        0,
+        0
+      ],
+      "frame": 44100,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "format",
+          22050,
+          2,
+          16,
+          705600,
+          360608
+        ],
+        [
+          "stop"
+        ],
+        [
+          "rewind"
+        ],
+        [
+          "seek",
+          0
+        ],
+        [
+          "cursor",
+          499000,
+          501552
+        ],
+        [
+          "lock",
+          501552,
+          176400,
+          0
+        ],
+        [
+          "read",
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ],
+        [
+          "play",
+          1
+        ],
+        [
+          "worker"
+        ]
+      ]
+    },
+    {
+      "case": "wrapped",
+      "step": [
+        "tick",
+        511000,
+        516000,
+        "ok"
+      ],
+      "state": [
+        2,
+        148752,
+        1,
+        511000,
+        722736
+      ],
+      "frame": 55296,
+      "status": 3,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          511000,
+          516000
+        ],
+        [
+          "lock",
+          677952,
+          176400,
+          0
+        ],
+        [
+          "read",
+          27648
+        ],
+        [
+          "read",
+          17136
+        ],
+        [
+          "zero",
+          17136,
+          131616
+        ],
+        [
+          "unlock",
+          27648,
+          148752
+        ]
+      ]
+    },
+    {
+      "case": "wrapped",
+      "step": [
+        "tick",
+        0,
+        4000,
+        "ok"
+      ],
+      "state": [
+        0,
+        325152,
+        1,
+        511000,
+        722736
+      ],
+      "frame": 55296,
+      "status": 0,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ],
+        [
+          "cursor",
+          0,
+          4000
+        ],
+        [
+          "lock",
+          148752,
+          176400,
+          0
+        ],
+        [
+          "zero",
+          148752,
+          176400
+        ],
+        [
+          "unlock",
+          176400,
+          0
+        ],
+        [
+          "stop"
+        ]
+      ]
+    },
+    {
+      "case": "wrapped",
+      "step": [
+        "tick",
+        18000,
+        24000,
+        "ok"
+      ],
+      "state": [
+        0,
+        325152,
+        1,
+        511000,
+        722736
+      ],
+      "frame": 55296,
+      "status": 0,
+      "handle": 1,
+      "calls": [
+        [
+          "wait",
+          10
+        ]
+      ]
+    },
+    {
+      "case": "wrapped",
+      "step": [
+        "stop"
+      ],
+      "state": [
+        0,
+        325152,
+        1,
+        511000,
+        722736
+      ],
+      "frame": 55296,
+      "status": 0,
+      "handle": 0,
+      "calls": [
+        [
+          "stop"
+        ],
+        [
+          "signal"
+        ],
+        [
+          "join",
+          5000
+        ],
+        [
+          "close"
+        ]
+      ]
+    }
+  ],
+  "native_calls_rva": {
+    "28064": 17,
+    "28432": 17,
+    "31552": 52,
+    "32432": 1068,
+    "32464": 17,
+    "32512": 17,
+    "33488": 2823,
+    "107824": 17,
+    "218304": 178,
+    "218384": 172,
+    "218464": 17,
+    "218544": 31,
+    "218704": 17,
+    "219120": 38,
+    "219328": 36,
+    "219536": 14,
+    "219600": 60,
+    "221168": 17,
+    "221280": 17
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

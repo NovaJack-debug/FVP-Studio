@@ -2060,6 +2060,8 @@ if __name__ == "__main__":
     (output.parent / "gaiji.hcb").write_bytes(gaiji_print())
     (output.parent / "glyphs.bin").write_bytes(MOUNTS["gaiji"][0][2])
     (output.parent / "sound.bin").write_bytes(MOUNTS["audio_alias"][0][2])
+    from silence import blank
+    (output.parent / "silence.ogg").write_bytes(blank(tags=("LOOPSTART=22050", "LOOPEND=44100")))
     (output.parent / "projected.hcb").write_bytes(projected_card())
     (output.parent / "mix.hcb").write_bytes(layer_mix())
     (output.parent / "overlay.hcb").write_bytes(layer_overlay())

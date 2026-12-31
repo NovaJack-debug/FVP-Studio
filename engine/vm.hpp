@@ -176,7 +176,7 @@ struct Vm {
         check(s.ticks >= 0 && s.ticks <= 300000, "scheduler ticks outside model limits");
         host.input.sample(s, host.display.presentation.canvas);
         mixerTicks = unsigned(s.ticks);
-        host.sound.advance(mixerTicks);
+        host.sound.advance(mixerTicks, s.wakes);
         // Saved at sweep end with current = 32. A load sets the continuation
         // flag, so the next sweep starts at this cursor, before a full reset.
         const bool continuation = std::exchange(host.saves.resume, false);

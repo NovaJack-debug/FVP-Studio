@@ -1332,7 +1332,37 @@ struct Voice {
     float target; // +0x2c
     std::uint32_t elapsed; // +0x30
     std::uint32_t duration; // +0x34
-    std::uint8_t gap_38[0x334];
+    std::uint8_t sourceReady; // +0x38
+    std::uint8_t gap_39[0x57];
+    std::uint32_t decoderFrame[2]; // +0x90
+    std::uint8_t gap_98[0x278];
+    ptr32 readSource; // +0x310
+    ptr32 seekSource; // +0x314
+    ptr32 closeSource; // +0x318
+    ptr32 tellSource; // +0x31c
+    ptr32 encoded; // +0x320
+    std::uint32_t sourceOffset; // +0x324
+    std::uint32_t encodedBytes; // +0x328
+    std::uint16_t streamFormat; // +0x32c
+    std::uint16_t channels; // +0x32e
+    std::uint32_t sampleRate; // +0x330
+    std::uint32_t byteRate; // +0x334
+    std::uint16_t frameBytes; // +0x338
+    std::uint16_t sampleBits; // +0x33a
+    std::uint16_t extraSize; // +0x33c
+    std::uint8_t gap_33E[0x2];
+    std::uint32_t loopStart; // +0x340
+    std::uint32_t loopEnd; // +0x344
+    std::uint8_t gap_348[0x4];
+    ptr32 worker; // +0x34c
+    ptr32 stopEvent; // +0x350
+    ptr32 mutex; // +0x354
+    std::uint32_t streamState; // +0x358
+    std::uint32_t nextWrite; // +0x35c
+    std::uint8_t padding; // +0x360
+    std::uint8_t gap_361[0x3];
+    std::uint32_t playAtEnd; // +0x364
+    std::uint32_t stopAt; // +0x368
     ptr32 locked[2]; // +0x36c
     std::uint32_t lockedBytes[2]; // +0x374
     std::uint8_t gap_37C[0x4];
@@ -1350,6 +1380,32 @@ static_assert(offsetof(Voice, start) == 0x28);
 static_assert(offsetof(Voice, target) == 0x2c);
 static_assert(offsetof(Voice, elapsed) == 0x30);
 static_assert(offsetof(Voice, duration) == 0x34);
+static_assert(offsetof(Voice, sourceReady) == 0x38);
+static_assert(offsetof(Voice, decoderFrame) == 0x90);
+static_assert(offsetof(Voice, readSource) == 0x310);
+static_assert(offsetof(Voice, seekSource) == 0x314);
+static_assert(offsetof(Voice, closeSource) == 0x318);
+static_assert(offsetof(Voice, tellSource) == 0x31c);
+static_assert(offsetof(Voice, encoded) == 0x320);
+static_assert(offsetof(Voice, sourceOffset) == 0x324);
+static_assert(offsetof(Voice, encodedBytes) == 0x328);
+static_assert(offsetof(Voice, streamFormat) == 0x32c);
+static_assert(offsetof(Voice, channels) == 0x32e);
+static_assert(offsetof(Voice, sampleRate) == 0x330);
+static_assert(offsetof(Voice, byteRate) == 0x334);
+static_assert(offsetof(Voice, frameBytes) == 0x338);
+static_assert(offsetof(Voice, sampleBits) == 0x33a);
+static_assert(offsetof(Voice, extraSize) == 0x33c);
+static_assert(offsetof(Voice, loopStart) == 0x340);
+static_assert(offsetof(Voice, loopEnd) == 0x344);
+static_assert(offsetof(Voice, worker) == 0x34c);
+static_assert(offsetof(Voice, stopEvent) == 0x350);
+static_assert(offsetof(Voice, mutex) == 0x354);
+static_assert(offsetof(Voice, streamState) == 0x358);
+static_assert(offsetof(Voice, nextWrite) == 0x35c);
+static_assert(offsetof(Voice, padding) == 0x360);
+static_assert(offsetof(Voice, playAtEnd) == 0x364);
+static_assert(offsetof(Voice, stopAt) == 0x368);
 static_assert(offsetof(Voice, locked) == 0x36c);
 static_assert(offsetof(Voice, lockedBytes) == 0x374);
 

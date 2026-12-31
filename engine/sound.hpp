@@ -1,10 +1,11 @@
 #pragma once
 #include "value.hpp"
 #include "resources.hpp"
+#include "stream.hpp"
 
 namespace fvp {
 // The sink records DirectSound requests in memory. There is no playback
-// device or wall clock, so natural end-of-buffer events are not inferred.
+// device or wall clock. Streaming cursors must be supplied explicitly.
 struct PcmRequest {
     int status = 0, attenuation = 0;
     unsigned bytes = 0, rate = 0, channels = 0, bits = 0;
@@ -12,8 +13,6 @@ struct PcmRequest {
     static PcmRequest parse(const std::vector<Byte>& data) {
         auto word = [&](std::size_t i) { return little32(data.data()+i); };
         auto half = [&](std::size_t i) { return data[i] | (unsigned(data[i+1]) << 8); };
-        if (data.size() >= 4 && word(0) == 0x5367674fu)
-            throw std::runtime_error("Ogg stream needs a decoder");
         if (data.size() < 12 || word(0) != 0x46464952u || word(8) != 0x45564157u) return {};
         const auto riff = word(4);
         check(riff >= 4 && riff <= data.size()-8, "RIFF extent");
@@ -52,12 +51,14 @@ struct SoundBank {
         bool silent = false, repeat = false, suppressed = false;
         bool bufferLoop = false;
         PcmRequest pcm;
+        std::unique_ptr<audio::Stream> stream;
         enum Fade { None, Adjust, Stop } fade = None;
         float current = 0, from = 0, target = 0;
         unsigned elapsed = 0, duration = 0;
 
         void load(Value name, const Values& values, bool skipping) {
             requested = false;
+            stream.reset();
             pcm = {};
             loaded = name.text();
             suppressed = type == 0 && skipping;
@@ -70,6 +71,7 @@ struct SoundBank {
             requested = false;
             if (!pcm.bytes) return;
             if (!ticks) {
+                if (stream) stream->stop();
                 pcm.status = 0;
                 return;
             }
@@ -107,7 +109,13 @@ struct SoundBank {
     void play(Channel& c, bool loop, unsigned ticks, Resources& resources, std::string_view folder) {
         if (!c.loaded || c.suppressed) return;
         check(resources.enabled(), "sound playback requires a mounted resource");
-        c.pcm = PcmRequest::parse(resources.load(c.path, folder));
+        auto data = resources.load(c.path, folder);
+        c.stream.reset();
+        if (data.size() >= 4 && little32(data.data()) == 0x5367674fu) {
+            c.stream = std::make_unique<audio::Stream>(std::move(data), loop);
+            c.stream->start();
+            c.pcm = {0, 0, audio::Stream::capacity, c.stream->rate, c.stream->channels, 16};
+        } else c.pcm = PcmRequest::parse(data);
         c.bufferLoop = loop;
         if (c.pcm.bytes) {
             if (ticks) {
@@ -121,7 +129,7 @@ struct SoundBank {
                 c.fade = Channel::None;
                 apply(c, float(c.volume));
             }
-            c.pcm.status = loop ? 3 : 1;
+            c.pcm.status = c.stream ? int(c.stream->status) : loop ? 3 : 1;
         }
         c.repeat = loop;
         c.requested = true;
@@ -140,14 +148,24 @@ struct SoundBank {
         }
         c.volume = value;
     }
-    void advance(unsigned ticks) {
+    void advance(unsigned ticks, const std::vector<audio::Stream::Wake>& wakes = {}) {
+        for (const auto& w : wakes) {
+            check(w.channel < channels.size(), "invalid stream slot");
+            auto& c = channels[w.channel];
+            check(bool(c.stream), "expected a streaming voice");
+            c.stream->tick(w.play, w.write, w.reply);
+            c.pcm.status = int(c.stream->status);
+        }
         for (auto& c : channels) {
             if (c.fade == Channel::None || !c.pcm.bytes) continue;
             c.elapsed += ticks;
             if (c.elapsed >= c.duration) {
                 c.current = c.target;
                 apply(c, c.target);
-                if (c.fade == Channel::Stop) c.pcm.status = 0;
+                if (c.fade == Channel::Stop) {
+                    if (c.stream) c.stream->stop();
+                    c.pcm.status = 0;
+                }
                 c.fade = Channel::None;
             } else {
                 const long double origin = c.from;

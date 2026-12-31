@@ -1,5 +1,6 @@
 *
 !.gitignore
+!.gitattributes
 !LICENSE
 !*.md
 !*.mjs
@@ -15,6 +16,7 @@
 !/tests/*.h
 !/tests/save_stage.hpp
 !/tests/window_stage.hpp
+!/third_party/stb_vorbis.c
 !/tests/*.fvas
 !/CMakeLists.txt
 !/viewer/*.html

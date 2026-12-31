@@ -20,6 +20,7 @@ import progress
 import slot_cases
 import settings_cases
 import window_cases
+import stream_cases
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -703,6 +704,90 @@ class SettingsTests(unittest.TestCase):
             run(MODEL, ["settings", path, 32768], expected_error="collection too large")
             run(MODEL, ["settings-export", script, "--last-save"], expected_error="no successful",
                 stdin=b"")
+
+
+class StreamTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows, cls.scripts = stream_cases.predictions(MODEL)
+
+    def test_stream_report(self):
+        evidence = read_json("streams")
+        self.assertEqual(evidence["verified_profiles"], read_json("verification")["verified_profiles"])
+        for k, expected in stream_cases.summary(self.rows, self.scripts).items():
+            self.assertEqual(evidence[k], expected)
+        hits = evidence["native_calls_rva"]
+        self.assertEqual(len(hits), 19)
+        self.assertTrue(all(n > 0 for n in hits.values()))
+        self.assertLessEqual(set(map(int, hits)), {r["rva"] for r in read_json("core")})
+
+    def test_stream_end_and_join(self):
+        rows = self.rows["once"]
+        self.assertEqual(rows[2]["stream"], [2, 529200, 1, 8192, 441000])
+        self.assertEqual(rows[2]["totals"], [441000, 529200])
+        self.assertEqual([r["status"] for r in rows], [3]*5+[0]*3)
+        self.assertEqual([r["handle"] for r in rows], [1]*7+[0])
+        self.assertEqual(rows[-2]["calls"], [["wait", 10]])
+        self.assertEqual(rows[-1]["calls"], [["stop"], ["signal"], ["join", 5000], ["close"]])
+        self.assertEqual(self.rows["skipped"][1]["calls"], [["wait", 10], ["cursor", 352796, 355000]])
+        self.assertIn(["lock", 176400, 176400, 0], self.rows["skipped"][2]["calls"])
+
+    def test_stream_loop_units(self):
+        tags = self.rows["tags"][1]
+        self.assertEqual([c[1] for c in tags["calls"] if c[0] == "seek"], [22050, 22050])
+        self.assertEqual(tags["frame"], 44100)
+        self.assertEqual(self.rows["lowercase"][0]["tags"], [0, 0])
+        self.assertEqual(self.rows["duplicate"][0]["tags"], [16384, 49152])
+        self.assertEqual(self.rows["none"][0]["frame"], 6280)
+        self.assertEqual(self.rows["open_end"][1]["frame"], 39048)
+        self.assertEqual(self.rows["once_tags"][1]["frame"], 65536)
+
+    def test_stream_split_and_short_read(self):
+        r = self.rows["edge"][0]
+        self.assertEqual(r["stream"], [2, 170800, 1, 696000, 716384])
+        self.assertEqual(r["calls"][6:10], [["read", 5600], ["read", 10784],
+                                           ["zero", 10784, 160016], ["unlock", 5600, 170800]])
+        self.assertEqual(self.rows["edge"][2]["status"], 0)
+        self.assertEqual(self.rows["partial"][0]["calls"][6:9],
+                         [["read", 4096], ["zero", 704096, 1504], ["zero", 0, 170800]])
+        self.assertEqual(self.rows["wrapped"][1]["stream"][-1], 722736)
+
+    def test_stream_recovery(self):
+        rows = self.rows["mid_loss"]
+        self.assertEqual([r["stream"][0] for r in rows[:4]], [2, 1, 1, 2])
+        self.assertEqual(rows[2]["calls"], [["wait", 10], ["restore", 0x88780096]])
+        self.assertEqual(rows[3]["calls"][1:3], [["restore", 0], ["cursor", 4096, 20480]])
+        self.assertEqual(self.rows["drop"][4]["totals"], [0, 0])
+        self.assertEqual(self.rows["drop"][5]["totals"], [131072, 176400])
+
+    def test_stream_scheduler(self):
+        states = {k: [r["effect"] for r in rows if r.get("native") == "AudioState"]
+                  for k, rows in self.scripts.items()}
+        self.assertTrue(all(row[0] == 36 and row[12] == 2 for rows in states.values() for row in rows[:-1]))
+        self.assertEqual([s[19] for s in states["end"]], [3, 3, 3, 0, 0, 0, 0])
+        self.assertEqual([s[19] for s in states["fade"]], [3, 3, 3, 3, 3, 0, 0])
+        self.assertEqual([s[19] for s in states["replay"]], [3, 3, 3, 0, 3, 3, 0])
+        self.assertEqual([s[20] for s in states["fade"][:6]], [-10000, -903, 0, 0, -374, -10000])
+        self.assertTrue(all(rows[-1][-6:] == [0]*6 for rows in states.values()))
+
+    def test_stream_guardrails(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"voice.ogg"
+            path.write_bytes(stream_cases.blank(4096))
+            for lines, error in [(b"", "empty stream"), (b"tick 0 0 ok", "expected stream"),
+                                 (b"stop", "expected start"), (b"start 0 2 ok", "invalid sound cursor"),
+                                 (b"start 0 705600 ok", "invalid sound cursor"),
+                                 (b"start 0 0 ok\nstop\nstop", "already stopped"),
+                                 (b"start 0 0 none", "stream response")]:
+                run(MODEL, ["stream", path, "once"], error, lines)
+            for tags, error in [(("LOOPSTART=4096",), "invalid Vorbis loop"),
+                                (("LOOPEND=1024", "LOOPSTART=1024"), "invalid Vorbis loop"),
+                                (("LOOPSTART=-1",), "invalid loop point")]:
+                path.write_bytes(stream_cases.blank(4096, tags=tags))
+                run(MODEL, ["stream", path, "loop"], error, b"start 0 0 ok")
+            data, opts, _ = stream_cases.script()
+            opts["frames"][0] += ("Voice", 36, 0, 0, "ok")
+            trace(MODEL, data, expected_error="expected a streaming voice", **opts)
 
 
 class WindowTests(unittest.TestCase):

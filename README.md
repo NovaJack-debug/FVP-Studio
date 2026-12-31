@@ -20,7 +20,7 @@
 
 ## 可运行的原版引擎模型
 
-从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待、字形合成、声音控制、口型、影片事件与二进制存读档。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
+从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待、字形合成、Vorbis 流式补充、声音控制、口型、影片事件与二进制存读档。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
 
 | 想做什么 | 入口 |
 | --- | --- |
@@ -36,6 +36,7 @@
 | 查一个地址、结构字段或调用编号 | [查询工具](tools/read.py) · [函数](db/functions.json) · [指令](db/opcodes.json) · [系统调用](db/syscalls.json) |
 | 接着写 C++ 或分析工具 | [32 位布局](engine/layout.hpp) · [结构库](db/structures.json) · [全局量](db/globals.json) · [行为说明](db/semantics.json) |
 | 复查原版显示和文字处理 | [文字流程](text.md) · [排版与等待](engine/typeset.hpp) · [外字](engine/gaiji.hpp) · [图层和文字](engine/display.hpp) · [字形计算](engine/glyph.hpp) · [字形对照测试](tests/glyphs.py) |
+| 看 Ogg 循环与自然停止 | [游标实验](streams.md) · [C++ 模型](engine/stream.cpp) · [原版对照](tools/stream_oracle.py) · [逐步记录](db/streams.json) |
 | 查看声音别名、口型、渐变和影片查询 | [音视频实验](media.md) · [声音](engine/sound.hpp) · [口型](engine/lips.hpp) · [影片](engine/movie.hpp) |
 | 追踪输入、动画、局部纹理与雪花 | [输入与计时](engine/controls.hpp) · [运动](engine/motion.hpp) · [图像](engine/graph.hpp) · [局部帧](engine/parts.hpp) · [雪花](engine/snow.hpp) |
 | 交互查看还原进度、九帧轨迹、逐列文字显示、媒体状态和掩模实验 | 按[构建步骤](verification.md)生成并打开 `build/FVP-Engine-Research.html` |
@@ -57,4 +58,4 @@
 
 当前结论对应 [1.00 中列明摘要的七个 x86 构建](https://github.com/NovaJack-debug/FVP-Studio/blob/1.00/src/Engine.cs)。同名游戏的其他发行版本可能采用不同布局。文中的“原版”指所测 FVP HD 可执行程序，“扩展”指 Studio 在独立副本内增加的行为。RFVP 属于另一套实现。
 
-欢迎通过 [Issues](https://github.com/NovaJack-debug/FVP-Studio/issues) 提供可复核的观察。建议附上游戏版本、EXE 摘要、系统缩放、目标场景尺寸、后缓冲尺寸和最小原创测试用例。请去除个人路径，不要上传游戏程序、商业脚本、图片、音频或存档。此分支中的原创说明与工具按 [MIT](LICENSE) 发布。
+欢迎通过 [Issues](https://github.com/NovaJack-debug/FVP-Studio/issues) 提供可复核的观察。建议附上游戏版本、EXE 摘要、系统缩放、目标场景尺寸、后缓冲尺寸和最小原创测试用例。请去除个人路径，不要上传游戏程序、商业脚本、图片、音频或存档。此分支中的原创说明与工具按 [MIT](LICENSE) 发布。第三方 [stb_vorbis](third_party/stb_vorbis.c) 保留原文件所附的许可条款。

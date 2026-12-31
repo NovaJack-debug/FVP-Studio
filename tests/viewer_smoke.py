@@ -100,6 +100,17 @@ frame.onload = () => {
       check(get("pumpPrev").disabled && get("pumpPlot").querySelectorAll("rect").length>10,
             "window range "+key);
     }
+    check(get("streamNote").innerText.includes("仍有待播放") &&
+          get("streamData").innerText.includes("播放中"), "stream read ahead");
+    for (const [key, note] of Object.entries({edge:"分两段",tags:"回跳 2 次",mid_loss:"恢复暂未",wrapped:"缓冲已停"})) {
+      get("streamCase").value = key;
+      get("streamCase").onchange();
+      check(get("streamNote").innerText.includes(note), "stream case "+key);
+      if(key==="edge") check(get("streamPlot").querySelectorAll("rect").length===4, "split lock");
+    }
+    get("streamPrev").click();
+    get("streamNext").click();
+    check(get("streamTitle").innerText.includes("3 / 5"), "stream navigation");
     check(get("mediaTitle").innerText.includes("淡出停止"), "sound fade");
     get("mediaPrev").click();
     check(get("mediaTitle").innerText.includes("音量渐变"), "volume ramp");

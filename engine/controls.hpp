@@ -1,5 +1,6 @@
 #pragma once
 #include "display.hpp"
+#include "stream.hpp"
 
 namespace fvp {
 // A synthetic sample at a yield boundary. WindowPump can also produce samples.
@@ -18,6 +19,7 @@ struct Sample {
     bool pointerOver = false;
     Size client{};
     std::vector<Event> events;
+    std::vector<audio::Stream::Wake> wakes{};
 };
 
 struct Input {

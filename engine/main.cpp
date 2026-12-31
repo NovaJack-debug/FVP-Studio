@@ -567,7 +567,7 @@ static void effect(const Vm& vm) {
         const auto& c = host.sound.channels[n];
         const auto& pcm = c.pcm;
         numbers(n, c.loaded, c.requested, c.volume, c.type, c.silent, c.repeat, c.suppressed,
-                weightedBytes(c.path), c.type, c.volume, c.bufferLoop, pcm.bytes != 0,
+                weightedBytes(c.path), c.type, c.volume, c.bufferLoop, c.stream ? 2 : int(pcm.bytes != 0),
                 c.fade, Value::floating(c.current).bits, Value::floating(c.from).bits,
                 Value::floating(c.target).bits, c.elapsed, c.duration, pcm.status,
                 pcm.attenuation, pcm.bytes, pcm.rate, pcm.channels, pcm.bits);
@@ -676,6 +676,16 @@ static void trace(const Vm& vm, Address at, unsigned frame = 0) {
     std::cout << "}\n";
 }
 
+static std::uint32_t messageWord(std::string_view word);
+static audio::Stream::Wake readWake(std::istream& row, unsigned channel) {
+    using Reply = audio::Stream::Reply;
+    std::string play, write, result;
+    check(bool(row >> play >> write >> result), "expected PLAY WRITE RESULT");
+    check(result == "ok" || result == "lost" || result == "busy", "invalid stream response");
+    const auto reply = result == "lost" ? Reply::Lost : result == "busy" ? Reply::Busy : Reply::Ok;
+    return {channel, messageWord(play), messageWord(write), reply};
+}
+
 // One sample per nonterminal yield in 'frames' or per sweep in 'schedule'.
 static Sample readSample(std::istream& in) {
     std::string line;
@@ -708,7 +718,13 @@ static Sample readSample(std::istream& in) {
         }
         s.events.push_back(item);
     }
-    check((row >> std::ws).eof(), "extra frame fields");
+    while (row >> std::ws && !row.eof()) {
+        std::string op;
+        unsigned slot;
+        check(bool(row >> op >> slot) && op == "Voice" && slot < 256 && s.wakes.size() < 64,
+              "extra frame fields");
+        s.wakes.push_back(readWake(row, slot));
+    }
     return s;
 }
 
@@ -765,6 +781,49 @@ static std::uint32_t messageWord(std::string_view word) {
     const auto r = std::from_chars(word.data(), last, n, base);
     check(r.ec == std::errc{} && r.ptr == last, "invalid message word");
     return n;
+}
+
+static void streamProbe(std::vector<Byte> ogg, const fs::path& mode) {
+    check(mode == "once" || mode == "loop", "expected once or loop");
+    audio::Stream stream(std::move(ogg), mode == "loop");
+    bool began = false, stopped = false;
+    unsigned rows = 0;
+    while (std::cin >> std::ws && !std::cin.eof()) {
+        check(++rows <= 4096 && !stopped, "stream step limit or already stopped");
+        std::string line, op;
+        std::getline(std::cin, line);
+        std::istringstream row(line);
+        row >> op;
+        if (op == "stop") {
+            check(began, "expected start before stop");
+            stopped = true;
+            stream.stop();
+        } else {
+            check(op == (began ? "tick" : "start"), "expected stream start, tick or stop");
+            const auto w = readWake(row, 0);
+            if (!began) stream.start(w.play, w.write, w.reply);
+            else stream.tick(w.play, w.write, w.reply);
+            began = true;
+        }
+        check((row >> std::ws).eof(), "extra stream arguments");
+        std::cout << "{\"tags\":";
+        numbers(stream.startFrame, stream.endFrame);
+        std::cout << ",\"frame\":" << stream.position << ",\"stream\":";
+        numbers(stream.state, stream.next, stream.atEnd, stream.lastPlay, stream.stopAt);
+        std::cout << ",\"status\":" << stream.status << ",\"handle\":" << int(stream.worker)
+                  << ",\"totals\":";
+        numbers(stream.decoded, stream.filled);
+        std::cout << ",\"nonzero\":" << stream.nonzero << ",\"calls\":[";
+        bool first = true;
+        for (const auto& event : stream.calls) {
+            if (!std::exchange(first, false)) std::cout << ',';
+            std::cout << "[\"" << event.name << '"';
+            for (auto n : event.args) std::cout << ',' << n;
+            std::cout << ']';
+        }
+        std::cout << "]}\n";
+    }
+    check(began, "empty stream probe");
 }
 
 static WindowPump::Step windowStep(std::string line) {
@@ -893,6 +952,10 @@ int main(int argc, char** argv) {
             return 0;
         }
         const fs::path command = argc >= 2 ? fs::path(argv[1]) : fs::path{};
+        if (command == "stream" && argc == 4) {
+            streamProbe(load(fs::path(argv[2])), fs::path(argv[3]));
+            return 0;
+        }
         if ((command == "settings" || command == "settings-repack") && argc == 4) {
             inspectSettings(load(fs::path(argv[2]), 2 << 20), unsigned(number(fs::path(argv[3]).string())),
                             command == "settings-repack");
@@ -1061,6 +1124,7 @@ int main(int argc, char** argv) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
                          " | pump <fixture.hcb> <canvas> <monitor> [--hold] [resources...]"
+                         " | stream <fixture.ogg> once|loop"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"
                          " | settings|settings-repack <file> <system global count>"
@@ -1189,7 +1253,7 @@ int main(int argc, char** argv) {
                 vm->finishFrame();
                 check(!vm->host.saves.resume, "use schedule to resume a saved sweep");
                 vm->host.input.sample(s, vm->host.display.presentation.canvas);
-                vm->host.sound.advance(unsigned(s.ticks));
+                vm->host.sound.advance(unsigned(s.ticks), s.wakes);
                 check(t.ready(s.ticks, vm->host.display.dissolve.kind), "use schedule for a blocked thread");
             }
             t.yielded = false;

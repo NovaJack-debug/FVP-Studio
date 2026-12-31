@@ -223,6 +223,72 @@ function progressPage(){
   updateSlot();
 }
 
+function streamView(){
+  const slider = $("streamIndex");
+  const descriptions = {once:"单次播放", tags:"区间循环", edge:"跨越缓冲尾部",
+                        mid_loss:"缓冲丢失与恢复", wrapped:"跨圈停止"};
+  const select = $("streamCase");
+  select.innerHTML = Object.entries(descriptions).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  function update(reset=false){
+    const key = select.value;
+    const rows = db.streams.timeline.filter(r=>r.case===key);
+    slider.max = rows.length;
+    if(reset) slider.value = {once:3, tags:2, edge:1, mid_loss:3, wrapped:3}[key];
+    const i = +slider.value-1, row = rows[i];
+    const [state,next,atEnd,,stop] = row.state;
+    const find = k => row.calls.find(c=>c[0]===k);
+    const cursor = find("cursor"), lock = find("lock");
+    const seeks = row.calls.filter(c=>c[0]==="seek").map(c=>c[1]);
+    const capacity = 705600, x = n => 20+420*n/capacity;
+    // Split a locked byte range at the physical end of the ring. Padding
+    // events are already recorded as separate non-wrapping byte ranges.
+    const bar = (s,n,fill)=>`<rect x="${x(s)}" y="58" width="${420*n/capacity}" height="34" fill="${fill}"/>`;
+    const label = (n,text,color,top)=>{
+      const a = x(n), t = Math.min(388,Math.max(72,a));
+      return `<path d="M${a},${top?42:108}V${top?68:82}" stroke="${color}" stroke-width="3"/>
+        <text x="${t}" y="${top?32:129}" text-anchor="middle" font-size="15" fill="${color}">${text}</text>`;
+    };
+    let svg = bar(0,capacity,"#dbe6e4");
+    if (find("unlock")) {
+      const [,s,n] = lock, tail = Math.min(n,capacity-s);
+      svg += bar(s,tail,"#146451");
+      if(n>tail) svg += bar(0,n-tail,"#146451");
+      for(const [name,p,b] of row.calls) if(name==="zero") svg += bar(p,b,"#e6af66");
+    }
+    for(let j=1;j<=3;j++){
+      const a = x(j*176400);
+      svg += `<path d="M${a},54V96" stroke="#fff" stroke-width="2"/>`;
+    }
+    if(cursor) svg += label(cursor[1],"播放 "+fmt(cursor[1]),"#2e6398",true);
+    svg += label(next,"待写 "+fmt(next),"#7d391e",false);
+    $("streamPlot").innerHTML = svg;
+    const op = {start:"启动",tick:"请求补充",stop:"主动停止"}[row.step[0]];
+    const reads = row.calls.filter(c=>c[0]==="read").map(c=>c[1]);
+    $("streamTitle").textContent = "第 "+(i+1)+" / "+rows.length+" 步 · "+op;
+    $("streamData").innerHTML = table(["观察项","结果"],[
+      ["工作线程",row.handle?["等待退出","等待恢复","运行中"][state]:"已回收"],
+      ["缓冲状态",row.status?"播放中":"停止"],
+      ["本次解码字节",reads.length ? reads.map(n=>fmt(n)).join(" + ") : "0"],
+      ["源采样帧位置",fmt(row.frame)],["短读停止位置",atEnd?fmt(stop):"尚未设置"]]);
+    const note = !row.handle ? "主动停止会通知工作线程，等待结束并关闭句柄。" :
+      state===0 ? "播放游标到达停止条件。缓冲已停，工作线程还在等待退出通知。" :
+      state===1 ? (find("restore") ? "恢复暂未成功。本轮不读游标，也不再解码。" : "锁定失败，下次等待结束再尝试恢复。") :
+      find("restore") ? "恢复成功，同一次唤醒便能继续补充数据。" :
+      find("unlock")?.[2] ? "一次锁定横跨尾部，分两段写入。停止位置保留相加的原值。" :
+      key==="tags" && seeks.length ? "本次解码回跳 "+seeks.length+" 次，每次都定位到第 "+fmt(seeks[0])+" 帧。" :
+      atEnd ? "源数据已读完，缓冲里仍有待播放内容。后续写入的空白不会延长播放。" :
+      "游标满足补充条件，这次写入一个完整块。";
+    $("streamNote").textContent = note;
+    $("streamPrev").disabled = !i;
+    $("streamNext").disabled = i===rows.length-1;
+  }
+  slider.oninput = ()=>update();
+  select.onchange = ()=>update(true);
+  $("streamPrev").onclick = ()=>{slider.stepDown();update()};
+  $("streamNext").onclick = ()=>{slider.stepUp();update()};
+  update(true);
+}
+
 function runtimePage(){
   const curves = ["匀速","加速","减速","先加后减","先减后加"];
   const colors = ["#146451","#934521","#2e6398","#754192","#906704"];
@@ -300,10 +366,23 @@ function runtimePage(){
         <div id="curveValues"></div></div></div>
       <p class="hint space">各层还同时控制透明度、角度、缩放和深度。匀速缩放的 Y 中间值使用 X 起点，完成时直接写入 Y 终点。</p>
     </div>
+    <div class="card"><div class="line"><h2>读完文件后，为什么还在播放？</h2>${pill("fn/"+0x359d0,"补充缓冲")}</div>
+      <p class="note">把环形缓冲从零点展开，四格共 705,600 字节。绿色是本次解码写入的范围，橙色是补零，灰色是本轮未写区域。输入全部为合成静音。</p>
+      <div class="tiles"><label for="streamCase">流式播放</label><select id="streamCase"></select></div>
+      <div class="runtime-grid"><div class="chart">
+        <svg id="streamPlot" viewBox="0 0 460 148" role="img" aria-label="环形缓冲的播放位置和本轮写入范围"></svg>
+        <div class="tiles"><button class="btn" id="streamPrev" aria-label="上一步音频事件">←</button>
+        <input id="streamIndex" type="range" min="1" value="3" aria-label="流式播放步骤">
+        <button class="btn" id="streamNext" aria-label="下一步音频事件">→</button></div>
+        <p class="note" id="streamNote" aria-live="polite"></p>
+      </div><div><h3 id="streamTitle"></h3><div id="streamData"></div></div></div>
+      <p class="hint space">工作线程按给定游标推进，脚本在另一条时间线上读取播放状态。没有连接声音设备。</p>
+    </div>
     <div class="card"><div class="line"><h2>32 个线程槽如何轮询</h2>${pill("fn/"+0x3f570,"主循环")}</div>
       <p class="note">0 号启动 3 号，3 号再启动 1 和 31 号。轮询从小到大，当帧会先执行新建的 31 号，1 号要等下一帧。</p>
       <div id="sweepControls" class="tiles">${sweeps}</div><div id="sweepData"></div>
     </div></div>`;
+  streamView();
   const control = $("pumpIndex");
   function pumpView(reset){
     const key = $("pumpCase").value;

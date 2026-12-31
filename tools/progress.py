@@ -27,11 +27,16 @@ def report():
     render = read_json("renderer")
     settings = read_json("settings")
     window = read_json("window")
+    streams = read_json("streams")
     profiles = {p["id"] for p in read_json("profiles")}
     require(profiles == set(verified["verified_profiles"]) == set(samples), "incomplete profile set")
     require(profiles == set(window["verified_profiles"]) and
             all(sum(row[k] for row in window["cases"]) == total
                 for k, total in window["per_image"].items()), "incomplete window probes")
+    require(profiles == set(streams["verified_profiles"]) and
+            all(sum(row[k] for row in streams["cases"]) == total
+                for k, total in streams["per_image"].items()) and
+            all(n > 0 for n in streams["native_calls_rva"].values()), "incomplete stream probes")
     require(profiles == set(slots["verified_profiles"]) == set(render["verified_profiles"]),
             "incomplete slot or renderer verification")
     require(profiles == set(settings["verified_profiles"]) and
@@ -76,6 +81,8 @@ def report():
                 settings_files=settings["files_per_image"], settings_bytes=settings["bytes_per_image"],
                 settings_starts=settings["boot_tests"],
                 window_cases=len(window["cases"]), window_checks=window["per_image"],
+                stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
+                stream_scripts=len(streams["scripts"]), stream_calls=sum(streams["native_calls_rva"].values()),
                 render_records=render["records_per_image"] * len(profiles),
                 families=families, pending_sites=dict(sorted(((n, sites[n]) for n in names - known),
                                                              key=lambda item: (-item[1], item[0]))))
@@ -100,6 +107,7 @@ def markdown(r):
         f"- 已有行为测试的调用名为 **{ratio(r['api'])}**。包含 4 个共享空实现的名称。",
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",
+        f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
         f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",
         f"- 每作另验证 {r['settings_starts']} 次启动和 [{r['settings_files']} 份系统文件](settings.md)，逐字节比较 {r['settings_bytes']:,} 字节。单独核对文件里的窗口选项和初始化后的实际值。",
@@ -111,7 +119,7 @@ def markdown(r):
         *(f"| {k} | {ratio(v)} | {v['remaining']:,} |" for k, v in r["profiles"].items()),
         "", "## 下一步验证", "",
         "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10])
-        or "全部注册名均有样例。下一步验证音频流、过场中断、真实设备和长时间运行。",
+        or "全部注册名均有样例。下一步验证真实字体、过场中断、设备时序和长时间运行。",
         "", "更新时先复核七个构建，再运行 `python tools/progress.py --write`。省略 `--write` 可检查进度表是否与数据库一致。", ""]
     return "\n".join(rows)
 

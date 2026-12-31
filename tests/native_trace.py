@@ -121,7 +121,7 @@ def end_step(r, thread, h, row):
 
 
 def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False,
-                 confirm=False, mounts=None, movies=None, slot_check=None, startup=None):
+                 confirm=False, mounts=None, movies=None, slot_check=None, startup=None, stream=None):
     """Internal tests pass original synthetic programs from fixtures.py only."""
     h = header(fixture)
     r = Reference(image)
@@ -152,7 +152,11 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
         r.saves = SaveProbe(r, fixture == save_resume())
     if saves or any(c["name"].startswith("Lip") for c in h.calls):
         r.controls.invoke(0x424060, LIPS)
-    if saves or any(c["name"].startswith(("Sound", "Audio", "Lip", "Movie")) for c in h.calls):
+    if stream:
+        from stream_oracle import SilentStream
+        require(schedule, "use scheduled stream probes")
+        r.sound = SilentStream(image, *stream[:-1], host=r, slot=stream[-1])
+    elif saves or any(c["name"].startswith(("Sound", "Audio", "Lip", "Movie")) for c in h.calls):
         from sound_oracle import SoundProbe
         r.sound = SoundProbe(r)
     if saves or any(c["name"].startswith("Movie") for c in h.calls):
@@ -228,15 +232,21 @@ def scheduled(r, h, fixture, frames, limit, slot_check=None):
             cpu.emu_stop()
     r.cpu.hook_add(UC_HOOK_CODE, sweep_end, begin=0x43F699, end=0x43F699)
     for frame, sample in enumerate(frames, 1):
-        r.controls.poll(sample)
+        streaming = hasattr(getattr(r, "sound", None), "dispatch")
+        fields = 10 + sample[9]*3
+        r.controls.poll(sample[:fields] if streaming else sample)
         if hasattr(r, "sound"):
+            if streaming:
+                r.sound.dispatch(sample[fields:])
             r.sound.advance(sample[0])
         output = []
         r.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
         sweeping = True
         resume = hasattr(r, "saves") and r.read(ENGINE+0xFD9, "<B")[0]
-        r.run(0x43F61C if resume else 0x43F63B, 0x43F699, 5000000)
+        r.run(0x43F61C if resume else 0x43F63B, 0x43F699, 120000000 if streaming else 5000000)
         sweeping = False
+        if streaming:
+            r.sound.dispatch()
         require(pending is None and r.cpu.reg_read(ESP) == STACK, "scheduler state")
         yield from output
         r.controls.advance(sample[0])

@@ -12,15 +12,15 @@
 * 在「字形合成」里切换白色笔画的左右位置。每个逻辑像素只用一个平均值时，两种排列得到相同结果。
 * 在「系统调用」中输入 `PrimSetXY` 或 `0x43BFA0`。点击处理入口进入函数索引。页面只含接口、结构、汇总数据和原创示例轨迹。
 * 在「4K 渲染实测」切换原生画布、透明前景、全屏适配、上一帧、影片原尺寸和补齐、遮罩、预览和放大对照。选择图块查看坐标与 UV。下方可切换 1440p 和 4K 对比两项实验修复。
-* 在「动画与线程」里选择渐入与淡出、口型切换或影片事件。复现命令及注入的输入见[音视频实验](media.md)。
+* 在「动画与线程」里选择渐入与淡出、[流式缓冲](streams.md)、口型切换或影片事件。复现命令及注入的输入见[音视频实验](media.md)。
 
 ## 从源码生成
 
-C++17 代码用标准库。Python 脚本需要 3.10 或更新版本。以下 PowerShell 命令在研究分支根目录执行。已用 Zig 0.14.1 的 C++ 编译器在 Windows x64 验证。
+C++17 模型使用标准库和随仓库提供的 [stb_vorbis 1.22](third_party/stb_vorbis.c)。Python 脚本需要 3.10 或更新版本。以下 PowerShell 命令在研究分支根目录执行。两种架构本轮都用 LLVM-MinGW 验证。
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
-zig c++ -std=c++17 -O2 -mcpu=baseline -municode -s engine/main.cpp -o build/fvp-model.exe
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -municode -s engine/main.cpp engine/stream.cpp -o build/fvp-model.exe
 python tests/fixtures.py
 python tests/test_model.py
 python tools/progress.py
@@ -30,7 +30,7 @@ python tools/viewer.py
 32 位版本使用 LLVM-MinGW 另行验证。两个程序读取同一份脚本，比较同一组预期结果。
 
 ```powershell
-i686-w64-mingw32-clang++ -std=c++17 -O2 -municode -static -s engine/main.cpp -o build/fvp-model-x86.exe
+i686-w64-mingw32-clang++ -std=c++17 -O2 -municode -static -s engine/main.cpp engine/stream.cpp -o build/fvp-model-x86.exe
 python tests/test_model.py build/fvp-model-x86.exe
 ```
 
@@ -81,9 +81,10 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 66 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 87 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
-| [函数索引](tools/flow.py) | 追踪指定的 520 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [函数索引](tools/flow.py) | 追踪指定的 539 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
 | [像素中心](tools/calibration_oracle.py) | 每作独立覆盖 256 种蓝色值、16 / 28 / 64 字节行距、读回失败、连续两次校准与目标恢复。 | 校准命令单独统计。显卡重放四个白点对照，用另一张纹理和位置变化辨别读回成败。 |
@@ -111,13 +112,14 @@ python tests/render_diff.py @games
 python tests/slot_diff.py @games
 python tests/settings_diff.py @games
 python tests/window_diff.py @games
+python tests/stream_diff.py @games --also-model build/fvp-model-x86.exe
 ```
 
 静态扫描和普通离线回归只需要 Python 标准库。Capstone 用于函数索引，Unicorn 用于原版片段对照。传入全部七组目录并加 `--write` 才会更新各自负责的数据库记录。修改结构、注册或指令清单后，用 `python tools/generate.py --write` 重建头文件，再重新编译和测试。不带 `--write` 的生成器仅核对差异。确认七个样本的行为和语义表一致后，运行 `python tools/progress.py --write` 同步进度表与离线页面数据，再生成查看器。模块估计来自 [scope.json](db/scope.json)，需人工复核。
 
 [原版片段执行器](tools/oracle.py)使用隔离的 32 位内存。只将代码节映成可执行，未启动游戏进程或执行 PE 入口。登记阶段观察调用实参，代替实际分配。绑定阶段保留原版名称查找、参数比较和写表代码，用确定的 ASCII 顺序替代系统排序。文件载入从已经在内存中的原创 HCB 开始。[资源对照](tools/resources_oracle.py)提供原创 BIN 和散文件的只读内存句柄，保留原版索引查找、解压和图像上传代码。字体目录、分配器、GPU 对象和适配器枚举由测试夹具提供。文字对照在 GDI 接口提供合成度量与黑白位图，原版完整执行所测文字流的排版、图像外字和分帧更新。两个独立的字形函数直接使用合成掩模、颜色和缓冲进行比对。
 
-[声音](tools/sound_oracle.py)和[影片](tools/movie_oracle.py)使用内存端点。声音输入是原创静音 PCM，影片输入是人工指定的到达和结束事件。
+[声音](tools/sound_oracle.py)和[影片](tools/movie_oracle.py)使用内存端点。声音输入是原创静音 PCM 和从测试代码生成的 Vorbis 静音流，影片输入是人工指定的到达和结束事件。
 
 每个构建对照 256 个模式字节、8 组显示列表、8 组文字缓冲边界、6 种调用表输入、101 组脚本轨迹共 22,469 步，另有 25 组字形。逐步比较 PC、SP、BP、暂停位、结果寄存器、有效栈、前 8 个全局槽及选定的调用后字段。nil 和 true 的无意义负载按 0 表示。调度样例另外检查线程号、状态位、等待值和 208 份帧末摘要，摘要不计入步数。没有逐字节比较整个引擎内存。
 

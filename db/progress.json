@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 75,
+  "estimated_completion": 77,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -60,9 +60,9 @@
     {
       "name": "音视频",
       "weight": 10,
-      "assessment": 40,
-      "done": "256 个通道、PCM 请求、音量与渐变、口型动画、影片事件及 RGB24 样本到 4K 后缓冲",
-      "todo": "压缩音频解码与流式补充、真实混音和输出设备、影片解码与音画同步"
+      "assessment": 60,
+      "done": "256 个通道、PCM、Vorbis 静音流解码与补充、循环和停止、音量渐变、口型、影片事件及 RGB24 到 4K 后缓冲",
+      "todo": "非静音波形、长音轨并发、真实混音和输出设备、影片解码与音画同步"
     }
   ],
   "opcodes": 40,
@@ -79,7 +79,7 @@
     "total": 41850,
     "percent": 100.0
   },
-  "functions": 520,
+  "functions": 539,
   "layouts": 61,
   "profiles": {
     "iroseka": {
@@ -139,6 +139,16 @@
     "resets": 25,
     "records": 5315
   },
+  "stream_cases": 13,
+  "stream_checks": {
+    "steps": 61,
+    "records": 353,
+    "decoded": 3810080,
+    "filled": 6174000,
+    "seeks": 32
+  },
+  "stream_scripts": 3,
+  "stream_calls": 4625,
   "render_records": 221347,
   "families": [
     {

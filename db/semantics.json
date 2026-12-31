@@ -215,7 +215,7 @@
       "source": "engine/sound.hpp"
     },
     "AudioState": {
-      "note": "读取对应缓冲的播放位。淡出结束前仍可为真。",
+      "note": "读取对应缓冲的播放位。淡出完成或流式播放游标越过有效区时变为 nil，读取到源末尾时可能仍为真。",
       "source": "engine/sound.hpp"
     },
     "AudioStop": {
@@ -615,7 +615,7 @@
       "source": "engine/sound.hpp"
     },
     "SoundPlay": {
-      "note": "加载缓冲并请求播放，第二项非 nil 即循环，第三项为 0 至 300000 的淡入时间。",
+      "note": "加载缓冲并请求播放，第二项非 nil 即循环，第三项为 0 至 300000 的淡入时间。Ogg 的物理缓冲始终循环，源循环由解码器处理。",
       "source": "engine/sound.hpp"
     },
     "SoundSilentOn": {

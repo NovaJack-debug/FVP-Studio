@@ -54,7 +54,8 @@ def main():
     ui = ROOT / "viewer"
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
-          "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "window")}
+          "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings",
+          "window", "streams")}
     require(db["progress"] == report(), "regenerate progress.json first")
     for case in (motion_curves, thread_order):
         name = case.__name__

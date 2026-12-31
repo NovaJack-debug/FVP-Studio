@@ -226,6 +226,7 @@ struct SaveState {
         for (unsigned i = 0; i < sound.size(); ++i) {
             const auto& s = sound[i];
             auto& c = host.sound.channels[i];
+            c.stream.reset();
             c.pcm = {};
             c.requested = c.suppressed = false;
             c.type = s.type;
