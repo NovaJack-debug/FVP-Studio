@@ -113,6 +113,19 @@ def main():
             views=[op[1:] for op in preview if op[0] == "view"],
             ticks=FRAMES["save_stage"][i-1][0], records=len(calls)))
     cycles = device_results(args.model.resolve())
+    batch = frames["load_uhd_3"]
+    db["loadFrames"] = []
+    fades = db["hardware"]["probe"]["uhd-load"]["fades"]
+    ends = [item[0] for item in batch["load"][1:]] + [len(batch["calls"])]
+    require(len(ends) == len(fades) == 8, "load frame count")
+    for meta, end, rgb in zip(batch["load"], ends, fades):
+        start, delta, state, elapsed, alpha, mixer = meta
+        calls = batch["calls"][start:end]
+        tiles = [[int(a[0]+.5), int(a[1]+.5), int(b[0]-a[0]), int(b[1]-a[1]), a[4] & 0xffffff]
+                 for a,b in ((op[1],op[4]) for op in calls if op[0] == "solid") if a[4] & 0xffffff]
+        require(tiles == db["slotStage"][2 if state in (1,3) else 1]["tiles"], "load scene drift")
+        db["loadFrames"].append(dict(tiles=tiles, rgb=f"{rgb:08x}", ticks=delta, state=state,
+            elapsed=elapsed, alpha=alpha, mixer=mixer, records=len(calls)))
     require(device_summary(cycles) == db["renderer"]["device_checks"], "different recovery results")
     db["cycles"] = {key: [dict(row, inputs=list(step)) for row, step in zip(rows, DEVICE_CASES[key][2])]
                     for key, rows in cycles.items()}

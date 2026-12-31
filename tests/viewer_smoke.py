@@ -56,6 +56,20 @@ frame.onload = () => {
     check(get("slotData").innerText.includes("3260, 1880"), "restored motion");
     get("slotPrev").click();
     check(get("slotData").innerText.includes("已隐藏"), "slot frame controls");
+    get("slotFade").click();
+    check(get("slotNumber").max === "16", "expanded load");
+    for(let i=0;i<4;++i) get("slotNext").click();
+    check(get("slotData").innerText.includes("255 / 255") &&
+          get("slotData").innerText.includes("31, 18"), "old scene fully covered");
+    get("slotNext").click();
+    check(get("slotData").innerText.includes("3200, 1850") &&
+          get("slotData").innerText.includes("255 / 255"), "reloaded under curtain");
+    for(let i=0;i<3;++i) get("slotNext").click();
+    check(get("slotData").innerText.includes("不再绘制"), "load complete");
+    get("slotNext").click();
+    get("slotFade").click();
+    check(get("slotNumber").value === "4" && get("slotData").innerText.includes("3260, 1880"),
+          "stable frame after collapsing load");
     get("resumeFrames").children[2].click();
     check(get("resumeData").innerText.includes("无脚本指令"), "empty sweep");
     get("resumeFrames").children[3].click();

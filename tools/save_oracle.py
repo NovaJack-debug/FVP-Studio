@@ -37,8 +37,13 @@ SECTIONS = [(s["key"], 0x400000 + s["write_rva"], 0x400000 + s["read_rva"]) for 
 
 
 class SaveProbe:
-    def __init__(self, r, check_layout=False, render=False):
+    def __init__(self, r, check_layout=False, render=False, load_samples=None):
         self.render = render
+        self.fade = None
+        if load_samples:
+            from load_oracle import LoadProbe
+            require(render, "load phases require a render target")
+            self.fade = LoadProbe(r, load_samples)
         self.check_layout = check_layout
         self.r, self.heap = r, HEAP
         self.disk = {}
@@ -275,6 +280,8 @@ class SaveProbe:
             return
         elif pc == 0x43EEDC:
             require(self.handle is None and r.word(ENGINE+4) == self.length, "slot readback")
+            if self.fade:
+                return self.fade.start(0)
             target = 0x43EFCC  # skip sound/transition device loops
         elif pc == 0x43F431:
             if hasattr(r, "text"):
@@ -283,6 +290,8 @@ class SaveProbe:
                 require(not r.mounted.handles and r.mounted.source is None, "unfinished reload")
                 r.mounted.restoring = None
             require(r.word(ENGINE+8) == self.length, "save/load cursor mismatch")
+            if self.fade:
+                return self.fade.start(1)
             target = 0x43F4C8  # skip the fade-in loop
         elif pc == 0x4389AB:
             i = self.r.word(sp+0x130)
@@ -305,7 +314,7 @@ class SaveProbe:
         self.reloads = []
         for a, b in ((0x43F7C2, 0x43F844), (0x43F876, 0x43F89E)):
             r.regs([(ESP, STACK), (ESI, ENGINE), (EBX, 0)])
-            r.run(a, b, 3500000)
+            r.run(a, b, 12000000 if self.fade else 3500000)
             require(r.cpu.reg_read(ESP) == STACK, "save sweep stack")
         require(self.opened is None and self.handle is None, "slot handle")
 

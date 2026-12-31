@@ -1,5 +1,6 @@
 #pragma once
 #include "display.hpp"
+#include "load_fade.hpp"
 #include "movie_frame.hpp"
 #include <algorithm>
 #include <array>
@@ -81,6 +82,7 @@ struct Plan {
     Point offset{};
     std::array<Size, 6> views{};
     std::vector<Command> calls;
+    std::vector<std::array<int, 6>> load;
     U32 scene = 0, history = 0, auxiliary = 0, firstImage = 0;
 };
 
@@ -402,9 +404,9 @@ class Builder {
         add(Op::Solid);
         plan.calls.back().vertices = {corner(l, t), corner(r, t), corner(l, b), corner(r, b)};
     }
-    void transition(Display& d) {
+    void transition(Display& d, int ticks) {
         auto& f = d.dissolve;
-        f.advance(req.ticks);
+        f.advance(ticks);
         if (!f.kind) return;
         const int progress = f.kind == 1 ? 255 : f.elapsed * (f.kind == 5 ? 510 : 255) / f.duration;
         if (f.kind <= 3) {
@@ -481,13 +483,13 @@ public:
     }
     // A sequence reuses the device, the three scene textures, and unchanged
     // image slots. The caller consumes each command list before the next frame.
-    const Plan& frame(Display& display, std::vector<Binding> images) {
+    const Plan& frame(Display& display, std::vector<Binding> images, const LoadFrame* load = nullptr) {
         if (!count) configure();
         else {
             plan.calls.clear();
             // The previous sweep requested a mode at runtime. Its reset is
             // recorded before this frame's first draw, after the last Present.
-            if (pendingMode != plan.mode) resetWindow(pendingMode);
+            if (!load && pendingMode != plan.mode) resetWindow(pendingMode);
         }
         // SaveCreate(3) captures the previous scene during script dispatch.
         // Restore the back buffer and its viewport before the new BeginScene.
@@ -557,9 +559,19 @@ public:
             image.camera = display.camera;
             image.prim = p;
             sprite(image, media ? movieTexture : special ? plan.history : binding->first, special, media);
-        }, [&] { transition(display); });
-        if (req.preview) preview();
+        }, [&] {
+            transition(display, load ? 0 : req.ticks);
+            if (load && load->alpha >= 0) {
+                Primitive curtain;
+                curtain.alpha = Byte(load->alpha);
+                curtain.width = std::int16_t(req.canvas.width);
+                curtain.height = std::int16_t(req.canvas.height);
+                solid(curtain, 0, 0, black);
+            }
+        });
+        if (!load && req.preview) preview();
         present();
+        if (load) return plan;
         pendingMode = req.mode == 2 && !plan.matched ? 0 : req.mode;
         if (pendingMode != plan.mode) display.dissolve.kind = 0;
         return plan;

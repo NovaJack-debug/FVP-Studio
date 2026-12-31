@@ -1851,20 +1851,32 @@ SCHEDULES["save_stage"] = FRAMES["save_stage"] = [
 ]
 
 
-def save_stage():
+def save_stage(layered=False):
     """Move an opaque tile in the far quarter of a Studio UHD scene, save and restore."""
     f = Fixture(mode=17).label("main").emit("init", 0, 0)
     f.call("WindowMode", 1).call("ColorSet", 30, 55, 196, 210, 255)
     f.call("ColorSet", 31, 240, 60, 50, 255)
     f.call("PrimSetTile", 7, 30, 3100, 1800, 150, 90).call("PrimGroupIn", 7, 0)
     f.call("PrimSetTile", 8, 30, 3839, 0, 1, 2160).call("PrimGroupIn", 8, 0)
+    if layered:
+        f.call("PrimSetTile", 9, 31, 135, 75, 12, 6).call("PrimExitGroup", 9)
     f.call("MotionMove", 7, 3100, 1800, 3600, 2050, 500, 1, None).call("ThreadNext")
     f.call("SaveThumbSize", 160, 90).call("SaveCreate", 3, 62).call("ThreadNext")
     f.emit("result").emit("jz", "remove")
     f.call("MotionMoveTest", 7).call("ThreadNext").call("ThreadNext").emit("ret")
     f.label("remove").call("MotionMoveStop", 7).call("PrimSetDraw", 8, 0)
+    if layered:
+        f.call("PrimSetXY", 9, 19, 23)
+        f.call("Dissolve", 1000, 30, None, 11, 37, 1000, 222)
     f.call("PrimSetTile", 7, 31, 31, 18, 150, 90).call("Load", 62)
     return f.emit("ret").finish()
+
+
+FRAMES["load_layers"] = FRAMES["save_stage"]
+
+
+def load_layers():
+    return save_stage(layered=True)
 
 
 def stage_header():
@@ -1939,7 +1951,7 @@ if __name__ == "__main__":
                        ("save", save_resume), ("catalog", save_catalog), ("save-scene", save_scene),
                        ("save-tracks", save_tracks),
                        ("save-images", save_images), ("save-media", save_media), ("save-words", save_words),
-                       ("save-stage", save_stage), ("save-threads", save_threads),
+                       ("save-stage", save_stage), ("load-layers", load_layers), ("save-threads", save_threads),
                        ("save-styled", save_styled), ("save-typing", save_typing),
                        ("save-voices", save_voices), ("save-overwrite", save_overwrite),
                        ("window", window_stage)):

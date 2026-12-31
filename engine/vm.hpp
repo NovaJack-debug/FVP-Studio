@@ -1,5 +1,6 @@
 #pragma once
 #include "slot_vm.hpp"
+#include "load_fade.hpp"
 
 namespace fvp {
 struct Vm {
@@ -12,6 +13,7 @@ struct Vm {
     bool exitRequested = false;
     const Native* lastNative = nullptr;
     int lastIndex = -1;
+    unsigned mixerTicks = 0;
 
     explicit Vm(const Program& program)
         : code(program), values(program), globals(program.globals + program.transient) {
@@ -25,7 +27,9 @@ struct Vm {
         return Value{Tag::Int, globals[code.globals].bits * 700u}.integer();
     }
     bool forceText() const { return (host.input.state & 2) || host.clock.pulse; }
-    void finishFrame() {
+    void finishFrame() { finishFrame(LoadTiming{}, [](const LoadFrame&) {}); }
+    template<class Draw>
+    void finishFrame(const LoadTiming& timing, Draw draw) {
         auto& s = host.saves;
         s.reloads.clear();
         if (s.create) {
@@ -35,6 +39,7 @@ struct Vm {
         s.flush();
         if (s.load) {
             const auto saved = s.restore();
+            if (timing.enabled()) timing.play(false, host.input, host.sound, mixerTicks, draw);
             const auto fresh = SnapshotCodec::decode(*saved, code, host.display.thumbnail);
             const auto& state = *fresh;
             std::copy(state.globals.begin(), state.globals.end(), globals.begin());
@@ -46,6 +51,7 @@ struct Vm {
                 auto& slot = host.display.text[i];
                 if (slot.allocated) host.typeset.repaint(i, slot, host.gaiji, textSpeed(slot), forceText());
             }
+            if (timing.enabled()) timing.play(true, host.input, host.sound, mixerTicks, draw);
         }
     }
     void advance(int ticks, bool renderNext = false) {
@@ -155,7 +161,8 @@ struct Vm {
     void runFrame(const Sample& s, Observe after, unsigned& remaining, bool renderNext = false) {
         check(s.ticks >= 0 && s.ticks <= 300000, "scheduler ticks outside model limits");
         host.input.sample(s, host.display.presentation.canvas);
-        host.sound.advance(unsigned(s.ticks));
+        mixerTicks = unsigned(s.ticks);
+        host.sound.advance(mixerTicks);
         // Saved at sweep end with current = 32. A load sets the continuation
         // flag, so the next sweep starts at this cursor, before a full reset.
         const bool continuation = std::exchange(host.saves.resume, false);

@@ -182,6 +182,25 @@ static void inspectSlot(const slot::Bytes& bytes, Size thumb, unsigned globals, 
     std::cout << "}}\n";
 }
 
+static LoadTiming loadTiming(std::string_view text) {
+    LoadTiming timing;
+    const auto slash = text.find('/');
+    check(slash != text.npos, "provide both load phases");
+    for (unsigned i = 0; i < 2; ++i) {
+        auto list = i ? text.substr(slash + 1) : text.substr(0, slash);
+        auto& samples = timing.phases[i];
+        for (;;) {
+            check(samples.size() < 256, "too many load frames");
+            const auto comma = list.find(',');
+            const auto token = list.substr(0, comma);
+            samples.push_back(token == "s" ? -1 : number(token));
+            if (comma == list.npos) break;
+            list.remove_prefix(comma + 1);
+        }
+    }
+    return timing;
+}
+
 static void scene(const Program& code, Size monitor, const std::vector<std::string>& args,
                   Images images, Images sheets, Resources resources, Movie movie, bool sequence) {
     render::Request req;
@@ -190,6 +209,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     std::vector<render::Binding> bindings;
     std::bitset<4096> declared;
     bool pendingMovie = false;
+    LoadTiming timing;
     for (const auto& arg : args) {
         if (arg == "studio") {
             if (code.mode == 16) req.canvas = {2560, 1440};
@@ -208,6 +228,9 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             req.movie.upload = true;
         } else if (arg == "movie-pending") {
             pendingMovie = true;
+        } else if (arg.substr(0, 10) == "load-loop=") {
+            check(sequence && !timing.enabled(), "one load-loop allowed in sequence");
+            timing = loadTiming(arg.substr(10));
         } else if (arg.substr(0, 6) == "ticks=") {
             check(!sequence, "sequence takes time from frame samples");
             req.ticks = number(arg.substr(6));
@@ -238,7 +261,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     for (const auto& entry : vm->host.images)
         check(!declared.test(entry.first), "duplicate Graph slot");
     render::Builder renderer(req);
-    auto draw = [&] {
+    auto paint = [&](const LoadFrame* load) -> const render::Plan& {
         std::vector<render::Binding> loaded;
         std::bitset<4096> ready;
         for (auto b : bindings) {
@@ -266,10 +289,27 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             req.movie.generation = media.attached ? media.starts : 0;
             req.movie.ready = media.ready;
         }
-        render::writePlan(std::cout, renderer.frame(d, std::move(loaded)));
-        media.advance();
-        vm->finishFrame();
+        return renderer.frame(d, std::move(loaded), load);
+    };
+    auto draw = [&] {
+        const auto& first = paint(nullptr);
+        vm->host.movie.advance();
         req.mask = {};
+        if (!timing.enabled() || !vm->host.saves.load) {
+            render::writePlan(std::cout, first);
+            vm->finishFrame();
+            return;
+        }
+        render::Plan batch = first;
+        vm->finishFrame(timing, [&](const LoadFrame& fade) {
+            const auto& sub = paint(&fade);
+            check(batch.calls.size() + sub.calls.size() <= 500000, "load command budget");
+            batch.load.push_back({int(batch.calls.size()), fade.ticks, fade.kind, fade.elapsed,
+                                  fade.alpha, int(vm->mixerTicks)});
+            batch.calls.insert(batch.calls.end(), sub.calls.begin(), sub.calls.end());
+            batch.success = batch.success && sub.success;
+        });
+        render::writePlan(std::cout, batch);
     };
     if (sequence) {
         unsigned frame = 0, remaining = 100000;
@@ -849,7 +889,7 @@ int main(int argc, char** argv) {
                          " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [center-zero] [ticks=N] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;

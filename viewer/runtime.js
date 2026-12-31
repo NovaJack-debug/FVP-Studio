@@ -80,6 +80,7 @@ function progressPage(){
             <input type="range" id="slotNumber" min="1" max="${db.slotStage.length}" value="2" aria-label="4K 存读档的帧号">
             <button class="btn" id="slotNext" aria-label="后一帧">→</button>
           </div>
+          <label class="line space"><input type="checkbox" id="slotFade">展开读档的 8 次额外呈现</label>
         </div>
         <div><div id="slotData"></div><p class="hint space" id="slotNote"></p></div>
       </div>
@@ -134,13 +135,28 @@ function progressPage(){
   }
   controls.forEach((btn,i)=>btn.onclick=()=>showResume(i));
   showResume(1);
-  const slotFrame = $("slotNumber");
+  const slotFrame = $("slotNumber"), showFades = $("slotFade");
   function updateSlot(){
-    const i = +slotFrame.value, row = db.slotStage[i-1], [x,y] = row.tiles[0];
+    const n = +slotFrame.value, extra = showFades.checked ? db.loadFrames.length : 0;
+    const during = n>3 && n<=3+extra, i = n>3+extra ? n-extra : n;
+    const row = during ? db.loadFrames[n-4] : db.slotStage[i-1], [x,y] = row.tiles[0];
     $("slotPrev").disabled = i===1;
-    $("slotNext").disabled = i===db.slotStage.length;
+    $("slotNext").disabled = n===db.slotStage.length+extra;
     $("slotStage").innerHTML = '<rect width="3840" height="2160" fill="#000"/>'+
       row.tiles.map(([x,y,w,h,c])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#${c.toString(16).padStart(6,"0")}"/>`).join("");
+    if(during) {
+      const outgoing = row.state===1 || row.state===3;
+      if(row.alpha>=0) $("slotStage").insertAdjacentHTML("beforeend",
+        `<rect width="3840" height="2160" fill="#000" opacity="${row.alpha/255}"/>`);
+      $("slotData").innerHTML = table(["读档过场", (outgoing?"旧场景淡出":"已存场景淡入")],[
+        ["阶段进度",row.elapsed+" / 600 毫秒"],["黑幕 Alpha",row.alpha<0?"不再绘制":row.alpha+" / 255"],
+        ["色块左上角",x+", "+y],["画面时间增量",row.ticks+" 毫秒"],["声音时间增量",row.mixer+" 毫秒"],
+        ["后缓冲 RGB 校验值","<code>"+row.rgb+"</code>"]]);
+      $("slotNote").textContent = outgoing ?
+        "读档前的红色色块停在原位。黑幕完全盖住它后，引擎才恢复存档中的数据。" :
+        "色块已回到存档位置，右侧竖线也已恢复。这段时间没有执行剧情指令，也没有推进色块的运动。";
+      return;
+    }
     $("slotData").innerHTML = table(["观察点","第 "+i+" 帧"],[
       ["时间增量",row.ticks+" 毫秒"],["色块左上角",x+", "+y],["最右一列",row.tiles.length===2?"可见":"已隐藏"],
       ["预览读回",row.reads.length?row.views.slice(0,-1).map(v=>v.join("×")).join(" → "):"无"],
@@ -154,6 +170,12 @@ function progressPage(){
       "运动完成，色块停在目标点。","最后两帧的像素校验值相同。"][i-1];
   }
   slotFrame.oninput = updateSlot;
+  showFades.onchange = ()=>{
+    const n = +slotFrame.value, count = db.loadFrames.length;
+    slotFrame.max = db.slotStage.length + (showFades.checked ? count : 0);
+    slotFrame.value = n<=3 ? n : (showFades.checked ? n+count : Math.max(3,n-count));
+    updateSlot();
+  };
   $("slotPrev").onclick = ()=>{slotFrame.stepDown();updateSlot()};
   $("slotNext").onclick = ()=>{slotFrame.stepUp();updateSlot()};
   updateSlot();

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from fixtures import (Fixture, layer_demo, layer_mix, layer_depth, layer_overlay, projected_card, history, fades,
                       transition, moving_card, snow_layer, stage, movie_layer, movie_stage, window_stage,
-                      save_stage, FRAMES, frame_text)
+                      save_stage, load_layers, FRAMES, frame_text)
 from support import run, digest
 
 HD, QHD, UHD = (1920, 1080), (2560, 1440), (3840, 2160)
@@ -130,6 +130,19 @@ def sequences():
     yield "save", save_stage(), UHD, [], FRAMES["save_stage"], 1, {}
     full = [(*row[:6], *UHD, *row[8:]) for row in FRAMES["save_stage"]]
     yield "save_uhd", save_stage(), UHD, [], full, 1, {"monitor": UHD}
+    steady = ((0,200,200,200), (0,200,200,200))
+    for name, panel, samples in (
+        ("load_uhd", UHD, steady),
+        ("load_fit", PANEL, steady),
+        ("load_uneven", UHD, ((0,1,98,200,300,1), (0,300,299,111))),
+        ("load_skip", UHD, ((-1,), (0,200,-1))),
+        ("load_hold", PANEL, ((0,0,300,-1), (-1,))),
+        ("load_layers", UHD, steady),
+    ):
+        frames = full if panel == UHD else FRAMES["save_stage"]
+        script = load_layers if name == "load_layers" else save_stage
+        yield name, script(), UHD, [], frames[:8 if name == "load_uhd" else 4], 1, dict(
+            monitor=panel, load_samples=samples)
     yield "window", window_stage(), UHD, [(1, (399, 150))], FRAMES["window_stage"], 0, {}
     yield "stage", stage(), UHD, [(8, (400, 170))], FRAMES["stage"], 1, {}
     yield "film", movie_stage(), UHD, [], FRAMES["movie_stage"], 1, dict(
@@ -190,6 +203,9 @@ def predictions(model):
             args = [f"{i}={w}x{h}" for i, (w, h) in slots]
             args.extend(movie_args(extra))
             output = "%dx%d" % extra.get("monitor", PANEL)
+            if "load_samples" in extra:
+                args.append("load-loop=" + "/".join(
+                    ",".join("s" if n < 0 else str(n) for n in phase) for phase in extra["load_samples"]))
             results = run(model, ["sequence", script, output, "studio", *args],
                           stdin=frame_text(frames).encode("ascii"))
             if len(results) != len(frames):
@@ -220,4 +236,6 @@ def summary(outputs):
         signature = json.dumps(dict(frame, calls=rows), separators=(",", ":"), sort_keys=True)
         tests[name] = dict(records=len(rows), draws=counts["draw"] + counts["solid"],
                            output=frame["output"], signature=sha256(signature.encode("ascii")).hexdigest())
+        if "load" in frame:
+            tests[name]["load"] = frame["load"]
     return dict(tests=tests, records_per_image=sum(totals.values()), commands=dict(sorted(totals.items())))

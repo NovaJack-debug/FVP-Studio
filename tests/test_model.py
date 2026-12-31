@@ -795,6 +795,42 @@ class RendererTests(unittest.TestCase):
             self.assertEqual([r[1] for r in capture if r[0] == "texture"], [6,10,11,11,0])
             self.assertEqual(ops[ops.index(["begin"])+2], ["view",3840,2160])
 
+    def test_load_phases(self):
+        for group in ("load_uhd", "load_fit", "load_layers"):
+            row = self.frames[group + "_3"]
+            self.assertEqual([step[1:] for step in row["load"]], [
+                [0,3,0,0,50], [200,3,200,85,50], [200,3,400,170,50], [200,1,600,255,50],
+                [0,2,0,255,50], [200,2,200,170,50], [200,2,400,85,50], [200,0,600,-1,50]])
+            self.assertEqual(len(self.calls(group + "_3", "present")), 9)
+            for offset, *_ in row["load"]:
+                self.assertEqual(row["calls"][offset], ["begin"])
+        for n in (1, 2, 4, 5, 6, 7, 8):
+            self.assertEqual(self.frames[f"load_uhd_{n}"], self.frames[f"save_uhd_{n}"])
+        self.assertEqual([r[4] for r in self.frames["load_uneven_3"]["load"]],
+                         [0,0,42,127,254,255,255,128,1,-1])
+        self.assertEqual([r[3] for r in self.frames["load_skip_3"]["load"]], [-1,0,200,199])
+        self.assertEqual([r[2] for r in self.frames["load_hold_3"]["load"]], [3,3,3,1,0])
+
+    def test_load_order(self):
+        row = self.frames["load_layers_3"]
+        starts = [item[0] for item in row["load"]] + [len(row["calls"])]
+        for i, (a, b) in enumerate(zip(starts, starts[1:])):
+            solids = [c[1] for c in row["calls"][a:b] if c[0] == "solid"]
+            # The ordinary 50/1000 ms dissolve holds, then disappears on restore.
+            if i < 4:
+                self.assertEqual(solids[0][:2], [30.5,17.5])
+                self.assertEqual(solids[1][4] >> 24, 12)
+                self.assertEqual(solids[-1][:2], [18.5,22.5])
+            else:
+                self.assertEqual(solids[0][:2], [3199.5,1849.5])
+                self.assertEqual(solids[1][:2], [3838.5,-.5])
+                self.assertEqual(solids[-1][:2], [134.5,74.5])
+            if i < 7:
+                self.assertEqual(solids[2][:2], [-.5,-.5])
+                self.assertEqual(solids[2][4], row["load"][i][4] << 24)
+            else:
+                self.assertEqual(len(solids), 3)
+
     def test_movie_stage(self):
         frames = [f"film_{i}" for i in range(1,9)]
         self.assertEqual([len(self.calls(k,"draw")) for k in frames], [1,2,2,2,1,1,2,2])

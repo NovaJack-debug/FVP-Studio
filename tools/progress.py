@@ -96,7 +96,7 @@ def markdown(r):
         *(f"| {k} | {ratio(v)} | {v['remaining']:,} |" for k, v in r["profiles"].items()),
         "", "## 下一步验证", "",
         "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10])
-        or "全部注册名均有样例。下一步验证系统设置、读档过渡、真实设备和长时间运行。",
+        or "全部注册名均有样例。下一步验证系统设置、过场中断、真实设备和长时间运行。",
         "", "更新时先复核七个构建，再运行 `python tools/progress.py --write`。省略 `--write` 可检查进度表是否与数据库一致。", ""]
     return "\n".join(rows)
 

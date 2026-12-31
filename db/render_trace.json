@@ -1,5 +1,6 @@
 {
-  "version": 4,
+  "version": 5,
+  "load": ["first_command_index", "fade_delta_ms", "state_after_draw", "elapsed_ms", "black_alpha_or_minus_one", "mixer_delta_ms"],
   "mode": {"0": "window", "1": "fit", "2": "exclusive"},
   "output": ["width", "height", "left", "top"],
   "views": ["scene", "full", "half", "quarter", "eighth", "preview"],

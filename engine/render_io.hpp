@@ -89,6 +89,15 @@ inline void writePlan(std::ostream& out, const Plan& p) {
         if (!std::exchange(first, false)) out << ',';
         writeCommand(out, call);
     }
+    if (!p.load.empty()) {
+        out << "],\"load\":[";
+        first = true;
+        for (const auto& row : p.load) {
+            out << (std::exchange(first, false) ? "[" : ",[");
+            for (unsigned i = 0; i < row.size(); ++i) out << (i ? "," : "") << row[i];
+            out << ']';
+        }
+    }
     out << "],\"success\":" << (p.success ? "true" : "false") << "}\n";
 }
 } // namespace fvp::render

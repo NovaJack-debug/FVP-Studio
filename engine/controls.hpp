@@ -84,18 +84,21 @@ struct Input {
             }
         }
     }
-    void sample(const Sample& s, Size canvas) {
-        client = s.client;
+    void pollButtons() {
         previous = state;
-        raw = s.raw;
-        repeat = s.repeat;
-        for (const auto& item : s.events) process(item, canvas);
         state = raw;
         if (raw & 0x90) state |= 4;
         if (raw & 0x60) state |= 8;
         if (!mask) state &= ~2u;
         down = state & ~previous;
         up = previous & ~state;
+    }
+    void sample(const Sample& s, Size canvas) {
+        client = s.client;
+        raw = s.raw;
+        repeat = s.repeat;
+        for (const auto& item : s.events) process(item, canvas);
+        pollButtons();
         wheel = s.wheel;
         const int px = project(s.x, canvas.width, client.width);
         const int py = project(s.y, canvas.height, client.height);

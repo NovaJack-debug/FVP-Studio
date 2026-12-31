@@ -152,14 +152,23 @@ struct Counts {
             return 0;
         return frame == 3 ? 0xf03c32 : 0x37c4d2;
     }
-    void measure(IDirect3DSurface9* readback, Size area, int layout, int frame = 0) {
+    // Independently calculate the color behind the black load primitive.
+    static U32 darken(U32 rgb, unsigned alpha) {
+        if (!rgb || !alpha) return rgb;
+        U32 result = 0;
+        for (unsigned i = 0; i < 24; i += 8)
+            result |= ((((rgb >> i) & 255) * (255-alpha) + 127) / 255) << i;
+        return result;
+    }
+    void measure(IDirect3DSurface9* readback, Size area, int layout, int frame = 0, unsigned alpha = 0) {
         D3DLOCKED_RECT lock{};
         ok(readback->LockRect(&lock, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
         for (int y = 0; y < area.height; ++y) {
             const auto* line = reinterpret_cast<const U32*>(
                 static_cast<const BYTE*>(lock.pBits) + y * lock.Pitch);
             for (int x = 0; x < area.width; ++x) {
-                const auto diff = line[x] ^ (frame ? slotPixel(frame, x, y) : expected_rgb(x, y, layout));
+                const auto diff = line[x] ^ (frame ? darken(slotPixel(frame, x, y), alpha)
+                                                   : expected_rgb(x, y, layout));
                 checksum = fold_rgb(checksum, line[x]);
                 if (!(diff & 0xffff00)) ++stripes;
                 if (!(diff & 0xffffff)) {
@@ -198,6 +207,7 @@ struct Probe {
     bool masked = false;
     unsigned maskReads = 0;
     int slotFrame = 0;
+    unsigned slotAlpha = 0;
 
     Probe(const Request& r, const TextureFactory& f, IDirect3D9* d, bool layers, int legacy = 0)
         : req(r), overlay(layers), plan(legacy ? composedPlan(req, legacy == 2) :
@@ -296,12 +306,12 @@ struct Probe {
         // After EndScene and before Present. Never sample the composited desktop.
         ok(dev->GetRenderTargetData(surface(plan.scene), surface(1)), "read scene");
         const int layout = masked ? CARD_MASK : overlay ? CARD_OVERLAY : CARD_BASE;
-        image.measure(surface(1), req.canvas, layout, slotFrame);
+        image.measure(surface(1), req.canvas, layout, slotFrame, slotAlpha);
         Com<IDirect3DSurface9> cpu;
         ok(dev->CreateOffscreenPlainSurface(bb.Width, bb.Height, bb.Format, D3DPOOL_SYSTEMMEM,
                                             &cpu.p, nullptr), "create readback");
         ok(dev->GetRenderTargetData(back.p, cpu.p), "read back buffer");
-        screen.measure(cpu.p, plan.output, layout, slotFrame);
+        screen.measure(cpu.p, plan.output, layout, slotFrame, slotAlpha);
     }
     void applyMask(U32 cpu, U32 w, U32 h) {
         D3DLOCKED_RECT lock{};
@@ -487,7 +497,7 @@ struct Probe {
             if (configured) execute(command);
         }
     }
-    void slotSequence() {
+    void slotSequence(bool transitions) {
         // Same script and ticks as the reference CPU. Here the windowed
         // back buffer matches the canvas for direct pixel comparison.
         const fvp::Program code({std::begin(save_stage_hcb), std::end(save_stage_hcb)});
@@ -501,6 +511,9 @@ struct Probe {
         unsigned remaining = 10000;
         std::array<U32,2> thumbnail{};
         std::array<U32,8> checksums{};
+        fvp::LoadTiming clock;
+        if (transitions) clock.phases.fill({0,200,200,200});
+        std::vector<U32> fades;
         std::vector<fvp::Byte> pixels;
         for (int ms : save_stage_ticks) {
             ++slotFrame;
@@ -536,10 +549,23 @@ struct Probe {
                 saves.previewPixels = pixels;
             }
             host.movie.advance();
-            vm->finishFrame();
             checksums.at(slotFrame-1) = screen.checksum;
             check(image.exact == 8294400 && screen.exact == 8294400 &&
                   image.checksum == screen.checksum, "UHD slot pixels differ");
+            vm->finishFrame(clock, [&](const fvp::LoadFrame& fade) {
+                constexpr unsigned expected[] = {0,85,170,255,255,170,85,0};
+                check(slotFrame == 3 && fades.size() < 8, "load outside the third frame");
+                slotAlpha = expected[fades.size()];
+                slotFrame = fades.size() < 4 ? 3 : 2;
+                image = screen = Counts{};
+                plan = builder.frame(display, {}, &fade);
+                for (const auto& cmd : plan.calls) execute(cmd);
+                check(image.exact == 8294400 && screen.exact == 8294400 &&
+                      image.checksum == screen.checksum, "UHD load blend pixels differ");
+                fades.push_back(screen.checksum);
+                slotFrame = 3;
+                slotAlpha = 0;
+            });
         }
         const auto& saved = *saves.files.at(62);
         const auto position = fvp::SaveHeader::read(saved.bytes).pixels;
@@ -550,9 +576,11 @@ struct Probe {
         const auto& restored = host.images.at(1).pixels;
         for (unsigned i = 0; i < restored.size(); ++i)
             check(restored[i] == fvp::little32(pixels.data()+i*4), "thumbnail import mismatch");
-        check(saves.writes == 1 && saves.loads == 1 && presents == 8 && reads == 1 &&
+        check(saves.writes == 1 && saves.loads == 1 && presents == (transitions ? 16u : 8u) &&
+              fades.size() == (transitions ? 8u : 0u) && reads == 1 &&
               saved.bytes.size() == 544150 && restored.size() == 14400, "slot frame counters");
-        std::cout << "{\"case\":\"uhd-slot\",\"texture\":[" << rt.Width << ',' << rt.Height
+        std::cout << "{\"case\":\"" << (transitions ? "uhd-load" : "uhd-slot")
+                  << "\",\"texture\":[" << rt.Width << ',' << rt.Height
                   << "],\"scene\":[3840,2160],\"back\":[" << bb.Width << ',' << bb.Height
                   << "],\"format\":" << bb.Format << ",\"draws\":" << quads
                   << ",\"views\":" << views << ",\"preview_reads\":" << reads
@@ -565,6 +593,10 @@ struct Probe {
         for (unsigned i = 0; i < checksums.size(); ++i) {
             if (i) std::cout << ',';
             std::cout << checksums[i];
+        }
+        if (transitions) {
+            std::cout << "],\"fades\":[";
+            for (unsigned i = 0; i < fades.size(); ++i) std::cout << (i ? "," : "") << fades[i];
         }
         std::cout << "],\"scene_rgb32\":\"" << std::hex << std::setfill('0') << std::setw(8)
                   << image.checksum << "\",\"back_rgb32\":\"" << std::setw(8) << screen.checksum
@@ -693,7 +725,8 @@ int main() {
             req.canvas = req.monitor = uhd;
             req.mode = 1;
             req.square = square;
-            Probe(req, factory, api.p, false).slotSequence();
+            Probe(req, factory, api.p, false).slotSequence(false);
+            Probe(req, factory, api.p, false).slotSequence(true);
         }
         run("uhd-overlay", uhd, uhd, false, false, true);
         run("uhd-to-panel", uhd, Size{2560, 1600}, false, false);

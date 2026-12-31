@@ -1309,6 +1309,670 @@
       ],
       "signature": "7c74301496c317302ca4532df9c3078985917568869429b305d472821c09396f"
     },
+    "load_uhd_1": {
+      "records": 57,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "c723a4deb80fa898fc94cbe78ad1b41bcc42fd4bed815aa10b658a70ce7e026b"
+    },
+    "load_uhd_2": {
+      "records": 77,
+      "draws": 6,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "311144fcc9dd60d6b2cbb9bfec6b7f26fc37ff5cdcdb08773ffc41108a73f65c"
+    },
+    "load_uhd_3": {
+      "records": 423,
+      "draws": 20,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "18f3d611ea2e76cd2f30d2cc7986387b65d749703df4abca092523250d0ccbce",
+      "load": [
+        [
+          36,
+          0,
+          3,
+          0,
+          0,
+          50
+        ],
+        [
+          81,
+          200,
+          3,
+          200,
+          85,
+          50
+        ],
+        [
+          126,
+          200,
+          3,
+          400,
+          170,
+          50
+        ],
+        [
+          171,
+          200,
+          1,
+          600,
+          255,
+          50
+        ],
+        [
+          216,
+          0,
+          2,
+          0,
+          255,
+          50
+        ],
+        [
+          270,
+          200,
+          2,
+          200,
+          170,
+          50
+        ],
+        [
+          324,
+          200,
+          2,
+          400,
+          85,
+          50
+        ],
+        [
+          378,
+          200,
+          0,
+          600,
+          -1,
+          50
+        ]
+      ]
+    },
+    "load_uhd_4": {
+      "records": 45,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "8ef40553f32dc5d0bc83cb8283b49f775d49272e70945ac7924f9a26eec4dde2"
+    },
+    "load_uhd_5": {
+      "records": 45,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "953aea9ac71d31206b140871a24b2d2ab2dd5433e6372792573d46c097c2569f"
+    },
+    "load_uhd_6": {
+      "records": 45,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "0b82c0db06d60f9f710e784dcc606aa07f4732c860f43c3929019dd3154ec9c4"
+    },
+    "load_uhd_7": {
+      "records": 45,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "7c74301496c317302ca4532df9c3078985917568869429b305d472821c09396f"
+    },
+    "load_uhd_8": {
+      "records": 45,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "7c74301496c317302ca4532df9c3078985917568869429b305d472821c09396f"
+    },
+    "load_fit_1": {
+      "records": 68,
+      "draws": 3,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "c5a965fb593955e2bef833cf178cd3914fac4db004047112d593467c9af8de86"
+    },
+    "load_fit_2": {
+      "records": 88,
+      "draws": 7,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "956f9230e5ba6f87d6f8135c31a530980bb5695d52902209eb4e667a7066dab3"
+    },
+    "load_fit_3": {
+      "records": 522,
+      "draws": 29,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "09183c4b7659f19bcd2ebee0f598b3b8d269eb56c7abf99fa4f7ffe3733000b3",
+      "load": [
+        [
+          47,
+          0,
+          3,
+          0,
+          0,
+          50
+        ],
+        [
+          103,
+          200,
+          3,
+          200,
+          85,
+          50
+        ],
+        [
+          159,
+          200,
+          3,
+          400,
+          170,
+          50
+        ],
+        [
+          215,
+          200,
+          1,
+          600,
+          255,
+          50
+        ],
+        [
+          271,
+          0,
+          2,
+          0,
+          255,
+          50
+        ],
+        [
+          336,
+          200,
+          2,
+          200,
+          170,
+          50
+        ],
+        [
+          401,
+          200,
+          2,
+          400,
+          85,
+          50
+        ],
+        [
+          466,
+          200,
+          0,
+          600,
+          -1,
+          50
+        ]
+      ]
+    },
+    "load_fit_4": {
+      "records": 56,
+      "draws": 3,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "4b0d977ca7c0c5bb600ff17452794ca493d04c195a44491dd6dd1bc5533b6ad5"
+    },
+    "load_uneven_1": {
+      "records": 57,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "c723a4deb80fa898fc94cbe78ad1b41bcc42fd4bed815aa10b658a70ce7e026b"
+    },
+    "load_uneven_2": {
+      "records": 77,
+      "draws": 6,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "311144fcc9dd60d6b2cbb9bfec6b7f26fc37ff5cdcdb08773ffc41108a73f65c"
+    },
+    "load_uneven_3": {
+      "records": 513,
+      "draws": 24,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "4a0204627939b65c37c8da3d379ff8c8ccee50d862674930b01d41c69bb2b759",
+      "load": [
+        [
+          36,
+          0,
+          3,
+          0,
+          0,
+          50
+        ],
+        [
+          81,
+          1,
+          3,
+          1,
+          0,
+          50
+        ],
+        [
+          126,
+          98,
+          3,
+          99,
+          42,
+          50
+        ],
+        [
+          171,
+          200,
+          3,
+          299,
+          127,
+          50
+        ],
+        [
+          216,
+          300,
+          3,
+          599,
+          254,
+          50
+        ],
+        [
+          261,
+          1,
+          1,
+          600,
+          255,
+          50
+        ],
+        [
+          306,
+          0,
+          2,
+          0,
+          255,
+          50
+        ],
+        [
+          360,
+          300,
+          2,
+          300,
+          128,
+          50
+        ],
+        [
+          414,
+          299,
+          2,
+          599,
+          1,
+          50
+        ],
+        [
+          468,
+          111,
+          0,
+          710,
+          -1,
+          50
+        ]
+      ]
+    },
+    "load_uneven_4": {
+      "records": 45,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "8ef40553f32dc5d0bc83cb8283b49f775d49272e70945ac7924f9a26eec4dde2"
+    },
+    "load_skip_1": {
+      "records": 57,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "c723a4deb80fa898fc94cbe78ad1b41bcc42fd4bed815aa10b658a70ce7e026b"
+    },
+    "load_skip_2": {
+      "records": 77,
+      "draws": 6,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "311144fcc9dd60d6b2cbb9bfec6b7f26fc37ff5cdcdb08773ffc41108a73f65c"
+    },
+    "load_skip_3": {
+      "records": 234,
+      "draws": 11,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "02a01779ad2e4f4518a19cc09bb557f0fc53266aa884c9f1dc7dbe465937ecdf",
+      "load": [
+        [
+          36,
+          -1,
+          1,
+          -1,
+          255,
+          50
+        ],
+        [
+          81,
+          0,
+          2,
+          0,
+          255,
+          50
+        ],
+        [
+          135,
+          200,
+          2,
+          200,
+          170,
+          50
+        ],
+        [
+          189,
+          -1,
+          0,
+          199,
+          -1,
+          50
+        ]
+      ]
+    },
+    "load_skip_4": {
+      "records": 45,
+      "draws": 2,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "8ef40553f32dc5d0bc83cb8283b49f775d49272e70945ac7924f9a26eec4dde2"
+    },
+    "load_hold_1": {
+      "records": 68,
+      "draws": 3,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "c5a965fb593955e2bef833cf178cd3914fac4db004047112d593467c9af8de86"
+    },
+    "load_hold_2": {
+      "records": 88,
+      "draws": 7,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "956f9230e5ba6f87d6f8135c31a530980bb5695d52902209eb4e667a7066dab3"
+    },
+    "load_hold_3": {
+      "records": 327,
+      "draws": 17,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "98c7a7484a2c19513627b0481de7c056852363aabf53d3a3fdadc8f02a822710",
+      "load": [
+        [
+          47,
+          0,
+          3,
+          0,
+          0,
+          50
+        ],
+        [
+          103,
+          0,
+          3,
+          0,
+          0,
+          50
+        ],
+        [
+          159,
+          300,
+          3,
+          300,
+          127,
+          50
+        ],
+        [
+          215,
+          -1,
+          1,
+          299,
+          255,
+          50
+        ],
+        [
+          271,
+          -1,
+          0,
+          -1,
+          -1,
+          50
+        ]
+      ]
+    },
+    "load_hold_4": {
+      "records": 56,
+      "draws": 3,
+      "output": [
+        2560,
+        1440,
+        0,
+        80
+      ],
+      "signature": "4b0d977ca7c0c5bb600ff17452794ca493d04c195a44491dd6dd1bc5533b6ad5"
+    },
+    "load_layers_1": {
+      "records": 66,
+      "draws": 3,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "fea05a7051d29f2b8489ba8f432d910707f4446e4af858b29c21611cbd26ff56"
+    },
+    "load_layers_2": {
+      "records": 86,
+      "draws": 7,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "7c43cf41801df72a650940450da25b4ae35dc0c0b90fe691dc19140cfee1019f"
+    },
+    "load_layers_3": {
+      "records": 549,
+      "draws": 34,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "365ecd693082c19413a06ffad86c034aacda61bb9fc3d88159567531be88c03a",
+      "load": [
+        [
+          54,
+          0,
+          3,
+          0,
+          0,
+          50
+        ],
+        [
+          117,
+          200,
+          3,
+          200,
+          85,
+          50
+        ],
+        [
+          180,
+          200,
+          3,
+          400,
+          170,
+          50
+        ],
+        [
+          243,
+          200,
+          1,
+          600,
+          255,
+          50
+        ],
+        [
+          306,
+          0,
+          2,
+          0,
+          255,
+          50
+        ],
+        [
+          369,
+          200,
+          2,
+          200,
+          170,
+          50
+        ],
+        [
+          432,
+          200,
+          2,
+          400,
+          85,
+          50
+        ],
+        [
+          495,
+          200,
+          0,
+          600,
+          -1,
+          50
+        ]
+      ]
+    },
+    "load_layers_4": {
+      "records": 54,
+      "draws": 3,
+      "output": [
+        3840,
+        2160,
+        0,
+        0
+      ],
+      "signature": "85335605dfc5336a7e5f683a7ef5e6a426929f0dfddc0d6bb34382d91d4d56ac"
+    },
     "window_1": {
       "records": 58,
       "draws": 2,
@@ -1585,31 +2249,31 @@
       "signature": "1cef6c9ed6695968f0224fd79589a8c27e5bc6159f6c4503c872f645aeca3cf5"
     }
   },
-  "records_per_image": 27706,
+  "records_per_image": 31621,
   "commands": {
-    "alloc": 2453,
-    "begin": 144,
-    "clear": 296,
-    "copy": 242,
-    "device": 108,
-    "draw": 1882,
-    "end": 144,
-    "fvf": 1899,
+    "alloc": 2531,
+    "begin": 215,
+    "clear": 394,
+    "copy": 363,
+    "device": 114,
+    "draw": 1927,
+    "end": 215,
+    "fvf": 2093,
     "mask": 6,
     "movie_pixels": 6,
     "movie_texture": 18,
-    "present": 144,
-    "read": 22,
-    "render": 5186,
-    "reset": 38,
-    "sampler": 828,
-    "solid": 88,
-    "stage": 11525,
-    "target": 368,
-    "texture": 1897,
+    "present": 215,
+    "read": 28,
+    "render": 6380,
+    "reset": 44,
+    "sampler": 1225,
+    "solid": 255,
+    "stage": 12514,
+    "target": 540,
+    "texture": 1948,
     "upload": 6,
-    "view": 368,
-    "window": 38
+    "view": 540,
+    "window": 44
   },
   "calibration": {
     "blue_values": 256,

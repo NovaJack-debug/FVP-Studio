@@ -14,7 +14,7 @@ from layout import DB, json_text, read_json, require
 PROFILES = [r["id"] for r in read_json("profiles")]
 GPU_CASES = ("hd", "qhd", "uhd", "uhd-tiles", "uhd-preview", "uhd-overlay",
              "uhd-to-panel", "uhd-to-hd", "hd-to-uhd", "uhd-history", "uhd-mask", "uhd-mask-soft",
-             "uhd-reset", "uhd-slot", "movie-uhd", "movie-padded", "composed-qhd", "aligned-qhd",
+             "uhd-reset", "uhd-slot", "uhd-load", "movie-uhd", "movie-padded", "composed-qhd", "aligned-qhd",
              "composed-uhd", "aligned-uhd")
 
 
@@ -59,13 +59,17 @@ def gpu_results(path):
         key = row["case"]
         require(key in GPU_CASES and key not in cases, "unexpected GPU case")
         item = cases[key] = {k: numbers(row[k]) for k in ("texture", "scene", "back")}
-        if key == "uhd-slot":
+        if key in ("uhd-slot", "uhd-load"):
             require(len(row["frames"]) == 8 and all(type(n) is int and 0 <= n < 2**32
                     for n in row["frames"]), "slot frame checksums")
             require(row["thumbnail"] == [0x37c4d2, 0, 14400] and row["slot_bytes"] == 544150,
                     "save did not contain the previous scene")
             for field in ("frames", "thumbnail", "slot_bytes"):
                 item[field] = row[field]
+        if key == "uhd-load":
+            require(len(row["fades"]) == 8 and all(type(n) is int and 0 <= n < 2**32
+                    for n in row["fades"]), "load frame checksums")
+            item["fades"] = row["fades"]
         if key == "uhd-reset":
             require(len(row["frames"]) == 8 and all(len(f) == 6 and all(
                 type(n) is int and 0 <= n < 2**32 for n in f) for f in row["frames"]), "reset data")
@@ -217,6 +221,15 @@ def validate(report):
             slot["thumbnail"] == [0x37c4d2, 0, 14400] and slot["slot_bytes"] == 544150 and
             len(set(slot["frames"])) == 7 and slot["frames"][-1] == slot["frames"][-2] ==
             int(slot["back_rgb32"], 16), "slot replay mismatch")
+    load = report["probe"]["uhd-load"]
+    fades = load["fades"]
+    require(load["frames"] == slot["frames"] and load["thumbnail"] == slot["thumbnail"] and
+            load["draws"] == 38 and load["presents"] == 16 and load["views"] == 37 and
+            load["preview_reads"] == 1 and load["slot_bytes"] == slot["slot_bytes"] and
+            load["back"] == load["scene"] == [3840,2160] and
+            load["scene_exact"] == load["back_exact"] == 8294400 and
+            fades[0] == slot["frames"][2] and fades[-1] == slot["frames"][1] and
+            len(set(fades)) == 7 and fades[3] == fades[4], "load fade replay mismatch")
     reset = report["probe"]["uhd-reset"]
     require(reset["draws"] == 1083 and reset["presents"] == 8 and len(reset["frames"]) == 8,
             "reset cycle count")

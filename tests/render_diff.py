@@ -14,6 +14,7 @@ from device_cases import CASES, device_results, device_summary
 
 
 def compare(actual, model, name):
+    require(actual.get("load") == model.get("load"), f"{name} load presentation mismatch")
     for key in ("mode", "matched", "output", "views", "success"):
         require(actual[key] == model[key], f"{name} {key}: {actual[key]} vs {model[key]}")
     left, right = actual["calls"], model["calls"]

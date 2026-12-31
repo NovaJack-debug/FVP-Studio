@@ -426,7 +426,8 @@ class RenderReference(Reference):
         self.invoke(0x42CBD0, VIDEO, 0, stop=guard)
         require(self.word(VIDEO + 0x2D0) == 0, "rejected mask allocated")
 
-    def sequence(self, fixture, canvas, monitor, slots, frames, mode=0, movie=None, events=None):
+    def sequence(self, fixture, canvas, monitor, slots, frames, mode=0, movie=None, events=None,
+                 load_samples=None):
         """Keep the x86 threads, scene textures and device alive across sweeps.
 
         Fixtures use fixed bindings created in the first frame. Only image I/O
@@ -445,7 +446,7 @@ class RenderReference(Reference):
             from movie_oracle import MovieProbe
             from graph_oracle import PARTS, TRACKS
             self.controls, self.mounted = controls, None
-            self.saves = SaveProbe(self, render=True)
+            self.saves = SaveProbe(self, render=True, load_samples=load_samples)
             self.sound = SoundProbe(self)
             self.movie = MovieProbe(self, None)
             controls.invoke(0x424060, ENGINE + 0x683E74)
@@ -485,8 +486,13 @@ class RenderReference(Reference):
             success = bool(self.cpu.reg_read(EAX))
             if hasattr(self, "saves"):
                 self.saves.finish()
-            yield dict(matched=self.matched, mode=self.mode, output=list(self.output),
-                       views=self.views, calls=self.calls, success=success)
+            result = dict(matched=self.matched, mode=self.mode, output=list(self.output),
+                          views=self.views, calls=self.calls, success=success)
+            if load_samples:
+                rows = self.saves.fade.finish()
+                if rows:
+                    result["load"] = rows
+            yield result
             self.calls = []
 
     def allocate_slots(self, slots):
