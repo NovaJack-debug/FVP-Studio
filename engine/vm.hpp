@@ -109,14 +109,15 @@ struct Vm {
         if (!slot) for (unsigned i = 0; i < threads.size(); ++i) threads[i].stop(values, i);
         auto& t = threads.at(slot);
         t.stop(values, slot);
-        const int previousWait = t.wait;
-        const unsigned previousBase = t.bp;
-        t = Thread{};
+        // 0x4453F0 preserves wait, result, inactive stack words and the old
+        // base pointer until Init. Only the entry argument tags are cleared.
+        t.isFrame.reset();
+        t.entering = true;
         t.state = Thread::Running;
         t.pc = address;
-        t.wait = previousWait; // inactive storage survives Thread::Start
-        t.bp = previousBase;   // Init replaces this on the first instruction
-        t.sp = code.bytes[address + 1]; // declared arguments start as nil
+        t.sp = code.bytes[address + 1];
+        check(t.sp < t.stack.size(), "too many thread arguments");
+        for (unsigned i = 0; i < t.sp; ++i) t.stack[i].tag = Tag::Nil;
     }
     Value invoke(const Native& fn, const Value* a) {
         host.resources.last = {};
@@ -159,7 +160,7 @@ struct Vm {
         }
         if (fn.api == Api::ExitMode && within(a[0], 3, 3)) exitThread = current;
         const bool allowMove = systemInt(15) == 1;
-        Value answer = host.invoke(fn, a, t.yielded, values, allowMove);
+        Value answer = host.invoke(fn, a, t.yielded, values, allowMove, t.result.high);
         auto& layout = host.typeset;
         if (fn.api == Api::TextRepaint) {
             layout.beginEvents();

@@ -8,14 +8,9 @@ struct SnapshotCodec {
     using U16 = slot::U16;
     using U32 = slot::U32;
 
-    static slot::Cell pack(Value v) { return {U32(v.tag), v.bits}; }
+    static slot::Cell pack(Value v) { return {v.tagWord(), v.bits}; }
     static void writeTask(slot::Task& dst, const Thread& t) {
-        for (unsigned i = 0; i < t.stack.size(); ++i) {
-            if (t.isFrame[i]) {
-                const auto& f = t.frames[i];
-                dst.stack[i] = {U32(f.args) | (U32(f.locals) << 8) | (U32(f.previous) << 16), f.resume};
-            } else dst.stack[i] = pack(t.stack[i]);
-        }
+        for (unsigned i = 0; i < t.stack.size(); ++i) dst.stack[i] = pack(t.stack[i]);
         dst.result = pack(t.result);
         dst.state = t.state;
         dst.wait = U32(t.wait);
@@ -201,7 +196,7 @@ struct SnapshotCodec {
     }
 
     static int int32(U32 n) { return Value{Tag::Int, n}.integer(); }
-    static Value unpack(const slot::Cell& v) { return {Tag(Byte(v.tag)), v.bits}; }
+    static Value unpack(const slot::Cell& v) { return Value::fromWords(v.tag, v.bits); }
 
     // Only buffers produced by encode in the current VM enter this branch.
     // The public file inspector never executes a saved PC or resolves a name.
@@ -245,6 +240,7 @@ struct SnapshotCodec {
             const auto& t = f.tables.objects[i];
             auto& dest = v.tables.objects[i];
             dest.probe = t.probe;
+            dest.reserve(unsigned(t.items.size()));
             for (const auto& cell : t.items)
                 dest.cells.push_back({int32(cell.key), unpack(cell.value)});
         }

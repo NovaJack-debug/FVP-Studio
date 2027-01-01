@@ -221,6 +221,8 @@ def scheduled(r, h, fixture, frames, limit, slot_check=None):
             end_step(r, thread, h, pending)
             state, wait = r.read(thread + 0x808, "<Ii")
             pending.update(thread=slot, frame=frame, state=state, wait=wait)
+            if hasattr(r, "record_references"):
+                r.record_references(pending)
             output.append(pending)
             pending = None
 
@@ -270,4 +272,6 @@ def scheduled(r, h, fixture, frames, limit, slot_check=None):
             summary["save"] = r.saves.effect()
             if r.saves.reloads:
                 summary["reloads"] = r.saves.reloads
+        if hasattr(r, "record_references"):
+            r.record_references(summary)
         yield summary

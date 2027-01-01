@@ -2064,6 +2064,11 @@ if __name__ == "__main__":
     output = ROOT / "build" / "demo.hcb"
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(demo())
+    import pool_cases
+    for name, probe in (("pool", pool_cases.chain(3, True)), ("pool-resume", pool_cases.resume()),
+                        ("pool-event", pool_cases.event_after_call())):
+        (output.parent / (name + ".hcb")).write_bytes(probe.data)
+        (output.parent / (name + ".frames")).write_text(frame_text(probe.frames), encoding="ascii", newline="\n")
     import declaration_cases
     (output.parent / "names.hcb").write_bytes(
         declaration_cases.fixture(declaration_cases.cases()["order"]))

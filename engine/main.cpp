@@ -1,4 +1,5 @@
 #include "vm.hpp"
+#include "references.hpp"
 #include "layout.hpp"
 #include "glyph.hpp"
 #include "text_layer.hpp"
@@ -880,7 +881,7 @@ static void value(Value v) {
     numbers(unsigned(v.tag), v.is(Tag::Nil) || v.is(Tag::True) ? 0u : v.bits);
 }
 
-static void trace(const Vm& vm, Address at, unsigned frame = 0) {
+static void trace(const Vm& vm, Address at, unsigned frame = 0, ReferenceReport* refs = nullptr) {
     const auto& t = vm.active();
     std::cout << "{\"at\":" << at << ",\"op\":" << unsigned(vm.code.bytes[at])
               << ",\"pc\":" << t.pc << ",\"sp\":" << t.sp << ",\"bp\":" << t.bp
@@ -915,6 +916,7 @@ static void trace(const Vm& vm, Address at, unsigned frame = 0) {
             numbers(file[0], file[1], file[2], file[3], file[4]);
         }
     }
+    if (refs) refs->append(vm);
     std::cout << "}\n";
 }
 
@@ -970,14 +972,14 @@ static Sample readSample(std::istream& in) {
     return s;
 }
 
-static void schedule(Vm& vm, std::istream& in) {
+static void schedule(Vm& vm, std::istream& in, ReferenceReport* refs) {
     unsigned frame = 0, ticksLeft = 100000;
     while (in >> std::ws && !in.eof()) {
         check(++frame <= 10000, "scheduler frame limit reached");
         check(!vm.exitRequested, "sample after ThreadExit(0)");
         const auto sample = readSample(in);
-        vm.runFrame(sample, [frame](const Vm& state, Address at) {
-            trace(state, at, frame);
+        vm.runFrame(sample, [frame, refs](const Vm& state, Address at) {
+            trace(state, at, frame, refs);
         }, ticksLeft);
         std::cout << "{\"frame\":" << frame << ",\"ticks\":" << sample.ticks
                   << ",\"exit\":" << int(vm.exitRequested) << ",\"threads\":[";
@@ -1010,6 +1012,7 @@ static void schedule(Vm& vm, std::istream& in) {
         if (std::any_of(vm.code.imports.begin(), vm.code.imports.end(), [](const Native* n) {
                 return n->api == Api::GaijiLoad || n->api == Api::TextPrint || n->api == Api::TextRepaint;
             })) textSnapshot(vm);
+        if (refs) refs->append(vm);
         std::cout << "}\n";
     }
     check(frame != 0, "empty schedule");
@@ -1544,7 +1547,7 @@ int main(int argc, char** argv) {
                          " | settings|settings-repack <file> <system global count>"
                          " | settings-export <fixture.hcb> [--settings FILE] [--last-save] [--origin X Y]"
                          " | settings-boot <fixture.hcb> [--settings FILE]"
-                         " | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
+                         " | schedule <fixture.hcb> [--references] | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | font-list 128|134 [--system] | codepage <number>"
                          " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [--text-pixels] [--hd-text]"
@@ -1555,7 +1558,7 @@ int main(int argc, char** argv) {
         std::vector<Size> available;
         bool confirmExit = false;
         std::unique_ptr<glyph::Font> selectedFont;
-        bool textPixels = false, hdText = false;
+        bool textPixels = false, hdText = false, references = false;
         const bool exportSettings = command == "settings-export";
         const bool bootSettings = command == "settings-boot";
         bool fresh = false, previous = false, lastSave = false, moveWindow = false;
@@ -1571,7 +1574,10 @@ int main(int argc, char** argv) {
             if (command != "display" && addOptions(i)) continue;
             const fs::path option(argv[i]);
             if (command != "display" && option == "--confirm-exit") confirmExit = true;
-            else if (option == "--text-pixels" || option == "--hd-text") {
+            else if (option == "--references") {
+                check(command == "schedule", "--references requires schedule");
+                references = true;
+            } else if (option == "--text-pixels" || option == "--hd-text") {
                 check(command == "trace" || command == "frames" || command == "schedule",
                       "text snapshots require a trace");
                 if (option == "--text-pixels") textPixels = true;
@@ -1660,7 +1666,8 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (command == "schedule") {
-            schedule(*vm, std::cin);
+            ReferenceReport refs{std::cout};
+            schedule(*vm, std::cin, references ? &refs : nullptr);
             return 0;
         }
         auto& t = vm->active();

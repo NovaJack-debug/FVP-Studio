@@ -23,6 +23,7 @@ def counts(done, total):
 def report():
     verified = read_json("verification")
     names_report = read_json("declarations")
+    pools = read_json("pools")
     samples = read_json("samples")
     slots = read_json("slots")
     render = read_json("renderer")
@@ -108,6 +109,13 @@ def report():
     require(set(names_report["verified_profiles"]) == profiles and
             all(sum(row[k] for row in names_report["cases"].values())==value
                 for k,value in names_report["per_image"].items()), "incomplete name tables")
+    pool_samples = list(pools["cases"].values())
+    pool_files = [file for test in pool_samples for file in test["slots"]]
+    require(set(pools["verified_profiles"]) == profiles and
+            pools["per_image"] == dict(steps=sum(t["steps"] for t in pool_samples),
+                                       sweeps=sum(t["frames"] for t in pool_samples),
+                                       files=len(pool_files), bytes=sum(f["bytes"] for f in pool_files)),
+            "incomplete pool traces")
     screen = player["tests"]["slider"]
     require(set(slider["verified_profiles"]) == profiles and
             sum(t["records"] for t in slider["timeline"]) == slider["records"] and
@@ -166,6 +174,7 @@ def report():
                 registered=len(names), api=counts(len(known), len(names)),
                 sites=counts(sum(sites[n] for n in known), sum(sites.values())),
                 name_tables=names_report["per_image"],name_cases=len(names_report["cases"]),
+                pools=pools["per_image"],pool_cases=len(pool_samples),
                 functions=len(read_json("functions")), layouts=len(read_json("structures")),
                 profiles=by_game, steps=verified["steps_per_image"] * len(profiles),
                 slot_files=len(slots["tests"]), slot_bytes=slots["bytes_per_image"],
@@ -212,6 +221,7 @@ def markdown(r):
         f"- 七个构建均核对了 {r['opcodes']} 条 VM 指令及 {r['registered']} 个原生注册名。共逐步对照 {r['steps']:,} 步。",
         f"- 已有行为测试的调用名为 **{ratio(r['api'])}**。包含 4 个共享空实现的名称。",
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
+        f"- [引用与栈](pools.md)每作 {r['pool_cases']} 组，逐项比较 {r['pools']['steps']:,} 步和 {r['pools']['sweeps']} 轮结束时的对象池与完整栈字，另比对 {r['pools']['files']} 份存档共 {r['pools']['bytes']:,} 字节。与指令测试有重叠。",
         f"- [追加名称表](declarations.md)每作 {r['name_cases']} 组，读取 {r['name_tables']['declared']} 条，核对 {r['name_tables']['steps']} 步脚本。已查明存储和查重顺序，记录的具体用途待查。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",
         f"- 每作用 [{r['font_families']} 种 GDI 字体](text.md#系统字体与纹理上传)比较 {r['font_checks']['glyphs']} 组字形与 {r['font_checks']['scripts']} 段原创输入，逐点检查 {r['font_checks']['surface_pixels']:,} 个文本框像素。",

@@ -10,10 +10,34 @@
 namespace fvp {
 enum class Tag : Byte { Nil, True, Int, Float, Literal, String, Table };
 
-// 32-bit payload as in the original. Bytes 1..3 are not part of a normal value.
+// The VM uses the same eight bytes for a value and for a call frame.
+// Ordinary arithmetic ignores bytes 1..3. Copies and snapshots preserve them.
 struct Value {
     Tag tag = Tag::Nil;
+    Byte aux = 0;
+    std::uint16_t high = 0;
     std::uint32_t bits = 0;
+
+    constexpr Value() = default;
+    constexpr Value(Tag type, std::uint32_t word) : tag(type), bits(word) {}
+    static Value fromWords(std::uint32_t first, std::uint32_t second) {
+        Value v{Tag(Byte(first)), second};
+        v.aux = Byte(first >> 8);
+        v.high = std::uint16_t(first >> 16);
+        return v;
+    }
+    std::uint32_t tagWord() const {
+        return std::uint32_t(tag) | (std::uint32_t(aux) << 8) | (std::uint32_t(high) << 16);
+    }
+    Value withTag(Tag type) const {
+        auto v = *this;
+        v.tag = type;
+        return v;
+    }
+    void writeScalar(Value v) {
+        tag = v.tag;
+        bits = v.bits;
+    }
 
     static Value boolean(bool yes) { return {yes ? Tag::True : Tag::Nil, 0}; }
     static Value integer(std::int32_t n) { return {Tag::Int, std::uint32_t(n)}; }
@@ -74,16 +98,29 @@ struct Pool {
         check(refs.at(i) && count <= int(refs[i]) && int(refs[i])-count <= 32767,
               "invalid release count");
         refs[i] = unsigned(int(refs[i])-count);
-        if (refs[i]) return false;
+        return refs[i] == 0;
+    }
+    void recycle(unsigned i) {
+        check(used > 0 && refs.at(i) == 0, "invalid pool return");
         available[--used] = i;
-        return true;
     }
 };
 
 struct Table {
     struct Cell { int key; Value value; };
     std::vector<Cell> cells;
-    unsigned probe = 0;
+    unsigned probe = 0, capacity = 0;
+
+    void reserve(unsigned n) {
+        check(n <= 65536, "model table size limit");
+        if (!n && !cells.empty()) {
+            std::vector<Cell>().swap(cells);
+            capacity = 0;
+        } else if (n > capacity) {
+            capacity = ((n+15)/16)*16;
+            cells.reserve(capacity);
+        }
+    }
 
     // On a miss, the original inserts at the last probed midpoint. That
     // differs from lower_bound. E.g. keys 4,-15,22 become [-15,22,4].
@@ -103,7 +140,7 @@ struct Table {
     Value& getOrInsert(int key) {
         const auto [at, found] = find(key);
         if (!found) {
-            check(cells.size() < 65536, "model table size limit");
+            reserve(unsigned(cells.size()) + 1);
             cells.insert(cells.begin() + at, Cell{key, {}});
         }
         return cells[at].value;
@@ -114,18 +151,24 @@ struct Table {
 // exit applies the ledger in pool order without visiting the operand stack.
 class Values {
     friend struct SnapshotCodec;
+    friend struct ReferenceReport;
     const Program& code;
     Pool<std::string, 128> strings;
     Pool<Table, 256> tables;
     unsigned owner = 0;
 
     void dropObject(Value v, int count) {
-        if (v.is(Tag::String) && strings.drop(v.bits, count)) strings.objects[v.bits].clear();
+        if (v.is(Tag::String) && strings.drop(v.bits, count)) {
+            strings.objects[v.bits].clear();
+            strings.recycle(v.bits);
+        }
         if (v.is(Tag::Table) && tables.drop(v.bits, count)) {
             auto& cells = tables.objects[v.bits].cells;
-            // Engine::AdjustTableRef recurses directly into the pools.
+            // 0x4396A7 recurses directly into the pools, without touching
+            // thread deltas. 0x4396D5 returns the parent index last.
             for (const auto& cell : cells) dropObject(cell.value, 1);
-            cells.clear();
+            tables.objects[v.bits].reserve(0);
+            tables.recycle(v.bits);
         }
     }
 
@@ -160,15 +203,21 @@ public:
         return {Tag::String, id};
     }
 
-    Value eventTable(int kind, int x, int y) {
+    Value eventTable(int kind, int x, int y, unsigned target) {
         const unsigned id = tables.allocate(owner);
-        // InputGetEvent reads the word at result+2, unlike the usual payload
-        // at result+4. In a zero-backed thread it fills slot 0 even when
-        // the newly allocated result points at another slot.
-        auto& cells = tables.objects[0].cells;
-        for (const auto& c : cells)
-            check(!c.value.managed(), "InputGetEvent overwrite of managed cells is unsupported");
-        cells = {{0, Value::integer(kind)}, {1, Value::integer(x)}, {2, Value::integer(y)}};
+        // InputGetEvent at 0x4377C7 uses result+2 as the destination.
+        // A preceding Retv can leave a frame's saved BP in this word.
+        auto& table = tables.objects.at(target);
+        table.reserve(3);
+        auto& cells = table.cells;
+        // 0x4377E4 resets the count and writes the three cells directly.
+        // There is no Thread::Release for the previous contents.
+        cells.resize(3);
+        const int data[]{kind, x, y};
+        for (unsigned i = 0; i < 3; ++i) {
+            cells[i].key = int(i);
+            cells[i].value.writeScalar(Value::integer(data[i]));
+        }
         return {Tag::Table, id};
     }
 
@@ -194,7 +243,7 @@ public:
         return bytes.substr(0, bytes.find('\0'));
     }
     Value getElement(Value table, Value key) {
-        Value result{Tag::Nil, key.bits}; // a miss clears only the original key tag
+        Value result = key.withTag(Tag::Nil); // a miss clears only the original key tag
         if (table.is(Tag::Table) && key.is(Tag::Int)) {
             auto& object = tables.objects.at(table.bits);
             const auto [at, found] = object.find(key.integer());
@@ -204,15 +253,28 @@ public:
         return result;
     }
     void setElement(Value& table, Value key, Value value) {
-        check(key.is(Tag::Int), "only integer table keys are modelled");
-        if (!table.is(Tag::Table)) put(table, {Tag::Table, tables.allocate(owner)});
+        if (!key.is(Tag::Int)) {
+            // 0x44631A / 0x4463C9 release the target and key only.
+            // The discarded RHS is left in inactive stack storage.
+            release(table);
+            if (table.managed()) table.tag = Tag::Nil;
+            release(key);
+            return;
+        }
+        if (!table.is(Tag::Table)) {
+            release(table);
+            table.writeScalar({Tag::Table, tables.allocate(owner)});
+        }
         put(tables.objects.at(table.bits).getOrInsert(key.integer()), value);
     }
     Value negate(Value v) {
-        if (v.is(Tag::Int)) return {Tag::Int, 0u - v.bits};
-        if (v.is(Tag::Float)) return {Tag::Float, v.bits ^ 0x80000000u};
-        release(v);
-        return {};
+        if (v.is(Tag::Int)) v.bits = 0u - v.bits;
+        else if (v.is(Tag::Float)) v.bits ^= 0x80000000u;
+        else {
+            release(v);
+            v.tag = Tag::Nil;
+        }
+        return v;
     }
 
     // Inputs are consumed. Windows collation is approximated by byte ordering
@@ -236,6 +298,11 @@ public:
         } else {
             result = Value::boolean(compare(op, lhs, rhs));
         }
+        // The handlers for predicates and invalid arithmetic write the
+        // tag byte in place. The saved word still contains the left operand.
+        if (result.is(Tag::True) || result.is(Tag::Nil)) result.bits = lhs.bits;
+        result.aux = lhs.aux;
+        result.high = lhs.high;
         release(lhs);
         release(rhs);
         return result;

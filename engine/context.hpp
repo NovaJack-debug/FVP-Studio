@@ -91,7 +91,8 @@ struct Host {
             s.advance(clock.animationTicks, display.presentation.canvas, randomState);
     }
 
-    Value invoke(const Native& fn, const Value* a, bool& pause, Values& values, bool allowMove) {
+    Value invoke(const Native& fn, const Value* a, bool& pause, Values& values, bool allowMove,
+                 unsigned resultHigh) {
         switch (fn.api) {
         case Api::Load: case Api::SaveCreate: case Api::SaveData: case Api::SaveWrite:
             if (fn.api == Api::SaveCreate && within(a[0],3,3))
@@ -177,7 +178,7 @@ struct Host {
         case Api::InputGetCursX: return Value::integer(input.x);
         case Api::InputGetCursY: return Value::integer(input.y);
         case Api::InputGetCursIn: return Value::boolean(input.inside);
-        case Api::InputGetEvent: return input.event(values);
+        case Api::InputGetEvent: return input.event(values, resultHigh);
         case Api::InputFlash: input.flash(); break;
         case Api::CursorChange: assignIf(input.shape, a[0], 0, 3); break;
         case Api::CursorShow: input.visible = !a[0].is(Tag::Nil); break;
@@ -311,8 +312,8 @@ struct Host {
     }
 };
 
-// One cooperative HCB context. A frame and a value share a logical index.
-// Keeping them in separate arrays avoids type punning and native pointers.
+// One cooperative HCB context. Keep the raw words, even after the frame
+// has returned. Active frames also have a decoded view for control flow.
 struct Thread {
     enum : unsigned { Running = 1, Waiting = 2, Sleeping = 4, Printing = 8, Transition = 16 };
     std::array<Value, 256> stack{};
@@ -357,13 +358,14 @@ struct Thread {
         case Op::Init: enter(code.bytes[operand], code.bytes[operand + 1]); return;
         case Op::Call:
             check(sp < stack.size(), "no room for call frame");
-            frames[sp] = {0, 0, std::uint16_t(bp), pc};
+            stack[sp].high = std::uint16_t(bp);
+            stack[sp].bits = pc;
             pc = code.u32(operand);
             entering = true;
             return;
         case Op::Sys: nativeCall(vm, code.syscall(code.u16(operand))); return;
         case Op::Ret: case Op::Retv:
-            leave(op == Op::Retv ? pop() : Value{}, values);
+            leave(op == Op::Retv ? take() : result.withTag(Tag::Nil), values);
             return;
         case Op::Jmp: pc = code.u32(operand); return;
         case Op::Jz: {
@@ -378,11 +380,11 @@ struct Thread {
             check(sp < stack.size(), "operand stack full");
             stack[sp++].tag = op == Op::Nil ? Tag::Nil : Tag::True;
             return;
-        case Op::I32: push({Tag::Int, code.u32(operand)}); return;
-        case Op::I16: push(Value::integer(signed16(code.u16(operand)))); return;
-        case Op::I8: push(Value::integer(signed8(code.bytes[operand]))); return;
-        case Op::F32: push({Tag::Float, code.u32(operand)}); return;
-        case Op::Str: push({Tag::Literal, operand + 1}); return;
+        case Op::I32: pushScalar({Tag::Int, code.u32(operand)}); return;
+        case Op::I16: pushScalar(Value::integer(signed16(code.u16(operand)))); return;
+        case Op::I8: pushScalar(Value::integer(signed8(code.bytes[operand]))); return;
+        case Op::F32: pushScalar({Tag::Float, code.u32(operand)}); return;
+        case Op::Str: pushScalar({Tag::Literal, operand + 1}); return;
         case Op::Global: case Op::Local: case Op::Gtable: case Op::Ltable:
         case Op::Setglobal: case Op::Setlocal: case Op::Setgtable: case Op::Setltable: {
             const bool global = op == Op::Global || op == Op::Gtable ||
@@ -390,10 +392,10 @@ struct Thread {
             Value& slot = global ? vm.globalSlot(signed16(code.u16(operand)))
                                  : localSlot(signed8(code.bytes[operand]));
             if (op == Op::Global || op == Op::Local) push(values.copy(slot));
-            else if (op == Op::Setglobal || op == Op::Setlocal) values.put(slot, pop());
+            else if (op == Op::Setglobal || op == Op::Setlocal) values.put(slot, take());
             else if (op == Op::Gtable || op == Op::Ltable) push(values.getElement(slot, pop()));
             else {
-                auto value = pop();
+                auto value = take();
                 auto key = pop();
                 values.setElement(slot, key, value);
             }
@@ -422,9 +424,19 @@ private:
     void requireOperands(unsigned count) const {
         check(sp >= floor() + count, "operand stack underflow");
     }
+    void pushScalar(Value v) {
+        check(sp < stack.size(), "operand stack full");
+        stack[sp++].writeScalar(v);
+    }
     void push(Value v) {
         check(sp < stack.size(), "operand stack full");
         stack[sp++] = v;
+    }
+    // A move to a global, local, table or return slot copies both words.
+    // The inactive source is still serialized, without owning a second ref.
+    Value take() {
+        requireOperands(1);
+        return stack[--sp];
     }
     Value pop() {
         requireOperands(1);
@@ -444,25 +456,33 @@ private:
     void enter(Byte args, Byte locals) {
         requireOperands(args);
         check(sp + 1 + locals <= stack.size(), "frame exceeds stack");
-        frames[sp].args = args;
-        frames[sp].locals = locals;
-        stack[sp] = {};
+        auto& raw = stack[sp];
+        raw.tag = Tag(args);
+        raw.aux = locals;
+        frames[sp] = {args, locals, raw.high, raw.bits};
         isFrame.set(sp);
         bp = ++sp;
-        for (unsigned i = 0; i < locals; ++i) push({});
+        for (unsigned i = 0; i < locals; ++i) stack[sp++].tag = Tag::Nil;
         entering = false;
     }
     void leave(Value v, Values& values) {
         values.put(result, v);
         check(bp > 0 && sp == floor(), "unbalanced return");
         const Frame f = frames[bp - 1];
-        while (sp > bp) values.release(std::exchange(stack[--sp], Value{}));
+        while (sp > bp) {
+            auto& local = stack[--sp];
+            values.release(local);
+            if (local.managed()) local.tag = Tag::Nil;
+        }
         isFrame.reset(--sp);
         bp = f.previous;
         for (unsigned i = 0; i < f.args; ++i) values.release(pop());
         pc = f.resume;
         if (sp == 0) {
-            if (result.managed()) values.put(result, {});
+            if (result.managed()) {
+                values.release(result);
+                result.tag = Tag::Nil;
+            }
             state = 0;
             yielded = true;
         }
@@ -476,7 +496,7 @@ private:
         if (native.arity && args[0].is(Tag::Int)) vm.lastIndex = args[0].integer();
         const auto returned = vm.invoke(native, args);
         if (returned.is(Tag::Nil) || returned.is(Tag::True)) result.tag = returned.tag;
-        else result = returned;
+        else result.writeScalar(returned);
         for (unsigned i = 0; i < native.arity; ++i) vm.values.release(pop());
     }
 };

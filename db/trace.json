@@ -1,5 +1,21 @@
 {
-  "version": 9,
+  "version": 10,
+  "optional_references": {
+    "command": "schedule --references",
+    "sample": "after each instruction and after each sweep including save and load",
+    "default": "zero except order[i] = i",
+    "globals": ["index", "tag_word_u32", "payload_u32"],
+    "words": ["thread", "slot_or_256_for_result", "tag_word_u32", "payload_u32"],
+    "pool_fields": {
+      "used": "allocated_count",
+      "order": ["index", "handle"],
+      "refs": ["handle", "shared_count"],
+      "ledger": ["thread", "handle", "signed_change"],
+      "strings.objects": ["handle", "nonempty_byte_length"],
+      "tables.objects": ["handle", "capacity", "last_probe", "cells"],
+      "cell": ["key_i32", "tag_word_u32", "payload_u32"]
+    }
+  },
   "offset_unit": "HCB file byte",
   "slot": [
     "tag",

@@ -22,6 +22,7 @@ import settings_cases
 import window_cases
 import idle_cases
 import declaration_cases as names
+import pool_cases as pools
 import stream_cases
 import fixtures
 import font_cases
@@ -566,6 +567,70 @@ class OfflineTests(unittest.TestCase):
         bad = bytearray(demo())
         struct.pack_into("<I", bad, header(bad).end, 5)
         trace(MODEL, bad, expected_error="invalid entry")
+
+
+class PoolTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.runs = {k: pools.prediction(MODEL, c) for k,c in pools.cases().items()}
+
+    def rows(self, name):
+        return self.runs[name][0]
+
+    def test_all_opcodes_and_references(self):
+        report = read_json("pools")
+        self.assertEqual(report["cases"], {k:v[2] for k,v in self.runs.items()})
+        self.assertEqual({r["op"] for rows,_,_ in self.runs.values() for r in rows if "op" in r},
+                         set(range(40)))
+
+    def test_postorder_return_and_stale_deltas(self):
+        snapshots = [r["references"] for r in self.rows("chain") if "op" not in r]
+        free = snapshots[1]
+        self.assertEqual(free["tables"]["order"], [[0,2],[2,0]])
+        self.assertEqual(free["tables"]["ledger"], [[0,0,1],[0,1,1]])
+        self.assertEqual(free["tables"]["used"], 0)
+        self.assertEqual(free["strings"]["refs"], [])
+        self.assertEqual(free["strings"]["ledger"], [[0,0,1]])
+        self.assertEqual(self.rows("chain")[-2]["globals"][3:6], [[6,2],[6,1],[6,0]])
+        self.assertEqual(self.rows("deep")[-2]["globals"][3:], [[6,i] for i in range(63,58,-1)])
+
+    def test_shared_child_and_return(self):
+        self.assertEqual(self.rows("siblings")[-2]["globals"][:5], [[6,i] for i in (2,1,0,3,4)])
+        self.assertEqual(self.rows("siblings")[-2]["globals"][6], [1,0])
+        self.assertEqual(self.rows("diamond")[-2]["globals"][6], [2,81])
+        self.assertEqual(self.rows("diamond")[-1]["references"]["tables"]["used"], 0)
+        self.assertEqual(self.rows("returned")[-2]["globals"][:2], [[6,0],[1,0]])
+
+    def test_cycle_needs_explicit_unlink(self):
+        self.assertEqual(self.rows("link")[-1]["references"]["tables"]["used"], 3)
+        self.assertEqual(self.rows("unlink")[-1]["references"]["tables"]["used"], 1)
+        self.assertEqual(self.rows("unlink")[-2]["globals"][2], [6,0])
+
+    def test_noninteger_key(self):
+        self.assertEqual(self.rows("mixed_keys")[-2]["globals"][:6], [[0,0]]*4 + [[2,100],[0,0]])
+        self.assertEqual(self.rows("mixed_keys")[-1]["references"]["strings"]["used"], 1)
+
+    def test_event_destination_uses_frame_word(self):
+        self.assertEqual(self.rows("event")[-2]["globals"][3:6], [[2,25],[2,111],[2,(-99)&0xffffffff]])
+        fields = self.rows("event_frame")[-2]["globals"]
+        self.assertEqual(fields[3:], [[6,3],[2,50],[2,51],[2,25],[0,0]])
+        self.assertIn([3,0x20206,3], self.rows("event_frame")[-1]["references"]["globals"])
+
+    def test_growth_and_predicate_words(self):
+        capacities = {t[1] for r in self.rows("grow") for t in r["references"]["tables"]["objects"]}
+        self.assertEqual(capacities, {16,32,48,64,80})
+        self.assertIn([1,1,65], self.rows("grow")[-1]["references"]["globals"])
+        self.assertEqual(self.rows("grow")[-2]["globals"][1], [1,0])
+
+    def test_cross_thread_and_stop(self):
+        self.assertIn([9,0,-1], self.rows("wake")[-1]["references"]["tables"]["ledger"])
+        self.assertEqual(self.rows("stop")[-1]["references"]["tables"]["ledger"], [[0,0,2]])
+        self.assertEqual(self.rows("stop")[-2]["globals"][4], [1,0])
+
+    def test_load_keep_inactive_frame(self):
+        self.assertEqual(set(self.runs["resume"][1]), {(1,77),(5,78)})
+        self.assertEqual(self.rows("resume")[-2]["globals"][4:6], [[1,0],[6,0]])
+        self.assertIn([11,0,0x200,0], self.rows("resume")[-1]["references"]["words"])
 
 
 class DeclarationTests(unittest.TestCase):

@@ -40,6 +40,7 @@
 
 | 想做什么 | 入口 |
 | --- | --- |
+| 追踪表、字符串和函数返回后留在栈上的数据 | [引用与栈](pools.md) · [逐步核验](tests/pool_diff.py) · [七作记录](db/pools.json) |
 | 检查 HCB 末尾的第二张表 | [格式与限制](declarations.md) · [原版对照](tools/declaration_oracle.py) · [核验统计](db/declarations.json) |
 | 在真实窗口中操作 HCB | [运行说明](player.md) · [窗口宿主](engine/player.cpp) · [七作对照](db/slider.json) · [显卡回放](db/player.json) |
 | 运行自己的原创场景、导出 BMP | [用法与限制](presenter.md) · [模型绘制](engine/d3d9_presenter.cpp) · [实际输出](db/presenter.json) · [长循环](db/cycles.json) |

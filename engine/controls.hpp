@@ -112,11 +112,11 @@ struct Input {
         head = tail = 0;
         raw = repeat = state = down = up = 0;
     }
-    Value event(Values& values) {
+    Value event(Values& values, unsigned target) {
         if (head == tail) return {};
         const auto& e = ring[head];
         head = (head + 1) & 63;
-        return values.eventTable(e.kind, e.x, e.y);
+        return values.eventTable(e.kind, e.x, e.y, target);
     }
     void move(const Value* a, Size canvas, bool enabled) {
         if (!enabled && a[2].is(Tag::Nil)) return;

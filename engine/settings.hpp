@@ -79,7 +79,7 @@ struct File {
         check(width >= 20 && width <= 200 && height >= 15 && height <= 150,
               "unsupported system thumbnail");
         for (unsigned i = 0; i < system.size(); ++i)
-            globals[code.globals+i] = {Tag(Byte(system[i].tag)), system[i].bits};
+            globals[code.globals+i] = Value::fromWords(system[i].tag, system[i].bits);
         host.display.presentation.request = fullscreen ? 1 : 0;
         host.display.presentation.option80 = option != 0;
         host.platform.hasPlacement = true;
@@ -97,7 +97,7 @@ struct File {
         File f;
         for (unsigned i = 0; i < code.transient; ++i) {
             const auto& v = globals.at(code.globals+i);
-            f.system.push_back({U32(v.tag), v.bits});
+            f.system.push_back({v.tagWord(), v.bits});
         }
         f.fullscreen = host.display.presentation.request != 0;
         f.option = host.display.presentation.option80;
