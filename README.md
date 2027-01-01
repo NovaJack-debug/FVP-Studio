@@ -12,6 +12,8 @@
 
 [五种输出方式的文字对照](text.md#旧坐标与高清输出)使用同一段原创脚本。保留 1080p 坐标时，双倍取样加末次绘制校正，在研究程序中与 4K 等尺寸呈现逐点一致。
 
+[遮罩转场的 19 帧对照](masks.md)用两种 1080p 灰度图检查上一帧的保存、透明度与显卡采样。校正后的 4K 场景在硬切、渐变和两次切换边界均与参考像素一致。
+
 ## 还原进度
 
 [按模块查看完成度、剩余项目和高频缺口](progress.md) · [机器可读进度](db/progress.json) · [连续九帧实验](runtime.md)
@@ -26,6 +28,7 @@
 
 | 想做什么 | 入口 |
 | --- | --- |
+| 跟踪遮罩读入、缩略图与转场 | [遮罩与颜色](masks.md) · [平面实现](engine/mask.hpp) · [逐帧回读](db/masks.json) |
 | 从图层、投影和纹理追到后缓冲 | [渲染器](engine/renderer.hpp) · [渲染记录](db/renderer.json) · [显卡实测](db/hardware.json) |
 | 看窗口切换、设备中断与重置重试 | [处理顺序](renderer.md#切换窗口与设备恢复) · [C++ 模型](engine/device.hpp) · [原版对照](tools/device_oracle.py) |
 | 看全屏生效时机、后台暂停和重绘 | [消息循环](window.md) · [C++ 模型](engine/window_pump.hpp) · [原版对照](tools/window_oracle.py) · [逐轮记录](db/window.json) |

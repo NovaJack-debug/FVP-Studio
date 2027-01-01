@@ -198,6 +198,18 @@ frame.onload = () => {
     get("maskHeight").value = "1440";
     get("maskHeight").onchange();
     check(get("maskCompare").innerText.includes("3,686,400 / 3,686,400"), "mask repair");
+    check(get("wipeTiming").innerText.includes("500 ms") && get("wipePanels").innerText.includes("8,292,776"),
+          "soft mask frame");
+    const crop = id => get(id).toDataURL();
+    check(crop("wipe0") !== crop("wipe1"), "mask control lost its contrast");
+    get("wipeRoute").value = "direct";
+    get("wipeRoute").onchange();
+    check(crop("wipe0") === crop("wipe1"), "corrected mask mismatch");
+    get("wipeRange").value = 5;
+    get("wipeRange").oninput();
+    check(get("wipeTiming").innerText.includes("硬切"), "threshold mask");
+    get("wipeNext").click();
+    check(get("wipeTiming").innerText.includes("501 ms"), "mask time step");
     page("render/panel_tiles");
     check(get("view").innerText.includes("(0, 80)") && get("view").innerText.includes("2560 × 1440"), "fit");
     page("render/up");

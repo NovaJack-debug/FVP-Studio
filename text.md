@@ -187,7 +187,7 @@ Get-Content build/font-stage.frames | .\build\fvp-model.exe sequence build/font-
 
 `--hd-text` 输出每个可见层的计数。额外使用 `--text-pixels` 可查看 CPU 文本框及已上传的原分辨率和双倍分辨率像素，单次快照的逻辑文本框合计限制为 131,072 像素。`font --detail` 另输出掩模及逻辑字形。只在本机使用详细字形结果。
 
-`fit-2x` 和 `align-2x` 都固定测试 1080p 脚本适配 UHD 窗口，后者增加末次绘制校正。它们保留脚本逻辑，不更改 HCB。只支持 −0.5 像素中心。类型 3 遮罩需要[单独的适配](renderer.md)，此命令遇到它会明确停止。输出的 `hd_layers` 记录主画面各层的纹理号、有效宽高与计数，字段见[轨迹表](db/trace.json)。
+`fit-2x` 和 `align-2x` 都固定测试 1080p 脚本适配 UHD 窗口，后者增加末次绘制校正。它们保留脚本逻辑，不更改 HCB。只支持 −0.5 像素中心。类型 3 遮罩沿用逻辑尺寸，捕获时[只扩展透明度](masks.md)，保留高清颜色。输出的 `hd_layers` 记录主画面各层的纹理号、有效宽高与计数，字段见[轨迹表](db/trace.json)。
 
 ## 1.00 的处理方法
 

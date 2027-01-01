@@ -137,6 +137,26 @@ function rendererPage(requested) {
       <div class="grid space" id="maskCompare"></div>
       <p class="hint space">实验适配保留高清颜色，仅放大透明度。此处单独测试 Studio 1.00 的合成路径，不影响上面的原生场景。</p>
     </div>
+    <div class="card">
+      <div class="line"><h2>两次转场的逐帧对照</h2>${tag("D3D9 后缓冲 · 4K","good")}</div>
+      <p class="space">拖动进度查看硬切与渐变。左边可切换输出方式，右边始终显示沿用 1080p 坐标、校正末次绘制的结果。两边都是实测图块。</p>
+      <div class="tracebar">
+        <button class="btn" id="wipePrev" aria-label="上一帧">←</button>
+        <input id="wipeRange" aria-label="遮罩帧号" type="range" min="1" max="19" value="14">
+        <button class="btn" id="wipeNext" aria-label="下一帧">→</button>
+        <span class="mono" id="wipeIndex"></span>
+      </div>
+      <div class="line"><strong id="wipeTiming" aria-live="polite"></strong>
+        <select id="wipeRoute" aria-label="左侧转场画面来源">
+          <option value="linear">1080p 合成后放大</option>
+          <option value="legacy">4K 原采样位置</option>
+          <option value="direct">4K 直接输出</option>
+        </select>
+      </div>
+      <div class="grid space" id="wipePanels"></div>
+      <p class="hint space">同一张原创单像素图卡。图块取自 (3394, 2002)，放大显示 48 × 20 个像素。差异按整帧 RGB 逐点计数，参考值由独立公式计算。数据来自研究程序的隐藏窗口。</p>
+      <div class="tiles">${pill("fn/"+0x2cbd0,"读取遮罩","btn")}${pill("fn/"+0x2e080,"捕获上一帧","btn")}${pill("fn/"+0x24c10,"软遮罩","btn")}</div>
+    </div>
     <div class="card"><details><summary>展开「${title}」的关键命令 · C++ 模型</summary>
       <p class="hint space">序号从 1 开始。连续同目标绘制合并显示，省略状态参数。纹理编号只在本例有效。</p>
       ${table(["序号","操作","目标或尺寸"],rows)}
@@ -237,4 +257,37 @@ function rendererPage(requested) {
   }
   $("maskHeight").onchange = compare;
   compare();
+  const slider = $("wipeRange"), routes = $("wipeRoute");
+  const wipe = db.masks.gpu, [, , pw, ph] = wipe.region;
+  function displayWipe(frame) {
+    const index = Math.max(1, Math.min(frame,wipe.timeline.length));
+    const row = wipe.timeline[index-1], key = routes.value;
+    const label = index % 9 === 1 ? "原图" : index <= 9 ? "硬切" : "渐变";
+    slider.value = index;
+    $("wipePrev").disabled = index===1;
+    $("wipeNext").disabled = index===wipe.timeline.length;
+    $("wipeIndex").textContent = index+" / "+wipe.timeline.length;
+    $("wipeTiming").textContent = label+" · "+row.elapsed+" ms";
+    const totals = {direct:3840*2160-row.direct_exact, aligned:3840*2160-row.aligned_exact,
+                    linear:row.linear_diff, legacy:row.legacy_diff};
+    const layers = [key, "aligned"];
+    const labels = [routes.selectedOptions[0].textContent, "4K 校正末次绘制"];
+    $("wipePanels").innerHTML = layers.map((route,i) =>
+      `<section class="maskcase"><h3>${labels[i]}</h3>
+         <canvas class="wipe-crop" id="wipe${i}" width="${pw}" height="${ph}" aria-label="${labels[i]}的局部像素"></canvas>
+         <small>整帧差异像素</small><div class="mono">${fmt(totals[route])}</div></section>`).join("");
+    layers.forEach((route,i) => {
+      const hexRGB = wipe.rgb24[row.crops[route]], ctx = $("wipe"+i).getContext("2d");
+      const patch = ctx.createImageData(pw,ph);
+      for (let p = 0; p < pw*ph; ++p) {
+        const rgb = parseInt(hexRGB.slice(6*p,6*p+6),16);
+        patch.data.set([rgb>>>16,(rgb>>>8)&255,rgb&255,255],p*4);
+      }
+      ctx.putImageData(patch,0,0);
+    });
+  }
+  slider.oninput = routes.onchange = () => displayWipe(Number(slider.value));
+  $("wipeNext").onclick = () => displayWipe(Number(slider.value)+1);
+  $("wipePrev").onclick = () => displayWipe(Number(slider.value)-1);
+  displayWipe(Number(slider.value));
 }

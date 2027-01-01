@@ -2068,6 +2068,11 @@ if __name__ == "__main__":
     (output.parent / "font-stage.hcb").write_bytes(font_stage())
     import catalog_cases
     import codepage_cases
+    import mask_cases
+    (output.parent / "masks.hcb").write_bytes(mask_cases.stage())
+    (output.parent / "masks.bin").write_bytes(mask_cases.pack(mask_cases.HD))
+    (output.parent / "masks.frames").write_text(frame_text(mask_cases.timeline(mask_cases.HD)),
+                                                 encoding="ascii", newline="\n")
     (output.parent / "font-catalog.hcb").write_bytes(catalog_cases.mixed())
     (output.parent / "font-catalog.txt").write_bytes(catalog_cases.encoded(catalog_cases.tables()["mixed"]))
     (output.parent / "codepage.hcb").write_bytes(codepage_cases.script())

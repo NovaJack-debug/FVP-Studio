@@ -1,5 +1,6 @@
 #pragma once
 #include "value.hpp"
+#include "mask.hpp"
 #include "snow.hpp"
 #include <cstddef>
 
@@ -89,7 +90,7 @@ inline void assignIf(int& target, Value source, int low, int high) {
 struct Dissolve {
     int kind = 0, color = 1, duration = 0, elapsed = 0;
     int x = 0, y = 0, width = 0, height = 0;
-    bool rectangle = false, capture = false;
+    bool rectangle = false;
     void start(const Value* a, Size s) {
         if (!within(a[0], 1, 300000)) return;
         duration = a[0].integer();
@@ -108,7 +109,6 @@ struct Dissolve {
             if (a[6].is(Tag::Int)) height = signed16(a[6].bits);
         } else if (a[1].text()) {
             kind = a[2].is(Tag::True) ? 5 : 4;
-            capture = true;
         } else {
             kind = 2;
         }
@@ -130,8 +130,20 @@ struct Display {
     int selectedFont = 0;
     Presentation presentation;
     Size thumbnail{96, 72};
-    struct ThumbnailRequest { Size size; bool capture; };
-    std::vector<ThumbnailRequest> thumbnailRequests;
+    enum class Capture { Resize, Thumbnail, Mask };
+    struct CaptureRequest { Capture type; Size size; MaskRef plane{}; };
+    std::vector<CaptureRequest> requests;
+    void queueMask(MaskRef plane = {}) {
+        // Preserve dispatch order relative to SaveThumbSize and SaveCreate.
+        std::size_t pixels = plane ? plane->alpha.size() : 0, count = 1;
+        for (const auto& item : requests) {
+            if (item.type != Capture::Mask) continue;
+            ++count;
+            if (item.plane) pixels += item.plane->alpha.size();
+        }
+        check(count <= 128 && pixels <= (64u << 20), "too many pending transition masks");
+        requests.push_back({Capture::Mask, {}, std::move(plane)});
+    }
     int exitGroup = 0;
     std::array<int, 3> camera{};
     Dissolve dissolve{};

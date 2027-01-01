@@ -22,7 +22,10 @@ ALLOC = (0x442177, 0x442183, 0x40508A, 0x43409D, 0x4340AF)
 
 
 class ResourceProbe:
-    def __init__(self, r, mounts):
+    def __init__(self, r, mounts, limit=0x100000):
+        require(0 < limit <= 0x800000, "bounded fixture limit")
+        self.limit = limit
+        self.capacity = max(0x800000, 2*limit+0x200000)
         self.r, self.last, self.source = r, None, None
         self.restoring = None
         self.files, self.handles, self.heap = {}, {}, {}
@@ -31,9 +34,9 @@ class ResourceProbe:
             key = alias.lower().encode("ascii")
             kind = ("--loose", "--bin", "--fallback-bin").index(option)
             path = (b"root/" + key, b"root/" + key + b".bin", b"q:/" + key + b".bin")[kind]
-            require(path not in self.files and 0 < len(data) <= 0x100000, "test mount")
+            require(path not in self.files and 0 < len(data) <= self.limit, "test mount")
             self.files[path] = (kind, data)
-        r.cpu.mem_map(SCRATCH, 0x800000, RW)
+        r.cpu.mem_map(SCRATCH, self.capacity, RW)
         r.cpu.mem_write(SCRATCH, b"root\0")
         r.pack(MANAGER + 0x6A7E60, "<I", SCRATCH)
         r.pack(MANAGER + 0x6A7E78, "<I", 0x45E59C)
@@ -122,14 +125,14 @@ class ResourceProbe:
                 require(a == 1234 and not b, "allocation heap")
                 drop = 3 if pc == 0x43409D else 4
             n = (a, 0, 0, c, d)[drop]
-            require(0 < n <= 0x100000 and self.head+n <= SCRATCH+0x800000, "probe heap limit")
+            require(0 < n <= self.limit and self.head+n <= SCRATCH+self.capacity, "probe heap limit")
             result = self.head
             self.heap[result] = n
             self.head += (n+15) & ~15
             if drop == 4:
                 cpu.mem_write(result, bytes(cpu.mem_read(c, min(n, self.heap.pop(c)))))
         else:
-            require(pc in COPY_DATA and c <= 0x100000, "expected bounded copy")
+            require(pc in COPY_DATA and c <= self.limit, "expected bounded copy")
             if c:
                 cpu.mem_write(a, bytes(cpu.mem_read(b, c)))
             result = a

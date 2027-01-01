@@ -220,15 +220,15 @@ static Size parseResolution(const std::string& input) {
 
 static Sample readSample(std::istream& in);
 
-static void emitSlot(const slot::Bytes& bytes) {
+static void emitBinary(const slot::Bytes& bytes) {
 #ifdef _WIN32
-    check(!_isatty(_fileno(stdout)), "redirect the binary slot output to a pipe");
+    check(!_isatty(_fileno(stdout)), "redirect binary output to a pipe");
     check(_setmode(_fileno(stdout), _O_BINARY) != -1, "cannot set binary output");
 #else
-    check(!isatty(fileno(stdout)), "redirect the binary slot output to a pipe");
+    check(!isatty(fileno(stdout)), "redirect binary output to a pipe");
 #endif
     std::cout.write(reinterpret_cast<const char*>(bytes.data()), std::streamsize(bytes.size()));
-    check(bool(std::cout.flush()), "short slot write");
+    check(bool(std::cout.flush()), "short binary write");
 }
 
 static void inspectSettings(const slot::Bytes& bytes, unsigned count, bool binary) {
@@ -236,7 +236,7 @@ static void inspectSettings(const slot::Bytes& bytes, unsigned count, bool binar
     auto file = settings::File::read(bytes, count, &sections);
     const auto rebuilt = file.encode(count);
     check(rebuilt == bytes, "settings round trip changed bytes");
-    if (binary) return emitSlot(rebuilt);
+    if (binary) return emitBinary(rebuilt);
     const auto bits = [](const auto& data) {
         unsigned n = 0;
         for (unsigned b : data) for (; b; b &= b-1) ++n;
@@ -267,7 +267,7 @@ static void inspectSlot(const slot::Bytes& bytes, Size thumb, unsigned globals, 
           [](const auto& l, const auto& r) {
               return l.second == r.second && std::string_view(l.first) == r.first;
           }) && rebuilt == bytes, "slot round trip changed bytes or layout");
-    if (binary) return emitSlot(rebuilt);
+    if (binary) return emitBinary(rebuilt);
     // The report deliberately omits dialogue, filenames, pixels and stack values.
     const auto& s = *image;
     std::cout << "{\"bytes\":" << bytes.size() << ",\"round_trip\":true,\"label_bytes\":";
@@ -456,6 +456,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             batch.load.push_back({int(batch.calls.size()), fade.ticks, fade.kind, fade.elapsed,
                                   fade.alpha, int(vm->mixerTicks)});
             batch.calls.insert(batch.calls.end(), sub.calls.begin(), sub.calls.end());
+            batch.masks.insert(batch.masks.end(), sub.masks.begin(), sub.masks.end());
             batch.success = batch.success && sub.success;
         });
         render::writePlan(std::cout, batch);
@@ -1195,6 +1196,18 @@ int main(int argc, char** argv) {
             return 0;
         }
         const fs::path command = argc >= 2 ? fs::path(argv[1]) : fs::path{};
+        if (command == "mask-surface" && argc == 5) {
+            const auto canvas = parseResolution(fs::path(argv[3]).string());
+            const auto dest = parseResolution(fs::path(argv[4]).string());
+            check(dest.width <= 4096 && dest.height <= 4096, "mask surface too large");
+            const TransitionMask plane(unpackAsset(load(fs::path(argv[2]))), canvas);
+            const unsigned pitch = unsigned(4*dest.width + 20);
+            std::vector<Byte> surface(std::size_t(pitch)*(dest.height+1));
+            for (std::size_t i = 0; i < surface.size(); ++i) surface[i] = Byte(i*73+17);
+            plane.apply(surface.data(), surface.size(), pitch, dest);
+            emitBinary(surface);
+            return 0;
+        }
         if (command == "stream" && argc == 4) {
             streamProbe(load(fs::path(argv[2])), fs::path(argv[3]));
             return 0;
@@ -1405,7 +1418,7 @@ int main(int argc, char** argv) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
                          " | pump <fixture.hcb> <canvas> <monitor> [--hold] [resources...]"
-                         " | stream <fixture.ogg> once|loop"
+                         " | stream <fixture.ogg> once|loop | mask-surface <file> <canvas> <target>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"
                          " | settings|settings-repack <file> <system global count>"
@@ -1518,12 +1531,12 @@ int main(int argc, char** argv) {
             if (exportSettings) {
                 if (!lastSave) vm->writeSettings();
                 check(!vm->systemFile.empty(), "no successful save in sequence");
-                emitSlot(vm->systemFile);
+                emitBinary(vm->systemFile);
                 return 0;
             }
             const auto& files = vm->host.saves.files;
             check(files.count(exportSlot), "no snapshot in requested slot");
-            emitSlot(files.at(exportSlot)->bytes);
+            emitBinary(files.at(exportSlot)->bytes);
             return 0;
         }
         if (command == "schedule") {

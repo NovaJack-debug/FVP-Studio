@@ -12,7 +12,8 @@ inline Plan doubleScene(Plan p, bool align) {
     p.views[0] = p.views[1] = uhd;
     U32 target = 0, texture = 0;
     unsigned finals = 0;
-    for (auto& c : p.calls) {
+    for (std::size_t i = 0; i < p.calls.size(); ++i) {
+        auto& c = p.calls[i];
         auto& a = c.args;
         switch (c.op) {
         case Op::Alloc:
@@ -54,9 +55,25 @@ inline Plan doubleScene(Plan p, bool align) {
                 ++finals;
             }
             break;
-        case Op::Mask:
+        case Op::Mask: {
+            // Read and upload the complete UHD surfaces. The only scaled
+            // data are the single-channel thresholds from the script.
+            check(i && i+1 < p.calls.size(), "incomplete mask capture");
+            const auto& read = p.calls[i-1];
+            const auto& upload = p.calls[i+1];
+            check(read.op == Op::Read && read.args[0] == p.scene && read.args[1] == 1 &&
+                  a[0] == 1 && a[1] == 1920 && a[2] == 1080 &&
+                  upload.op == Op::Upload && upload.args[0] == 1 && upload.args[1] == p.auxiliary,
+                  "unexpected mask capture");
+            a[3] = a[1];
+            a[4] = a[2];
+            a[1] = 3840;
+            a[2] = 2160;
+            break;
+        }
         case Op::Upload:
-            throw std::runtime_error("2x pass requires a separate full-resolution mask adapter");
+            check(i && p.calls[i-1].op == Op::Mask, "unpaired mask upload");
+            break;
         default: break;
         }
     }

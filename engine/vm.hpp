@@ -195,8 +195,10 @@ struct Vm {
         }
         advance(s.ticks, renderNext);
         // Drawing advances the transition between the two layer roots.
-        if (!renderNext)
+        if (!renderNext) {
             host.display.dissolve.advance(host.exitOverlay ? 0 : host.clock.animationTicks);
+            host.display.requests.clear();
+        }
         host.input.wheel = 0;
         host.input.repeat = 0;
         if (!renderNext) finishFrame();

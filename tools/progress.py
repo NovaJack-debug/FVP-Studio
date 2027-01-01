@@ -32,6 +32,7 @@ def report():
     catalog = read_json("catalog")
     pages = read_json("codepages")
     textures = read_json("textures")
+    masks = read_json("masks")
     profiles = {p["id"] for p in read_json("profiles")}
     require(profiles == set(verified["verified_profiles"]) == set(samples), "incomplete profile set")
     require(profiles == set(catalog["profiles"]) == set(pages["verified_profiles"]) and
@@ -52,6 +53,12 @@ def report():
         require(len(trial["timeline"]) == len(trial["gpu"]) == trial["per_image"]["frames"] == 8 and
                 all(row["sharp_exact"] == row["duplicate_exact"] == row["aligned_exact"] == 3840*2160
                     for row in trial["gpu"]), "incomplete UHD text comparison")
+    require(profiles == set(masks["verified_profiles"]) and
+            all(sum(row[k] for row in masks["cases"].values()) == count
+                for k, count in masks["per_image"].items()) and
+            len(masks["gpu"]["timeline"]) * len(masks["gpu"]["paths"]) == masks["gpu"]["frames"] and
+            all(row["direct_exact"] == row["aligned_exact"] == 3840*2160
+                for row in masks["gpu"]["timeline"]), "incomplete mask comparisons")
     require(profiles == set(window["verified_profiles"]) and
             all(sum(row[k] for row in window["cases"]) == total
                 for k, total in window["per_image"].items()), "incomplete window probes")
@@ -109,6 +116,7 @@ def report():
                 text_readbacks=sum(len(textures[t]["gpu"])*5 for t in ("fixture","gdi")),
                 stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
                 stream_scripts=len(streams["scripts"]), stream_calls=sum(streams["native_calls_rva"].values()),
+                mask_checks=masks["per_image"], mask_readbacks=masks["gpu"]["frames"],
                 render_records=render["records_per_image"] * len(profiles),
                 families=families, pending_sites=dict(sorted(((n, sites[n]) for n in names - known),
                                                              key=lambda item: (-item[1], item[0]))))
@@ -140,6 +148,7 @@ def markdown(r):
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
         f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",
+        f"- 每作另测 [遮罩转场与缩略图](masks.md) {r['mask_checks']['frames']} 帧、{r['mask_checks']['records']:,} 条记录，核对 {r['mask_checks']['pixels']:,} 个透明度值和 {r['mask_checks']['bytes']:,} 字节的含填充表面。研究程序每种架构另回读 {r['mask_readbacks']} 帧。",
         f"- 每作另验证 {r['settings_starts']} 次启动和 [{r['settings_files']} 份系统文件](settings.md)，逐字节比较 {r['settings_bytes']:,} 字节。单独核对文件里的窗口选项和初始化后的实际值。",
         "", "有测试表示用原创夹具对照过特定行为。一个调用可以只覆盖部分参数或只还原到系统边界。例如 GraphLoad 的文件接口和图像槽可以分开验证。各模块仍需连起来运行。",
         "", "| 分类 | 行为覆盖 | 静态调用点 | 待还原的注册名 |", "| --- | ---: | ---: | --- |",

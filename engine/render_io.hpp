@@ -70,7 +70,7 @@ inline void writeCommand(std::ostream& out, const Command& c) {
         break;
     }
     case Op::Read: fields("read", 2); break;
-    case Op::Mask: fields("mask", 3); break;
+    case Op::Mask: fields("mask", a[3] ? 5 : 3); break;
     case Op::Upload: fields("upload", 2); break;
     case Op::Present: fields("present", 1); break;
     }
@@ -88,6 +88,15 @@ inline void writePlan(std::ostream& out, const Plan& p) {
     for (const auto& call : p.calls) {
         if (!std::exchange(first, false)) out << ',';
         writeCommand(out, call);
+    }
+    if (!p.masks.empty()) {
+        out << "],\"mask_planes\":[";
+        first = true;
+        for (const auto& mask : p.masks) {
+            const auto row = mask->summary();
+            out << (std::exchange(first, false) ? "[" : ",[")
+                << row[0] << ',' << row[1] << ',' << row[2] << ',' << row[3] << ']';
+        }
     }
     if (!p.hdLayers.empty()) {
         out << "],\"hd_layers\":[";

@@ -1,5 +1,7 @@
 {
-  "version": 5,
+  "version": 6,
+  "mask_planes": ["source_width", "source_height", "sum_u32", "one_based_weighted_sum_u32"],
+  "mask_2x": ["system_memory", "width", "height", "source_width", "source_height"],
   "load": ["first_command_index", "fade_delta_ms", "state_after_draw", "elapsed_ms", "black_alpha_or_minus_one", "mixer_delta_ms"],
   "mode": {"0": "window", "1": "fit", "2": "exclusive"},
   "output": ["width", "height", "left", "top"],
@@ -72,6 +74,7 @@
     "Render, sampler, stage, pool, filter, usage, format and FVF codes are D3D9 values. alloc represents a one-level A8R8G8B8 texture.",
     "movie_texture requests one X8R8G8B8 level. movie_pixels summarizes the test upload including 12 untouched padding bytes per output row.",
     "Draw and solid use a 4-vertex triangle strip. Coordinates include the pixel-centre offset. UV values are normalized to the backing texture.",
+    "Mounted mask_planes entries follow capture order. Each summary describes the unscaled NVSG type-3 plane. For 2x plans the mask operation uses mask_2x fields.",
     "The mask event represents CPU alpha writes. The other events summarize selected device calls, not every COM interaction."
   ]
 }

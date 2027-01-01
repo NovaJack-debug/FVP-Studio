@@ -11,6 +11,7 @@
 #include "../tests/font_stage.hpp"
 #include "hd_scene.hpp"
 #include "../tests/card.h"
+#include "../tests/mask_pattern.hpp"
 #include "../tests/save_stage.hpp"
 #include "../tests/window_stage.hpp"
 #include <iomanip>
@@ -223,9 +224,14 @@ struct TextImage {
 
 struct Counts {
     U32 sharpExact = 0;
-    // Export a small RGB patch only for the algorithmically generated test glyphs.
+    // Export RGB only from generated test shapes or the synthetic transition card.
     static constexpr int patchX = 3394, patchY = 2002, patchW = 48, patchH = 20;
     std::array<U32,patchW*patchH> patch{};
+    void writePatch() const {
+        std::cout << ",\"patch\":\"" << std::hex << std::setfill('0');
+        for (auto pixel : patch) std::cout << std::setw(6) << pixel;
+        std::cout << std::dec << std::setfill(' ') << '"';
+    }
     U32 exact = 0, stripes = 0, seamErrors = 0, edgeErrors = 0;
     U32 checksum = 2166136261u;
     static U32 slotPixel(int frame, int x, int y) {
@@ -250,17 +256,20 @@ struct Counts {
         return result;
     }
     void measure(IDirect3DSurface9* readback, Size area, int layout, int frame = 0, unsigned alpha = 0,
-                 int scriptCounter = 0, const TextImage* text = nullptr) {
+                 int scriptCounter = 0, const TextImage* text = nullptr,
+                 const MaskPattern* transition = nullptr) {
         D3DLOCKED_RECT lock{};
         ok(readback->LockRect(&lock, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
         for (int y = 0; y < area.height; ++y) {
             const auto* line = reinterpret_cast<const U32*>(
                 static_cast<const BYTE*>(lock.pBits) + y * lock.Pitch);
-            if (text && text->samplePatch && area.width == 3840 && y >= patchY && y < patchY+patchH)
+            if ((transition || (text && text->samplePatch)) && area.width == 3840 &&
+                y >= patchY && y < patchY+patchH)
                 for (int i = 0; i < patchW; ++i)
                     patch[(y-patchY)*patchW+i] = line[patchX+i] & 0xffffffu;
             for (int x = 0; x < area.width; ++x) {
-                const auto diff = line[x] ^ (text ? text->pixel(x,y,text->scale,text->sharp) :
+                const auto diff = line[x] ^ (transition ? transition->pixel(x,y) :
+                    text ? text->pixel(x,y,text->scale,text->sharp) :
                     scriptCounter ? windowPixel(scriptCounter, x, y) :
                     frame ? darken(slotPixel(frame, x, y), alpha) : expected_rgb(x, y, layout));
                 if (text && area.width == 3840 && (line[x] & 0xFFFFFF) == text->pixel(x,y,2,true)) ++sharpExact;
@@ -301,7 +310,9 @@ struct Probe {
     TextImage text{};
     unsigned quads = 0, reads = 0, presents = 0, views = 0;
     bool masked = false;
-    unsigned maskReads = 0;
+    unsigned maskReads = 0, maskCursor = 0, maskPixels = 0;
+    const MaskPattern* maskTest = nullptr;
+    const fvp::Image* maskCard = nullptr;
     int slotFrame = 0, scriptCounter = 0;
     unsigned slotAlpha = 0;
 
@@ -364,7 +375,8 @@ struct Probe {
             for (U32 x = 0; x < w; ++x) {
                 const U32 px = k % cols * w + x, py = k / cols * h + y;
                 line[x] = px < UINT(size.width) && py < UINT(size.height)
-                        ? (front ? card_overlay(px, py) : 0xff000000u | card_rgb(px, py)) : 0;
+                        ? (maskCard ? maskCard->pixels.at(std::size_t(py)*size.width+px) :
+                           front ? card_overlay(px, py) : 0xff000000u | card_rgb(px, py)) : 0;
             }
         }
         ok(t.tex->UnlockRect(0), "UnlockRect(pattern)");
@@ -403,7 +415,8 @@ struct Probe {
         // After EndScene and before Present. Never sample the composited desktop.
         ok(dev->GetRenderTargetData(surface(plan.scene), surface(1)), "read scene");
         const int layout = masked ? CARD_MASK : overlay ? CARD_OVERLAY : CARD_BASE;
-        image.measure(surface(1), req.canvas, layout, slotFrame, slotAlpha, scriptCounter, text.view ? &text : nullptr);
+        image.measure(surface(1), req.canvas, layout, slotFrame, slotAlpha, scriptCounter,
+                      text.view ? &text : nullptr, maskTest);
         Com<IDirect3DSurface9> cpu;
         ok(dev->CreateOffscreenPlainSurface(bb.Width, bb.Height, bb.Format, D3DPOOL_SYSTEMMEM,
                                             &cpu.p, nullptr), "create readback");
@@ -413,13 +426,41 @@ struct Probe {
             reference.scale = 2;
             reference.sharp = true;  // compare a 1080p upscale with the 4K reference
         }
-        screen.measure(cpu.p, plan.output, layout, slotFrame, slotAlpha, scriptCounter, text.view ? &reference : nullptr);
+        screen.measure(cpu.p, plan.output, layout, slotFrame, slotAlpha, scriptCounter,
+                       text.view ? &reference : nullptr, maskTest);
     }
-    void applyMask(U32 cpu, U32 w, U32 h) {
+    void applyMask(const Command& c) {
+        const U32 cpu = c.args[0], w = c.args[1], h = c.args[2];
         D3DLOCKED_RECT lock{};
         check(w == UINT(req.canvas.width) && w <= rt.Width, "mask width");
         check(h == UINT(req.canvas.height) && h < rt.Height, "mask height");
         ok(surface(cpu)->LockRect(&lock, nullptr, 0x8000), "mask lock");
+        if (maskTest) {
+            const auto& src = *plan.masks.at(maskCursor++);
+            const bool scaled = src.size.width != int(w);
+            check(lock.Pitch >= int(w*4) && c.args[3] == (scaled ? unsigned(src.size.width) : 0u) &&
+                  c.args[4] == (scaled ? unsigned(src.size.height) : 0u), "mask dimensions");
+            auto* bytes = static_cast<BYTE*>(lock.pBits);
+            const auto n = std::size_t(lock.Pitch)*rt.Height;
+            std::vector<BYTE> old(w*h*4);
+            for (U32 y = 0; y < h; ++y)
+                std::copy_n(bytes + y*lock.Pitch, w*4, old.data()+y*w*4);
+            src.apply(bytes, n, unsigned(lock.Pitch), {int(w),int(h)});
+            bool valid = true;
+            const int scale = int(3840/w);
+            for (U32 y = 0; y < h; ++y) {
+                for (U32 x = 0; x < w; ++x) {
+                    const auto i = y*lock.Pitch+4*x;
+                    const auto j = (y*w+x)*4;
+                    valid &= bytes[i] == old[j] && bytes[i+1] == old[j+1] && bytes[i+2] == old[j+2] &&
+                             bytes[i+3] == maskTest->threshold(int(x)*scale, int(y)*scale);
+                    ++maskPixels;
+                }
+            }
+            ok(surface(cpu)->UnlockRect(), "mask unlock");
+            check(valid, "mask capture changed color or threshold");
+            return;
+        }
         for (U32 y = 0; y < h; ++y) {
             auto* row = static_cast<BYTE*>(lock.pBits) + y * lock.Pitch;
             for (U32 x = 0; x < w; ++x)
@@ -496,7 +537,7 @@ struct Probe {
             else ++reads;
             break;
         case Op::Mask:
-            applyMask(a[0], a[1], a[2]);
+            applyMask(c);
             break;
         case Op::Upload:
             ok(dev->UpdateSurface(surface(a[0]), nullptr, surface(a[1]), nullptr), "mask upload");
@@ -584,7 +625,7 @@ struct Probe {
         } else {
             masked = true;
             d.dissolve.kind = int(mode);
-            d.dissolve.capture = true;
+            d.queueMask();
             d.dissolve.duration = 1000;
             r.ticks = 500;
             r.mask = r.canvas;
@@ -669,11 +710,7 @@ struct Probe {
                       << ",\"detail\":" << n.detail << ",\"scene_exact\":" << image.exact
                       << ",\"back_exact\":" << screen.exact << ",\"sharp_exact\":" << screen.sharpExact
                       << ",\"scene_rgb32\":" << image.checksum << ",\"back_rgb32\":" << screen.checksum;
-            if (text.samplePatch) {
-                std::cout << ",\"patch\":\"" << std::hex << std::setfill('0');
-                for (auto pixel : screen.patch) std::cout << std::setw(6) << pixel;
-                std::cout << std::dec << std::setfill(' ') << '"';
-            }
+            if (text.samplePatch) screen.writePatch();
             std::cout << '}' << std::endl;
             check(presents == frame && image.exact == UINT(req.canvas.width*req.canvas.height),
                   "text scene does not match original texels");
@@ -683,6 +720,67 @@ struct Probe {
             if (n.detail && (!high || legacy == 1))
                 check(screen.sharpExact < bb.Width*bb.Height, "text negative control was inconclusive");
         }
+    }
+
+    void maskSequence(const char* key, int adapter) {
+        const bool direct = adapter == 0;
+        const auto* first = direct ? std::begin(mask_uhd_hcb) : std::begin(mask_hd_hcb);
+        const auto* last = direct ? std::end(mask_uhd_hcb) : std::end(mask_hd_hcb);
+        const fvp::Program program({first, last});
+        auto vm = std::make_unique<fvp::Vm>(program);
+        auto& host = vm->host;
+        auto& d = host.display;
+        Request r = req;
+        if (!direct) r.canvas = {1920,1080};
+        d.presentation.select(r.canvas, {r.monitor});
+        host.resources.direct.try_emplace("art/check", MaskPattern::raw(r.monitor, 0));
+        host.resources.direct.try_emplace("art/hard", MaskPattern::raw(r.canvas, 3));
+        host.resources.direct.try_emplace("art/soft", MaskPattern::raw(r.canvas, 3, true));
+        Builder builder(r);
+        MaskPattern pattern;
+        maskTest = &pattern;
+        unsigned remaining = 10000, frame = 0;
+        for (int ticks : mask_ticks) {
+            fvp::Sample s;
+            s.ticks = ticks;
+            s.client = r.monitor;
+            s.pointerOver = true;
+            vm->runFrame(s, [](const fvp::Vm&, fvp::Address){}, remaining, true);
+            r.mode = d.presentation.request;
+            r.ticks = host.clock.animationTicks;
+            check(r.mode == (direct ? 0 : 1) && r.ticks == ticks, "mask timeline");
+            maskCard = &host.images.at(21);
+            check(maskCard->width == 3840 && maskCard->height == 2160, "mask card size");
+            const auto& native = builder.frame(d, {{21, r.monitor, {}, {}, 0, host.graphRevisions[21]}});
+            plan = adapter > 0 ? doubleScene(native, adapter == 2) : native;
+            pattern.begin(int(frame));
+            check(plan.masks.size() == unsigned(pattern.step == 1), "mask capture schedule");
+            maskCursor = maskPixels = 0;
+            image = screen = Counts{};
+            const auto before = quads;
+            for (const auto& cmd : plan.calls) execute(cmd);
+            vm->finishFrame();
+            ++frame;
+            std::cout << "{\"case\":\"" << key << "\",\"frame\":" << frame
+                      << ",\"scene\":[" << req.canvas.width << ',' << req.canvas.height << ']'
+                      << ",\"back\":[" << bb.Width << ',' << bb.Height << ']'
+                      << ",\"elapsed\":" << pattern.elapsed << ",\"mask_pixels\":" << maskPixels
+                      << ",\"draws\":" << quads-before << ",\"scene_exact\":" << image.exact
+                      << ",\"back_exact\":" << screen.exact << ",\"scene_rgb32\":" << image.checksum
+                      << ",\"back_rgb32\":" << screen.checksum;
+            screen.writePatch();
+            std::cout << '}' << std::endl;
+            check(presents == frame && maskCursor == plan.masks.size(), "incomplete mask test");
+            if (adapter >= 0) {
+                check(image.exact == bb.Width*bb.Height, "mask scene lost pixels");
+                if (adapter != 1)
+                    check(screen.exact == image.exact && screen.checksum == image.checksum,
+                          "mask presentation lost pixels");
+            }
+        }
+        check(maskReads == 2, "mask readback count");
+        maskTest = nullptr;
+        maskCard = nullptr;
     }
 
     void slotSequence(bool transitions) {
@@ -944,7 +1042,22 @@ int main(int argc, char** argv) {
         const bool square = (caps.TextureCaps & D3DPTEXTURECAPS_SQUAREONLY) != 0;
         if (argc == 2) {
             const std::string key = argv[1];
-            check(key == "--text" || key == "--text-fixture", "expected --text or --text-fixture");
+            if (key == "--mask") {
+                Request m;
+                m.canvas = {1920,1080};
+                m.image.size = m.monitor = {3840,2160};
+                m.image.single = false;
+                m.square = square;
+                Probe(m,factory,api.p,false).maskSequence("linear",-1);
+                m.canvas = m.monitor;
+                m.mode = 0;
+                Probe(m,factory,api.p,false).maskSequence("direct",0);
+                m.mode = 1;
+                Probe(m,factory,api.p,false).maskSequence("legacy",1);
+                Probe(m,factory,api.p,false).maskSequence("aligned",2);
+                return 0;
+            }
+            check(key == "--text" || key == "--text-fixture", "expected --mask, --text or --text-fixture");
             const bool real = key == "--text";
             Request r;
             r.canvas = {1920,1080};

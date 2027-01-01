@@ -26,6 +26,7 @@ import font_cases
 import catalog_cases
 import codepage_cases
 import text_stage
+import mask_cases as mc
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -910,6 +911,122 @@ class WindowTests(unittest.TestCase):
                 run(MODEL, ["pump",path,"1920x1080","2560x1440"], error, stdin=sample)
 
 
+class MaskTests(unittest.TestCase):
+    def test_captured_mask_patches(self):
+        data = read_json("masks")
+        self.assertEqual(data["verified_profiles"], read_json("verification")["verified_profiles"])
+        gpu = data["gpu"]
+        self.assertEqual(gpu["region"], list(mc.PATCH))
+        self.assertEqual(len(gpu["timeline"]), len(mc.TICKS))
+        self.assertEqual(gpu["frames"], len(mc.TICKS)*4)
+        self.assertEqual(gpu["back_pixels"], gpu["frames"]*3840*2160)
+        self.assertTrue(all(len(bytes.fromhex(raw)) == 48*20*3 for raw in gpu["rgb24"]))
+        for i, row in enumerate(gpu["timeline"]):
+            self.assertEqual(row["elapsed"], sum(mc.TICKS[i-i%9+1:i+1]))
+            self.assertEqual(row["frame"], i+1)
+            expected = mc.reference_patch(i+1, row["elapsed"])
+            self.assertEqual(set(row["crops"]), set(gpu["paths"]))
+            for route, key in row["crops"].items():
+                actual = gpu["rgb24"][key]
+                if route in ("direct", "aligned") or i%9 == 8:
+                    self.assertEqual(actual, expected)
+                elif i%9 < 7:
+                    self.assertNotEqual(actual, expected)
+
+    def test_mask_stage_header(self):
+        self.assertEqual((ROOT/"tests/mask_stage.hpp").read_text(encoding="ascii"),
+                         mc.native_header())
+
+    def test_stride_and_centers(self):
+        src = 17, 9
+        data = mc.plane(src, "soft")
+        raw = mc.header(src)+data
+        for dest in (src, (1,1), (34,18), (23,11), (6,7), (1,4096), (4096,1)):
+            target = mc.expected(data, src, dest)
+            self.assertEqual(mc.surface(MODEL, raw+b"EXTRA", src, dest), target)
+            self.assertEqual(mc.surface(MODEL, compressed(raw), src, dest), target)
+        # Include every possible threshold value instead of just two colors.
+        raw = mc.header((16,16)) + bytes(range(256))
+        self.assertEqual(mc.surface(MODEL, raw, (16,16), (32,32)),
+                         mc.expected(raw[32:], (16,16), (32,32)))
+
+    def test_bad_mask(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"bad.nvsg"
+            raw = mc.header((17,9)) + bytes(153)
+            for asset, error in ((raw[:-1], "short transition mask"), (raw[:31], "NVSG type 3"),
+                                 (b"XXXX"+raw[4:], "NVSG type 3"), (mc.header((17,9),2), "NVSG type 3"),
+                                 (mc.header((9,17))+bytes(153), "must match canvas")):
+                path.write_bytes(asset)
+                run(MODEL, ["mask-surface", path, "17x9", "17x9"], error)
+            path.write_bytes(raw)
+            run(MODEL, ["mask-surface", path, "17x9", "4097x1"], "mask surface too large")
+        for data, error in ((mc.header((1,1))+bytes(1), "must match canvas"),
+                            (mc.header(mc.SMALL)+b"!", "short transition mask")):
+            data = archive({"check": mc.card(mc.background(mc.SMALL)), "hard": compressed(data)})
+            mc.sequence(MODEL, 0, asset=data, error=error)
+
+    def test_two_captures_same_sweep(self):
+        src = mc.SMALL
+        rows = mc.sequence(MODEL, 0, script=mc.stage(0, True), frames=mc.timeline(src)[:4])
+        self.assertEqual(rows[1]["mask_planes"], [mc.stats(src, k) for k in mc.NAMES])
+        self.assertEqual(rows[1]["calls"][:6],
+                         [["read", 6, 1], ["mask", 1, *src], ["upload", 1, 8]]*2)
+        self.assertFalse(any("mask_planes" in row for row in (rows[0], *rows[2:])))
+        self.assertNotIn(["render", 15, 1], rows[1]["calls"])
+
+    def test_mask_thumbnail_dispatch_order(self):
+        rows = mc.sequence(MODEL, 0, script=mc.mixed(), frames=mc.timeline(mc.SMALL)[:4])
+        calls = rows[1]["calls"]
+        self.assertEqual([(i,c) for i,c in enumerate(calls) if c[0] == "read"],
+                         [(0, ["read",6,1]), (34, ["read",13,9]), (35, ["read",6,1])])
+        self.assertEqual(calls[1:3], calls[36:38])
+        self.assertEqual(calls[38:40], [["alloc",14,128,128,0,2], ["begin"]])
+        self.assertEqual(rows[1]["views"][-1], [128,96])
+        self.assertNotIn("mask_planes", rows[2])
+
+    def test_mounted_graph_and_mask_timing(self):
+        rows = mc.sequence(MODEL)
+        self.assertEqual(len(rows), 19)
+        for i, row in enumerate(rows):
+            calls = row["calls"]
+            step = i % 9
+            self.assertEqual(sum(c[0] == "draw" for c in calls),
+                             136 if not step else 1+int(step < 8))
+            if step == 1:
+                self.assertEqual(row["mask_planes"], [mc.stats(mc.HD, mc.NAMES[i//9])])
+                self.assertEqual(calls[:3], [["read", 6, 1], ["mask", 1, *mc.HD], ["upload", 1, 8]])
+            else:
+                self.assertNotIn("mask_planes", row)
+                self.assertNotIn("mask", [c[0] for c in calls])
+            if 1 <= step < 8:
+                hard = i < 9
+                time = sum(mc.TICKS[i-step+1:i+1])
+                progress = time*(255 if hard else 510)//1000
+                self.assertEqual(["render", 15, 1] in calls, hard)
+                self.assertIn(["stage", 0, 4, 7 if progress <= 255 else 10], calls)
+                self.assertIn(["stage", 0, 6, int(progress > 255)], calls)
+                quad = next(c for c in calls if c[0] == "draw")
+                self.assertEqual(quad[1][4] >> 24, abs(255-progress))
+
+    def test_hd_mask_matches_direct_uhd_scene(self):
+        direct = mc.sequence(MODEL, 17)
+        adapted = mc.sequence(MODEL, 14, ("align-2x",))
+        raw = mc.sequence(MODEL, 14, ("fit-2x",))
+        for a, b, c in zip(adapted, direct, raw, strict=True):
+            self.assertEqual(a["views"][:2], b["views"][:2])
+            self.assertEqual(a.get("mask_planes"), c.get("mask_planes"))
+            if "mask_planes" in a:
+                self.assertEqual(a["calls"][1], ["mask", 1, *mc.UHD, *mc.HD])
+                self.assertEqual(b["calls"][1], ["mask", 1, *mc.UHD])
+            def draws(row):
+                return [v for v in row["calls"] if v[0] == "draw"]
+            self.assertEqual(draws(a)[:-1], draws(b))
+            self.assertEqual(draws(c)[:-1], draws(b))
+            self.assertNotEqual(draws(a)[-1], draws(c)[-1])
+        self.assertIn(["alloc", 1, 4096, 4096, 0, 2], adapted[0]["calls"])
+
+
 class RendererTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -1467,7 +1584,8 @@ class FontTests(unittest.TestCase):
                     self.assertEqual(managed.count([2048,512]),1)
                     self.assertEqual(hd["hd_layers"],[[3,19,1600,360,0,0,0]])
             path.write_bytes(fixtures.transition("art/wipe",True,14))
-            run(MODEL,["scene",path,"3840x2160","fit-2x","mask=1920x1080"],"mask adapter")
+            plan, = run(MODEL,["scene",path,"3840x2160","fit-2x","mask=1920x1080"])
+            self.assertIn(["mask",1,3840,2160,1920,1080], plan["calls"])
 
     def test_2x_input_limits(self):
         with TemporaryDirectory() as tmp:

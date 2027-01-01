@@ -25,7 +25,7 @@ METHODS = 0x3100000
 # reusing that translated block as an emulator stop in subsequent invocations.
 RETURN = 0x41A560
 PARENT, CHILD = 101, 102
-NVSG, MASK, PIXELS = 0x4000000, 0x5200000, 0x6300000
+NVSG, MASK, PIXELS = 0x4000000, 0x5A00000, 0x6300000
 
 # Method names are indexed by byte offset into each x86 vtable. Record the
 # receiver as well as the offset, since different interfaces reuse offsets.
@@ -227,8 +227,14 @@ class RenderReference(Reference):
             w, h = self.mask_size
             if method == 0x34:
                 require(b == 0 and c == 0x8000, "mask lock flags")
+                if getattr(self, "mounted_mask", None):
+                    self.mounted_mask.lock()
                 self.pack(a, "<2I", self.pitch, PIXELS)
                 return self.ret(4)
+            if getattr(self, "mounted_mask", None):
+                self.mounted_mask.unlock()
+                self.event("mask", 1, w, h)
+                return self.ret(1)
             # Inspect the alpha of every active texel, accounting for pitch.
             # All RGB values of this synthetic surface start at zero.
             raw = self.cpu.mem_read(PIXELS, self.pitch * h)
@@ -473,7 +479,8 @@ class RenderReference(Reference):
             controls.poll(sample)
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
             resume = hasattr(self, "saves") and self.read(ENGINE+0xFD9, "<B")[0]
-            self.run(0x43F61C if resume else 0x43F63B, 0x43F699, 5000000)
+            self.run(0x43F61C if resume else 0x43F63B, 0x43F699,
+                     getattr(getattr(self, "mounted_mask", None), "budget", 5000000))
             require(self.cpu.reg_read(ESP) == STACK, "unbalanced thread sweep")
             self.views[5] = list(self.read(VIDEO+0x2A8, "<2I"))
             if movie:

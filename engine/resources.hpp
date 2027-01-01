@@ -11,6 +11,10 @@ namespace fvp {
 struct MountedFile {
     std::ifstream stream;
     std::uint64_t length = 0;
+    std::vector<Byte> memory;
+    explicit MountedFile(std::vector<Byte> data) : length(data.size()), memory(std::move(data)) {
+        check(length && length <= (80u << 20), "memory mount size");
+    }
     explicit MountedFile(const std::filesystem::path& path)
         : stream(path, std::ios::binary | std::ios::ate) {
         check(bool(stream), "cannot open mounted file");
@@ -20,6 +24,8 @@ struct MountedFile {
     }
     std::vector<Byte> read(std::uint64_t pos, std::uint64_t n) {
         check(pos <= length && n <= length - pos && n <= (80u << 20), "mounted read range");
+        if (!memory.empty())
+            return {memory.begin()+std::size_t(pos), memory.begin()+std::size_t(pos+n)};
         std::vector<Byte> result(static_cast<std::size_t>(n));
         stream.seekg(std::streamoff(pos));
         check(bool(stream.read(reinterpret_cast<char*>(result.data()), std::streamsize(n))),

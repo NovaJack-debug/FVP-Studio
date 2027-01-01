@@ -89,7 +89,7 @@ struct Host {
         switch (fn.api) {
         case Api::Load: case Api::SaveCreate: case Api::SaveData: case Api::SaveWrite:
             if (fn.api == Api::SaveCreate && within(a[0],3,3))
-                display.thumbnailRequests.push_back({display.thumbnail, true});
+                display.requests.push_back({Display::Capture::Thumbnail, display.thumbnail});
             return saves.request(fn.api, a, values, pause, display.thumbnail, images,
                                  graphs, graphRevisions);
         case Api::Movie: return movie.start(a, values, sound);
@@ -177,6 +177,13 @@ struct Host {
         case Api::CursorShow: input.visible = !a[0].is(Tag::Nil); break;
         case Api::CursorMove: input.move(a, display.presentation.canvas, allowMove); break;
         case Api::Dissolve:
+            if (within(a[0], 1, 300000) && a[1].text()) {
+                MaskRef plane;
+                if (resources.enabled())
+                    plane = std::make_shared<TransitionMask>(
+                        resources.load(values.text(a[1]), platform.projectFolder), display.presentation.canvas);
+                display.queueMask(std::move(plane));
+            }
             display.dissolve.start(a, display.presentation.canvas);
             break;
         case Api::DissolveWait:
@@ -261,7 +268,7 @@ struct Host {
         case Api::SaveThumbSize:
             if (within(a[0], 20, 200) && within(a[1], 15, 150)) {
                 display.thumbnail = {a[0].integer(), a[1].integer()};
-                display.thumbnailRequests.push_back({display.thumbnail, false});
+                display.requests.push_back({Display::Capture::Resize, display.thumbnail});
             }
             break;
         case Api::ColorSet:

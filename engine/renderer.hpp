@@ -82,6 +82,7 @@ struct Plan {
     Point offset{};
     std::array<Size, 6> views{};
     std::vector<Command> calls;
+    std::vector<MaskRef> masks; // one plane for each mounted capture in call order
     std::vector<std::array<int, 6>> load;
     std::vector<std::array<U32, 7>> hdLayers; // optional 2x model, first draw of the sweep
     U32 scene = 0, history = 0, auxiliary = 0, firstImage = 0;
@@ -452,7 +453,7 @@ public:
     std::vector<Command> drawOn(Display& d, const Plan& window,
                                 const std::array<U32, 3>& targets) && {
         check(targets[0] && targets[1] && targets[2], "paint without render targets");
-        check(d.thumbnailRequests.empty() && !d.dissolve.capture, "capture during window probe");
+        check(d.requests.empty(), "capture during window probe");
         plan = window;
         plan.scene = targets[0];
         plan.history = targets[1];
@@ -508,28 +509,32 @@ public:
             // recorded before this frame's first draw, after the last Present.
             if (!load && pendingMode != plan.mode) resetWindow(pendingMode);
         }
-        // SaveCreate(3) captures the previous scene during script dispatch.
-        // Restore the back buffer and its viewport before the new BeginScene.
-        for (const auto& request : display.thumbnailRequests) {
-            if (request.capture) {
+        // These calls happen synchronously, in dispatch order, before BeginScene.
+        plan.masks.clear();
+        unsigned captures = 0;
+        for (const auto& request : display.requests) {
+            if (request.type == Display::Capture::Thumbnail) {
                 preview(true);
-                continue;
+            } else if (request.type == Display::Capture::Resize) {
+                const auto size = request.size;
+                if (equal(size, plan.views[5])) continue;
+                plan.views[5] = size;
+                thumbnail = allocate(backing(size, req.square), 2);
+            } else {
+                const auto size = request.plane ? request.plane->size : req.mask;
+                check(equal(size, req.canvas), "type-3 mask must match canvas");
+                if (request.plane) plan.masks.push_back(request.plane);
+                ++captures;
+                add(Op::Read, plan.scene, 1);
+                add(Op::Mask, 1, size.width, size.height);
+                add(Op::Upload, 1, plan.auxiliary);
             }
-            const auto size = request.size;
-            if (equal(size, plan.views[5])) continue;
-            plan.views[5] = size;
-            thumbnail = allocate(backing(size, req.square), 2);
         }
-        display.thumbnailRequests.clear();
-        if (display.dissolve.capture) {
-            check(equal(req.mask, req.canvas), "type-3 mask must match canvas");
-            add(Op::Read, plan.scene, 1);
-            add(Op::Mask, 1, req.mask.width, req.mask.height);
-            add(Op::Upload, 1, plan.auxiliary);
-            display.dissolve.capture = false;
-        } else {
-            check(!req.mask.width && !req.mask.height, "no mask requested");
-        }
+        display.requests.clear();
+        if (!captures) check(!req.mask.width && !req.mask.height, "no mask requested");
+        if (!plan.masks.empty())
+            check(plan.masks.size() == captures && !req.mask.width && !req.mask.height,
+                  "cannot mix mask dimensions with loaded data");
         prepareMovie();
         std::array<const Binding*, 4128> slots{};
         std::map<int, Binding> updated;

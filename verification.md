@@ -81,7 +81,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 104 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 112 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [函数索引](tools/flow.py) | 追踪指定的 565 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
 | [字体列表](tests/catalog_diff.py) | 每作重放 289 条回调，比较 116 次选字和 732,608 个文字像素。另有 4 次跨启动检查。 | 模拟回调可重复验证。真实枚举在本机调用，列表不入库。 |
@@ -91,6 +91,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
+| [遮罩与缩略图](masks.md) | 每作 65 帧，10 次捕获，核对 13,271 条记录和 90,565,640 字节的含填充表面。 | 4K 画布在模式读取后提供。双架构研究程序另各回读 76 帧。 |
 | [像素中心](tools/calibration_oracle.py) | 每作独立覆盖 256 种蓝色值、16 / 28 / 64 字节行距、读回失败、连续两次校准与目标恢复。 | 校准命令单独统计。显卡重放四个白点对照，用另一张纹理和位置变化辨别读回成败。 |
 | [设备状态](tests/device_cases.py) | 每作 7 组、23 轮。检查是否执行脚本、设备和窗口模式、目标释放重建、睡眠请求、转场与异常入口。 | 设备返回值由测试提供。只运行脚本轮询前的检查与轮询后的模式切换，异常止于建立错误对象之前。 |
 | [原版对照](tests/differential.py) | 逐作运行选定的原版 x86 片段，比较 C++ 产生的快照、像素与控制分支。 | 测试桩与未覆盖路径仍有差异。 |
@@ -113,6 +114,7 @@ python -m pip install -r tools/requirements.txt
 python tools/flow.py @games
 python tests/differential.py @games
 python tests/render_diff.py @games
+python tests/mask_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/slot_diff.py @games
 python tests/settings_diff.py @games
 python tests/window_diff.py @games
