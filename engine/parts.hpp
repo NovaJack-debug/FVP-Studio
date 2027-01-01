@@ -66,6 +66,8 @@ struct Parts {
             }
         }
         if (alpha == 255) slot.selected = frame;
+        display.queueGraph(GraphAction::Parts, slot.graph, 0, {d.width, d.height}, &d.pixels,
+                           {s.x+left, s.y+top, s.x+s.width, s.y+s.height});
         invalidateGraph(display, slot.graph);
     }
 

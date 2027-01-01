@@ -1,6 +1,7 @@
 #pragma once
 #include "value.hpp"
 #include "mask.hpp"
+#include "graph_updates.hpp"
 #include "snow.hpp"
 #include <cstddef>
 
@@ -126,13 +127,42 @@ struct Display {
     std::array<Primitive, 4096> primitives{};
     std::array<TextState, 32> text{};
     std::array<std::uint32_t, 256> palette{};
+    std::uint32_t systemColor = 0; // computed for tile -1, never serialized into the palette
     int fontCount = 8; // default fixture count, replaced during enumeration
     int selectedFont = 0;
     Presentation presentation;
     Size thumbnail{96, 72};
-    enum class Capture { Resize, Thumbnail, Mask };
-    struct CaptureRequest { Capture type; Size size; MaskRef plane{}; };
+    enum class Capture { Resize, Thumbnail, Mask, Graphic };
+    struct CaptureRequest {
+        Capture type;
+        Size size;
+        MaskRef plane{};
+        GraphUpdate graph{};
+    };
     std::vector<CaptureRequest> requests;
+    GraphCapture graphCapture = GraphCapture::Off;
+    std::size_t pendingPixels = 0;
+    void queueGraph(GraphAction action, int slot, unsigned revision, Size size = {},
+                    const GraphPixels* source = nullptr, GraphUpdate::Region patch = {},
+                    bool single = false) {
+        if (graphCapture == GraphCapture::Off) return;
+        check(requests.size() < 16384, "too many drawing requests");
+        GraphUpdate graph{action, slot, revision, size};
+        graph.patch = patch;
+        graph.single = single;
+        if (source) {
+            if (graphCapture == GraphCapture::Pixels) {
+                pendingPixels += source->size();
+                check(pendingPixels <= (32u << 20), "Graph snapshot budget");
+            }
+            graph.record(graphCapture, *source);
+        }
+        requests.push_back({Capture::Graphic, {}, {}, std::move(graph)});
+    }
+    void clearRequests() {
+        requests.clear();
+        pendingPixels = 0;
+    }
     void queueMask(MaskRef plane = {}) {
         // Preserve dispatch order relative to SaveThumbSize and SaveCreate.
         std::size_t pixels = plane ? plane->alpha.size() : 0, count = 1;

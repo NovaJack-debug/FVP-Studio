@@ -71,6 +71,7 @@ class RenderReference(Reference):
     def __init__(self, image):
         super().__init__(image)
         self.sites = {}
+        self.sweep_budget = 5000000
         self.cpu.mem_map(METHODS, 4096, UC_PROT_READ | UC_PROT_EXEC)
         self.pack(TABLE, "<120I", *(METHODS + i * 4 for i in range(120)))
         for instance in (ADAPTER, DEVICE, BACK):
@@ -436,8 +437,9 @@ class RenderReference(Reference):
                  load_samples=None):
         """Keep the x86 threads, scene textures and device alive across sweeps.
 
-        Fixtures use fixed bindings created in the first frame. Only image I/O
-        is represented by metadata. The original code generates every draw.
+        Most fixtures use fixed bindings created in the first frame. A subclass
+        can override graph_source to execute real BIN loads and texture writes.
+        The original code generates every draw.
         """
         from controls_oracle import Controls
         from hcb import header
@@ -480,7 +482,7 @@ class RenderReference(Reference):
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
             resume = hasattr(self, "saves") and self.read(ENGINE+0xFD9, "<B")[0]
             self.run(0x43F61C if resume else 0x43F63B, 0x43F699,
-                     getattr(getattr(self, "mounted_mask", None), "budget", 5000000))
+                     self.sweep_budget)
             require(self.cpu.reg_read(ESP) == STACK, "unbalanced thread sweep")
             self.views[5] = list(self.read(VIDEO+0x2A8, "<2I"))
             if movie:

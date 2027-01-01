@@ -12,7 +12,8 @@ struct Image {
     int width = 0, height = 0, x = 0, y = 0, pivotX = 0, pivotY = 0, type = 0, frames = 1;
     std::array<int, 3> color{100, 100, 100};
 
-    explicit Image(Size size) : width(size.width), height(size.height) {
+    bool single = false;
+    explicit Image(Size size) : width(size.width), height(size.height), single(true) {
         check(width > 0 && height > 0 && width <= 4096 && height <= 4096, "blank graph dimensions");
         pixels.resize(std::size_t(width) * height);
     }

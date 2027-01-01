@@ -12,6 +12,7 @@
 #include "hd_scene.hpp"
 #include "../tests/card.h"
 #include "../tests/mask_pattern.hpp"
+#include "../tests/graph_pattern.hpp"
 #include "../tests/save_stage.hpp"
 #include "../tests/window_stage.hpp"
 #include <iomanip>
@@ -223,7 +224,8 @@ struct TextImage {
 };
 
 struct Counts {
-    U32 sharpExact = 0;
+    U32 nearestDiff = 0, sharpExact = 0, maxError = 0, errorExpected = 0, errorActual = 0;
+    int errorX = 0, errorY = 0;
     // Export RGB only from generated test shapes or the synthetic transition card.
     static constexpr int patchX = 3394, patchY = 2002, patchW = 48, patchH = 20;
     std::array<U32,patchW*patchH> patch{};
@@ -257,27 +259,43 @@ struct Counts {
     }
     void measure(IDirect3DSurface9* readback, Size area, int layout, int frame = 0, unsigned alpha = 0,
                  int scriptCounter = 0, const TextImage* text = nullptr,
-                 const MaskPattern* transition = nullptr) {
+                 const MaskPattern* transition = nullptr, const GraphPattern* graph = nullptr) {
         D3DLOCKED_RECT lock{};
         ok(readback->LockRect(&lock, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
         for (int y = 0; y < area.height; ++y) {
             const auto* line = reinterpret_cast<const U32*>(
                 static_cast<const BYTE*>(lock.pBits) + y * lock.Pitch);
-            if ((transition || (text && text->samplePatch)) && area.width == 3840 &&
-                y >= patchY && y < patchY+patchH)
+            const int left = graph ? 3776 : patchX, top = graph ? 2126 : patchY;
+            if ((graph || transition || (text && text->samplePatch)) && area.width == 3840 &&
+                y >= top && y < top+patchH)
                 for (int i = 0; i < patchW; ++i)
-                    patch[(y-patchY)*patchW+i] = line[patchX+i] & 0xffffffu;
+                    patch[(y-top)*patchW+i] = line[left+i] & 0xffffffu;
             for (int x = 0; x < area.width; ++x) {
-                const auto diff = line[x] ^ (transition ? transition->pixel(x,y) :
+                const auto diff = line[x] ^ (graph ? graph->pixel(x,y) : transition ? transition->pixel(x,y) :
                     text ? text->pixel(x,y,text->scale,text->sharp) :
                     scriptCounter ? windowPixel(scriptCounter, x, y) :
                     frame ? darken(slotPixel(frame, x, y), alpha) : expected_rgb(x, y, layout));
+                if (graph && x >= 3278 && y >= 1872 &&
+                    (line[x] & 0xFFFFFF) != graph->pixel(x,y,Opacity::Nearest)) ++nearestDiff;
                 if (text && area.width == 3840 && (line[x] & 0xFFFFFF) == text->pixel(x,y,2,true)) ++sharpExact;
                 checksum = fold_rgb(checksum, line[x]);
                 if (!(diff & 0xffff00)) ++stripes;
                 if (!(diff & 0xffffff)) {
                     ++exact;
                     continue;
+                }
+                if (graph) {
+                    const auto rgb = line[x]^diff;
+                    for (int s = 0; s < 24; s += 8) {
+                        const auto error = unsigned(std::abs(int((rgb>>s)&255) - int((line[x]>>s)&255)));
+                        if (error > maxError) {
+                            maxError = error;
+                            errorExpected = rgb;
+                            errorActual = line[x] & 0xffffff;
+                            errorX = x;
+                            errorY = y;
+                        }
+                    }
                 }
                 if (x % 256 == 255 || x % 256 == 0 || y % 256 == 255 || y % 256 == 0) ++seamErrors;
                 if (!x || !y || x + 1 == area.width || y + 1 == area.height) ++edgeErrors;
@@ -312,6 +330,9 @@ struct Probe {
     bool masked = false;
     unsigned maskReads = 0, maskCursor = 0, maskPixels = 0;
     const MaskPattern* maskTest = nullptr;
+    const GraphPattern* graphTest = nullptr;
+    bool alphaTest = false;
+    std::vector<BYTE> alphaValues;
     const fvp::Image* maskCard = nullptr;
     int slotFrame = 0, scriptCounter = 0;
     unsigned slotAlpha = 0;
@@ -363,7 +384,7 @@ struct Probe {
         factory.create(dev.p, w, h, use, D3DPOOL(pool), &t.tex.p);
         ok(t.tex->GetSurfaceLevel(0, &t.surf.p), "GetSurfaceLevel");
         if (id == plan.scene) ok(t.surf->GetDesc(&rt), "scene GetDesc");
-        if (pool != D3DPOOL_MANAGED || text.view) return;
+        if (pool != D3DPOOL_MANAGED || text.view || graphTest || alphaTest) return;
         const U32 bgTiles = ((req.image.size.width + w - 1) / w) * ((req.image.size.height + h - 1) / h);
         const bool front = overlay && id >= plan.firstImage + bgTiles;
         const Size size = front ? Size{513, 257} : req.image.size;
@@ -411,23 +432,83 @@ struct Probe {
                     std::size_t(lock.Pitch)*height, unsigned(lock.Pitch));
         ok(t.tex->UnlockRect(0), "UnlockRect(movie)");
     }
+    void alphaSurface(IDirect3DSurface9* surface, std::vector<BYTE>& pixels) {
+        D3DLOCKED_RECT lock{};
+        ok(surface->LockRect(&lock, nullptr, D3DLOCK_READONLY), "alpha inspection");
+        bool valid = true;
+        for (int y = 0; y < req.canvas.height; ++y) {
+            const auto* row = reinterpret_cast<const U32*>(static_cast<const BYTE*>(lock.pBits)+y*lock.Pitch);
+            for (int x = 0; x < req.canvas.width; ++x) {
+                const auto c = row[x]&0xffffff;
+                if (x < 256 && y < 256) {
+                    valid &= c == (c&255)*0x010101;
+                    pixels.push_back(BYTE(c));
+                } else valid &= !c;
+            }
+        }
+        ok(surface->UnlockRect(), "alpha inspection unlock");
+        check(valid && pixels.size() == 65536, "expected a 256-square neutral ramp");
+    }
+
+    void alphaSequence() {
+        const fvp::Program program({std::begin(graph_alpha_hcb), std::end(graph_alpha_hcb)});
+        auto vm = std::make_unique<fvp::Vm>(program);
+        auto& host = vm->host;
+        auto& d = host.display;
+        d.presentation.select(req.canvas, {req.monitor});
+        d.graphCapture = fvp::GraphCapture::Pixels;
+        std::vector<BYTE> data(32);
+        std::copy_n("NVSG",4,data.begin());
+        data[4] = data[6] = data[9] = data[10] = 1;
+        for (unsigned x = 0; x < 256; ++x)
+            data.insert(data.end(), {BYTE(255), BYTE(255), BYTE(255), BYTE(x)});
+        host.resources.direct.try_emplace("art/ramp",std::move(data));
+        fvp::Sample sample;
+        sample.client = req.canvas;
+        sample.ticks = 1;
+        sample.pointerOver = true;
+        unsigned remaining = 12000;
+        vm->runFrame(sample, [](const fvp::Vm&, fvp::Address){}, remaining, true);
+        alphaTest = true;
+        plan = Builder(req).layers(d, {{3, {256,1}, {}, {}, 0, host.graphRevisions[3]}});
+        check(plan.graphUpdates.size() == 1, "expected one ramp upload");
+        for (std::size_t i = 0; i < plan.calls.size(); ++i) {
+            if (i == plan.graphUpdates.front().before) textureUpdate(plan.graphUpdates.front());
+            execute(plan.calls[i]);
+        }
+        vm->finishFrame();
+        check(presents == 1 && quads == 255 && alphaValues.size() == 65536,
+              "incomplete opacity sweep");
+        std::cout << "{\"case\":\"alpha\",\"draws\":" << quads << ",\"values\":\""
+                  << std::hex << std::setfill('0');
+        for (auto value : alphaValues) std::cout << std::setw(2) << unsigned(value);
+        std::cout << std::dec << "\"}" << std::endl;
+    }
+
     void inspect() {
         // After EndScene and before Present. Never sample the composited desktop.
         ok(dev->GetRenderTargetData(surface(plan.scene), surface(1)), "read scene");
+        if (alphaTest) alphaSurface(surface(1),alphaValues);
         const int layout = masked ? CARD_MASK : overlay ? CARD_OVERLAY : CARD_BASE;
         image.measure(surface(1), req.canvas, layout, slotFrame, slotAlpha, scriptCounter,
-                      text.view ? &text : nullptr, maskTest);
+                      text.view ? &text : nullptr, maskTest, graphTest);
         Com<IDirect3DSurface9> cpu;
         ok(dev->CreateOffscreenPlainSurface(bb.Width, bb.Height, bb.Format, D3DPOOL_SYSTEMMEM,
                                             &cpu.p, nullptr), "create readback");
         ok(dev->GetRenderTargetData(back.p, cpu.p), "read back buffer");
+        if (alphaTest) {
+            std::vector<BYTE> output;
+            alphaSurface(cpu.p,output);
+            check(output == alphaValues, "ramp changed at presentation");
+            return;
+        }
         auto reference = text;
         if (reference.view && reference.scale == 1) {
             reference.scale = 2;
             reference.sharp = true;  // compare a 1080p upscale with the 4K reference
         }
         screen.measure(cpu.p, plan.output, layout, slotFrame, slotAlpha, scriptCounter,
-                       text.view ? &reference : nullptr, maskTest);
+                       text.view ? &reference : nullptr, maskTest, graphTest);
     }
     void applyMask(const Command& c) {
         const U32 cpu = c.args[0], w = c.args[1], h = c.args[2];
@@ -720,6 +801,90 @@ struct Probe {
             if (n.detail && (!high || legacy == 1))
                 check(screen.sharpExact < bb.Width*bb.Height, "text negative control was inconclusive");
         }
+    }
+
+    void textureUpdate(const fvp::TextureUpdate& change) {
+        change.eachTile([&](const fvp::TextureUpdate::Tile& tile) {
+            auto& entry = items.at(tile.id);
+            check(entry.tex.p && !devicePool.at(tile.id), "missing managed texture");
+            if (change.image.action == fvp::GraphAction::Release) {
+                entry.reset();
+                return;
+            }
+            D3DLOCKED_RECT lock{};
+            ok(entry.tex->LockRect(0, &lock, nullptr, 0), "Graph texture lock");
+            check(lock.Pitch >= change.surface.width*4, "short Graph pitch");
+            change.write(tile, static_cast<BYTE*>(lock.pBits), std::size_t(lock.Pitch)*change.surface.height,
+                         unsigned(lock.Pitch));
+            ok(entry.tex->UnlockRect(0), "Graph texture unlock");
+        });
+    }
+
+    void graphSequence(bool aligned) {
+        const auto* first = aligned ? std::begin(graph_hd_hcb) : std::begin(graph_uhd_hcb);
+        const auto* last = aligned ? std::end(graph_hd_hcb) : std::end(graph_uhd_hcb);
+        const fvp::Program program({first, last});
+        auto vm = std::make_unique<fvp::Vm>(program);
+        auto& host = vm->host;
+        auto& d = host.display;
+        Request r = req;
+        if (aligned) r.canvas = {1920,1080};
+        d.presentation.select(r.canvas, {r.monitor});
+        d.graphCapture = fvp::GraphCapture::Pixels;
+        GraphPattern::mount(host);
+        Builder builder(r);
+        GraphPattern expected;
+        graphTest = &expected;
+        unsigned remaining = 10000;
+        for (int ticks : graph_ticks) {
+            fvp::Sample s;
+            s.ticks = ticks;
+            s.client = r.monitor;
+            s.pointerOver = true;
+            vm->runFrame(s, [](const fvp::Vm&, fvp::Address){}, remaining, true);
+            r.ticks = host.clock.animationTicks;
+            check(d.presentation.request == r.mode && r.ticks == ticks, "unexpected graph timing");
+            std::vector<Binding> bound;
+            for (const auto& [id, img] : host.images)
+                bound.push_back({id, {img.width, img.height}, {img.x, img.y}, {img.pivotX, img.pivotY},
+                                 0, host.graphRevisions[id]});
+            const auto& native = builder.frame(d, std::move(bound));
+            plan = aligned ? doubleScene(native,true) : native;
+            ++expected.frame;
+            expected.ground = host.graphs[21] ? &host.images.at(21) : nullptr;
+            expected.glass = host.graphs[3] ? &host.images.at(3) : nullptr;
+            image = screen = Counts{};
+            auto it = plan.graphUpdates.begin();
+            const auto before = quads;
+            for (std::size_t i = 0; i <= plan.calls.size(); ++i) {
+                while (it != plan.graphUpdates.end() && it->before == i)
+                    textureUpdate(*it++);
+                if (i != plan.calls.size()) execute(plan.calls[i]);
+            }
+            check(it == plan.graphUpdates.end(), "late texture write");
+            vm->finishFrame();
+            unsigned live = 0;
+            for (U32 i = plan.firstImage; i < items.size(); ++i)
+                if (items[i].tex.p) ++live;
+            std::cout << "{\"case\":\"" << (aligned ? "aligned" : "direct") << "\",\"frame\":"
+                      << expected.frame << ",\"draws\":" << quads-before << ",\"live\":" << live
+                      << ",\"back\":[" << bb.Width << ',' << bb.Height << ']'
+                      << ",\"edits\":" << plan.graphUpdates.size() << ",\"scene_exact\":" << image.exact
+                      << ",\"back_exact\":" << screen.exact << ",\"max_error\":" << screen.maxError
+                      << ",\"nearest_diff\":" << screen.nearestDiff
+                      << ",\"scene_rgb32\":" << image.checksum << ",\"back_rgb32\":" << screen.checksum;
+            screen.writePatch();
+            std::cout << '}' << std::endl;
+            check(presents == unsigned(expected.frame) && image.checksum == screen.checksum &&
+                  image.exact == screen.exact, "Graph presentation mismatch");
+            if (screen.maxError > 1) {
+                std::cerr << "largest RGB channel error " << screen.maxError << " at " << screen.errorX
+                          << ',' << screen.errorY << " expected " << std::hex << screen.errorExpected
+                          << " got " << screen.errorActual << std::dec << '\n';
+                throw std::runtime_error("Graph reference mismatch");
+            }
+        }
+        graphTest = nullptr;
     }
 
     void maskSequence(const char* key, int adapter) {
@@ -1042,6 +1207,24 @@ int main(int argc, char** argv) {
         const bool square = (caps.TextureCaps & D3DPTEXTURECAPS_SQUAREONLY) != 0;
         if (argc == 2) {
             const std::string key = argv[1];
+            if (key == "--alpha") {
+                Request r;
+                r.canvas = r.monitor = {640,480};
+                r.mode = 0;
+                r.square = square;
+                Probe(r,factory,api.p,false).alphaSequence();
+                return 0;
+            }
+            if (key == "--graph") {
+                Request g;
+                g.canvas = g.monitor = {3840,2160};
+                g.square = square;
+                g.mode = 0;
+                Probe(g,factory,api.p,false).graphSequence(false);
+                g.mode = 1;
+                Probe(g,factory,api.p,false).graphSequence(true);
+                return 0;
+            }
             if (key == "--mask") {
                 Request m;
                 m.canvas = {1920,1080};
@@ -1057,7 +1240,7 @@ int main(int argc, char** argv) {
                 Probe(m,factory,api.p,false).maskSequence("aligned",2);
                 return 0;
             }
-            check(key == "--text" || key == "--text-fixture", "expected --mask, --text or --text-fixture");
+            check(key == "--text" || key == "--text-fixture", "expected --alpha, --graph, --mask, --text or --text-fixture");
             const bool real = key == "--text";
             Request r;
             r.canvas = {1920,1080};

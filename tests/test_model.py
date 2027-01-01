@@ -27,6 +27,8 @@ import catalog_cases
 import codepage_cases
 import text_stage
 import mask_cases as mc
+import graph_cases as gcases
+import reload_cases as reloads
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -909,6 +911,182 @@ class WindowTests(unittest.TestCase):
                                   (b"idle 4 5 6 ok driver lost", "unsupported window device"),
                                   (b"idle 1 0 0 recover invalid ok\nchild 15 0 0", "without render targets")]:
                 run(MODEL, ["pump",path,"1920x1080","2560x1440"], error, stdin=sample)
+
+
+class GraphFrameTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = gcases.sequence(MODEL,14)
+        cls.stats = read_json("graph_render")
+
+    def test_script_sources(self):
+        self.assertEqual((ROOT/"tests/graph_stage.hpp").read_text(encoding="ascii"), gcases.native_header())
+        self.assertEqual(self.stats["verified_profiles"], read_json("verification")["verified_profiles"])
+        self.assertEqual(len(self.rows), len(gcases.TICKS))
+
+    def test_operation_order_and_revisions(self):
+        expected = [
+            ["bgr","bgra"], [], ["tint"], ["parts","parts"], ["parts"], ["parts"], ["parts"],
+            ["release","bgra"], ["release","bgr"], ["release"], ["bgr","release","bgra"],
+            ["tint","tint","tint"], [], ["release","release"]]
+        resident = {}
+        targets = self.stats["cases"]["hd"]["frames"]
+        for row, actions, info in zip(self.rows,expected,targets,strict=True):
+            edits = row.get("graph_updates", [])
+            self.assertEqual([v["action"] for v in edits], actions)
+            self.assertEqual(len(row["calls"]), info["records"])
+            self.assertEqual(sum(c[0]=="draw" for c in row["calls"]), info["draws"])
+            for op in edits:
+                slot,act = op["slot"],op["action"]
+                binding = op["first"],op["revision"],op["size"]
+                if act in ("bgr","bgra"):
+                    self.assertNotIn(slot,resident)
+                    resident[slot] = binding
+                    self.assertEqual(row["calls"][op["before"]-1][0], "alloc")
+                elif act == "release":
+                    self.assertEqual(resident.pop(slot),binding)
+                    self.assertNotIn("sums",op)
+                    continue
+                else:
+                    self.assertEqual(resident[slot],binding)
+                w,h = op["size"]
+                data = op["argb"]
+                self.assertEqual(len(data),w*h*8)
+                values = [int(data[i:i+8],16) for i in range(0,len(data),8)]
+                self.assertEqual(op["sums"], [sum(values)&0xffffffff,
+                                  sum(i*v for i,v in enumerate(values,1))&0xffffffff])
+            self.assertEqual(sum(((w+255)//256)*((h+255)//256) for _,_,(w,h) in resident.values()),info["live"])
+        self.assertFalse(resident)
+        self.assertEqual([op["slot"] for op in self.rows[0]["graph_updates"]], [21,3])
+        self.assertEqual([(op["before"],op["first"]) for op in self.rows[10]["graph_updates"]],
+                         [(1,22),(1,22),(5,23)])
+
+    def test_four_tile_patch(self):
+        glass = self.rows[0]["graph_updates"][1]["argb"]
+        previous = self.rows[2]["graph_updates"][0]["argb"]
+        self.assertNotEqual(glass,previous)
+        for row in self.rows[3:7]:
+            for op in row["graph_updates"]:
+                self.assertEqual(op["patch"],[254,252,262,259])
+                current = op["argb"]
+                self.assertEqual(len(previous),len(current))
+                touched = set()
+                for y in range(259):
+                    i = y*262*8
+                    length = 262 if y < 252 else 254
+                    self.assertTrue(previous[i:i+8*length] == current[i:i+8*length])
+                    if y >= 252:
+                        for x in range(254,262):
+                            j = i+8*x
+                            if previous[j:j+8] != current[j:j+8]:
+                                touched.add((x//256,y//256))
+                self.assertEqual(len(touched),4)
+                previous = current
+        self.assertEqual(glass, self.rows[7]["graph_updates"][-1]["argb"])
+
+    def test_geometry_and_detail_levels(self):
+        adapted = gcases.sequence(MODEL,14,"--graph-updates","align-2x")
+        direct = gcases.sequence(MODEL,17,"--graph-updates")
+        small = gcases.sequence(MODEL,0,None)
+        for row, aligned, native, compact in zip(self.rows,adapted,direct,small, strict=True):
+            self.assertNotIn("graph_updates", compact)
+            self.assertEqual([{k:v for k,v in op.items() if k != "argb"}
+                              for op in row.get("graph_updates",[])],aligned.get("graph_updates",[]))
+            draws = lambda frame: [c for c in frame["calls"] if c[0] == "draw"]
+            self.assertEqual(draws(aligned)[:-1], draws(native))
+            self.assertEqual([edit.get("sums") for edit in native.get("graph_updates",[])],
+                             [edit.get("sums") for edit in aligned.get("graph_updates",[])])
+
+    def test_system_variable_color(self):
+        for base, mode in ((11,14),(37,17)):
+            rows = gcases.color_rows(MODEL,base,mode)
+            self.assertEqual(gcases.color_summary(rows), self.stats["colors"][str(base)])
+        f = Fixture(mode=14,counts=(2,0)).label("main").emit("init",0,0)
+        f.call("PrimSetTile",2,-1,1,2,3,4).call("PrimGroupIn",2,0)
+        data = f.call("ThreadNext").emit("ret").finish()
+        step, = gcases.sequence(MODEL,14,None,script=data,samples=[sample(1)])
+        self.assertEqual([c[1][4] for c in step["calls"] if c[0] == "solid"], [0])
+
+    def test_alpha_sweep(self):
+        row = gcases.ramp_prediction(MODEL)
+        draws = [c for c in row["calls"] if c[0] == "draw"]
+        self.assertEqual(len(row["calls"]), self.stats["ramp"]["records"])
+        self.assertEqual([d[1][4]>>24 for d in draws], list(range(1,256)))
+        self.assertEqual([d[1][1] for d in draws], [i-.5 for i in range(1,256)])
+        measured = bytes(gcases.modulate(x,y) for y in range(256) for x in range(256))
+        self.assertEqual(gcases.alpha_summary(measured),self.stats["alpha"])
+        self.assertEqual(measured[173*256+129],87)
+        self.assertEqual((173*129+127)//255,88)
+
+    def test_hardware_patches(self):
+        measured = self.stats["gpu"]
+        rows = measured["timeline"]
+        self.assertEqual(len(rows),len(gcases.TICKS))
+        self.assertEqual(measured["frames"],2*len(rows))
+        self.assertTrue(all(r["exact"] == 3840*2160 and r["max_error"] == 0 for r in rows))
+        self.assertEqual(sum(r["nearest_diff"] for r in rows),52608)
+        self.assertEqual(len({r["patch"] for r in rows[3:7]}),4)
+        self.assertEqual(rows[7]["rgb32"],rows[10]["rgb32"])
+        self.assertTrue(all(len(bytes.fromhex(x)) == 48*20*3 for x in measured["rgb24"]))
+
+
+class ReloadTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.stats = read_json("reload")
+        cls.cases = {n:reloads.run_case(MODEL,m,t,d) for n,m,t,d in reloads.CASES}
+
+    def test_native_reports_and_snapshots(self):
+        self.assertEqual(self.stats["verified_profiles"], read_json("verification")["verified_profiles"])
+        for name, mode, _, discard in reloads.CASES:
+            payloads = reloads.snapshots(MODEL,mode,discard)
+            expected = self.stats["cases"][name]
+            actual = reloads.report(self.cases[name],payloads)
+            self.assertEqual(actual,{k:expected[k] for k in actual})
+            self.assertEqual(expected["counts"]["clear"],expected["counts"]["release"])
+
+    def test_newer_bindings_retained(self):
+        for name, rows in self.cases.items():
+            edits = rows[4]["graph_updates"]
+            swap = next(t for t in edits if t["slot"] == 27)
+            self.assertIn(["texture",swap["first"]],rows[6]["calls"])
+            self.assertEqual(rows[6]["graph_updates"][0]["slot"],27)
+            edits = [t for t in rows[6]["graph_updates"] if t["action"] == "parts"]
+            self.assertEqual([t["slot"] for t in edits],[12,12])
+            self.assertEqual(self.stats["cases"][name]["parts_after_load"],
+                             [12, 0 if name == "discard" else 2, 0, 0])
+        self.assertNotEqual(self.cases["normal"][6]["graph_updates"][-1]["sums"],
+                            self.cases["discard"][6]["graph_updates"][-1]["sums"])
+
+    def test_load_order(self):
+        for name, rows in self.cases.items():
+            frame = rows[4]
+            entries = frame["graph_updates"]
+            last = entries[-1]
+            self.assertEqual((last["action"],last["slot"]),("parts",12))
+            if name == "instant":
+                self.assertEqual(last["before"],len(frame["calls"]))
+                self.assertNotIn("load",frame)
+            else:
+                fade = frame["load"]
+                self.assertEqual(len(fade),8 if name == "normal" else 2)
+                self.assertEqual(fade[len(fade)//2][0],last["before"])
+                self.assertEqual(frame["calls"][last["before"]],["begin"])
+            self.assertEqual([t["slot"] for t in entries if t["action"] == "tint"],[3,12])
+
+    def test_single_thumbnail(self):
+        for rows in self.cases.values():
+            for i in (2,4,8):
+                stage = next(t for t in rows[i]["graph_updates"]
+                             if t["slot"] == 22 and t["action"] != "release")
+                self.assertEqual(stage["size"], [96,72])
+                self.assertEqual(stage["surface"], [128,128])
+                self.assertEqual(stage["action"],"blank" if i==4 else "thumbnail")
+                self.assertEqual(stage["argb"] == "00000000"*96*72,i==4)
+                self.assertIn(["alloc", stage["first"],128,128,0,1], rows[i]["calls"])
+            a,b = (e["argb"] for row in rows for e in row.get("graph_updates", [])
+                   if e["action"] == "thumbnail")
+            self.assertEqual(a,b)
 
 
 class MaskTests(unittest.TestCase):

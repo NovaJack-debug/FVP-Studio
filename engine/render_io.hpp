@@ -89,6 +89,31 @@ inline void writePlan(std::ostream& out, const Plan& p) {
         if (!std::exchange(first, false)) out << ',';
         writeCommand(out, call);
     }
+    if (p.describeUpdates && !p.graphUpdates.empty()) {
+        out << "],\"graph_updates\":[";
+        first = true;
+        for (const auto& edit : p.graphUpdates) {
+            const auto& graph = edit.image;
+            out << (std::exchange(first,false) ? "{" : ",{") << "\"before\":" << edit.before
+                << ",\"slot\":" << graph.slot << ",\"revision\":" << graph.revision
+                << ",\"first\":" << edit.first << ",\"size\":[" << graph.size.width << ','
+                << graph.size.height << "],\"action\":\"" << graph.name() << '"';
+            if (graph.single)
+                out << ",\"surface\":[" << edit.surface.width << ',' << edit.surface.height << ']';
+            if (graph.action == GraphAction::Parts) {
+                const auto& r = graph.patch;
+                out << ",\"patch\":[" << r[0] << ',' << r[1] << ',' << r[2] << ',' << r[3] << ']';
+            }
+            if (graph.action != GraphAction::Release)
+                out << ",\"sums\":[" << graph.sum << ',' << graph.weighted << ']';
+            if (graph.pixels) {
+                out << ",\"argb\":\"" << std::hex << std::setfill('0');
+                for (auto c : *graph.pixels) out << std::setw(8) << c;
+                out << std::dec << std::setfill(' ') << '"';
+            }
+            out << '}';
+        }
+    }
     if (!p.masks.empty()) {
         out << "],\"mask_planes\":[";
         first = true;

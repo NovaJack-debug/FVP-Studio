@@ -54,6 +54,7 @@
 * `TextSize` 两项分开检查。正文 12 到 64，注音 8 到 32。示例先写 42、18，再写 84、36，原版保留第一组。给超界值时不会自动改成 64、32。
 * `TextBuff` 会给负值或非整数分量使用 8，内部缓冲建立函数对任一边大于 1024 的情况进入错误分支。零尺寸通过这处比较，能否成功创建纹理仍取决于后续设备逻辑。
 * 部分已读判断以字面量的文件偏移为键。把同一偏移传给 `TextPrint` 两次，第一次返回 true，第二次为 nil。重复文字位于不同偏移时分别计数。生成新 HCB 时，这也影响既有已读记录的对应关系。
+* [纹理更新](engine/graph_updates.hpp)与遮罩、缩略图共用一个按脚本调用顺序排列的队列。`sequence --graph-updates` 可查看槽位、代次与修改范围。[换图实验](graphics.md)也覆盖 `PrimSetTile` 编号 −1 从系统变量取色的路径。
 * [mask.hpp](engine/mask.hpp)装载 NVSG 类型 3。脚本触发的遮罩和缩略图在同一个队列里按调用顺序读回。[转场验证](masks.md)包括双次捕获和两次转场之间拍摄存档缩略图。
 * [glyph.hpp](engine/glyph.hpp)重写了掩模降采样和逻辑像素混色。两段函数分别独立对照。文字图层可以按已有纹理的几何信息提交。[文字排版](text.md)已覆盖注音、外字、换行及分帧显示，Windows 可选用 [GDI](engine/system_font.cpp)。[可见文字层](engine/text_layer.hpp)按实际上传的列更新，[双倍适配](engine/hd_scene.hpp)只修改生成后的绘制命令。
 
@@ -69,6 +70,7 @@
 | [semantics](db/semantics.json) 与 [verification](db/verification.json) | 指令名、注册名对应实现位置、说明、样例次数和轨迹摘要。 |
 | [trace](db/trace.json) | 状态数组的列名。帧头用 7 作为导出标记，仅供轨迹阅读。 |
 | [render_trace](db/render_trace.json) | `render` 与 `scene` 的输出约定。按 `calls` 每行首项查 `arguments`，使用 `vertices` 解释四边形的四个顶点。 |
+| [graph_render](db/graph_render.json) | `cases` 按三种画布给出图块操作和绘制次数，`gpu.timeline` 的 `patch` 是 `gpu.rgb24` 的零起始下标。`alpha` 单独统计透明度组合。 |
 | [renderer](db/renderer.json) | `callsites[].rva` 对应函数索引间接调用的 `at`，`offset` 为 x86 COM 虚表字节偏移。`tests` 以场景名连接离线回归。 |
 | [hardware](db/hardware.json) | `probe` 为显卡重放计数，`player` 为原引擎独立副本的分组结果，统计定义见[证据说明](renderer.md#怎样判断证据强度)。 |
 | [images](db/images.json) 与 [cg_path](db/cg_path.json) | 用样本 id 连接图头计数与 HCB 投影参数。`hcb_offset` 可传给 `tools/read.py lift` 的 `--at`。 |

@@ -24,7 +24,7 @@ class MountedMask:
         require(all(len(alpha) == n and len(target) == len(seed) for alpha, target in planes),
                 "masked test size")
         r.mounted_mask = self
-        self.budget = 400000000 if n > 1920*1080 else 90000000
+        r.sweep_budget = 400000000 if n > 1920*1080 else 90000000
         self.files = ResourceProbe(r, mounts, limit=0x800000 if n > 1920*1080 else 0x400000)
         for ptr, length in ((MASK, n), (PIXELS, len(seed))):
             r.cpu.mem_map(ptr, (length + 4095) & ~4095, RW)

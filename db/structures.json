@@ -219,7 +219,7 @@
       {"offset":42,"type":"i16","name":"first","note":"组内首个子节点","evidence_rva":251532},
       {"offset":44,"type":"i16","name":"last","note":"组内最后一个子节点","evidence_rva":251536},
       {"offset":46,"type":"i16","name":"resource","note":"图片或雪效果编号","evidence_rva":244992},
-      {"offset":48,"type":"i16","name":"tile","note":"色块参数","evidence_rva":245312},
+      {"offset":48,"type":"i16","name":"tile","note":"0 至 255 查调色板，−1 取系统变量 5 至 8","evidence_rva":245312},
       {"offset":50,"type":"i16","name":"text","note":"文本槽编号","evidence_rva":245184}
     ]
   },

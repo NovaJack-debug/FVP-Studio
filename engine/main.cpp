@@ -331,6 +331,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     std::bitset<4096> declared;
     bool pendingMovie = false;
     int hdPass = 0;
+    auto edits = GraphCapture::Layout;
     std::string family;
     LoadTiming timing;
     for (const auto& arg : args) {
@@ -343,6 +344,9 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         } else if (arg.substr(0,5) == "font=") {
             check(family.empty() && arg.size() > 5, "expected one font family");
             family = arg.substr(5);
+        } else if (arg == "--graph-updates" || arg == "--graph-pixels") {
+            check(edits == GraphCapture::Layout, "choose one Graph detail level");
+            edits = arg == "--graph-pixels" ? GraphCapture::Pixels : GraphCapture::Summary;
         } else if (arg == "center-zero") {
             req.center.accept(0);
         } else if (arg == "preview") {
@@ -395,6 +399,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     vm->host.parts.sheets = std::move(sheets);
     auto& d = vm->host.display;
     d.presentation.select(req.canvas, {monitor});
+    d.graphCapture = edits;
     for (const auto& entry : vm->host.images)
         check(!declared.test(entry.first), "duplicate Graph slot");
     render::Builder renderer(req);
@@ -412,7 +417,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             if (img.pixels.empty()) continue;
             ready.set(id);
             loaded.push_back({id, {img.width, img.height}, {img.x, img.y}, {img.pivotX, img.pivotY},
-                              0, vm->host.graphRevisions[id]});
+                              0, vm->host.graphRevisions[id], img.single});
         }
         check(ready == vm->host.graphs, "provide SLOT=WIDTHxHEIGHT for every loaded Graph");
         for (int i = 0; i < int(d.text.size()); ++i) {
@@ -444,21 +449,32 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         const auto& first = paint(nullptr);
         vm->host.movie.advance();
         req.mask = {};
-        if (!timing.enabled() || !vm->host.saves.load) {
+        if (!vm->host.saves.load) {
             render::writePlan(std::cout, first);
             vm->finishFrame();
             return;
         }
         render::Plan batch = first;
-        vm->finishFrame(timing, [&](const LoadFrame& fade) {
-            const auto& sub = paint(&fade);
+        auto append = [&](const render::Plan& sub) {
             check(batch.calls.size() + sub.calls.size() <= 500000, "load command budget");
-            batch.load.push_back({int(batch.calls.size()), fade.ticks, fade.kind, fade.elapsed,
-                                  fade.alpha, int(vm->mixerTicks)});
+            for (auto change : sub.graphUpdates) {
+                change.before += batch.calls.size();
+                batch.graphUpdates.push_back(std::move(change));
+            }
             batch.calls.insert(batch.calls.end(), sub.calls.begin(), sub.calls.end());
             batch.masks.insert(batch.masks.end(), sub.masks.begin(), sub.masks.end());
             batch.success = batch.success && sub.success;
+        };
+        vm->finishFrame(timing, [&](const LoadFrame& fade) {
+            const auto& sub = paint(&fade);
+            // Slot reloads precede the first clock poll of the incoming phase.
+            const auto start = std::find_if(sub.calls.begin(), sub.calls.end(),
+                [](const auto& c) { return c.op != render::Op::Alloc; });
+            batch.load.push_back({int(batch.calls.size() + (start-sub.calls.begin())),
+                                  fade.ticks, fade.kind, fade.elapsed, fade.alpha, int(vm->mixerTicks)});
+            append(sub);
         });
+        if (!timing.enabled()) append(renderer.reload(d));
         render::writePlan(std::cout, batch);
     };
     if (sequence) {
@@ -1429,7 +1445,7 @@ int main(int argc, char** argv) {
                          " | font-list 128|134 [--system] | codepage <number>"
                          " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [--text-pixels] [--hd-text]"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [--graph-updates|--graph-pixels] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;

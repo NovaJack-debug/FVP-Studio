@@ -198,6 +198,18 @@ frame.onload = () => {
     get("maskHeight").value = "1440";
     get("maskHeight").onchange();
     check(get("maskCompare").innerText.includes("3,686,400 / 3,686,400"), "mask repair");
+    check(get("graphIndex").innerText === "5 / 14" && !get("patchBox").hidden, "graph initial frame");
+    const beforePatch = get("graphCrop").toDataURL();
+    get("graphNext").click();
+    check(get("graphCrop").toDataURL() !== beforePatch && get("graphCaption").innerText.includes("16 毫秒"),
+          "graph interpolation");
+    get("graphFrame").value = 11;
+    get("graphFrame").oninput();
+    check(get("patchBox").hidden && get("graphCaption").innerText.includes("连续换图"), "replaced graph");
+    check(get("alphaReading").innerText.includes("87") && get("alphaReading").innerText.includes("88"), "alpha rule");
+    get("graphLayer").value = "255";
+    get("graphLayer").oninput();
+    check(get("alphaReading").innerText.includes("一致") && get("graphLayerN").textContent === "255", "opaque");
     check(get("wipeTiming").innerText.includes("500 ms") && get("wipePanels").innerText.includes("8,292,776"),
           "soft mask frame");
     const crop = id => get(id).toDataURL();

@@ -33,6 +33,7 @@ struct Binding {
     Point origin{}, pivot{};
     U32 first = 0;
     unsigned revision = 0;
+    bool single = false;
 };
 // Both offsets start at -0.5. The startup test can clear them together.
 // A later successful sample does not restore an offset cleared earlier.
@@ -82,6 +83,8 @@ struct Plan {
     Point offset{};
     std::array<Size, 6> views{};
     std::vector<Command> calls;
+    std::vector<TextureUpdate> graphUpdates;
+    bool describeUpdates = false;
     std::vector<MaskRef> masks; // one plane for each mounted capture in call order
     std::vector<std::array<int, 6>> load;
     std::vector<std::array<U32, 7>> hdLayers; // optional 2x model, first draw of the sweep
@@ -267,6 +270,32 @@ class Builder {
         if (!plan.firstImage) plan.firstImage = first;
         for (int i = 0; i < rows * cols; ++i) allocate(tex, 1);
         return first;
+    }
+    Size graphSurface(const Binding& item) const {
+        return item.single ? backing(item.size, req.square) : Size{256,256};
+    }
+    void graphUpdate(GraphUpdate image) {
+        const int slot = image.slot;
+        const auto old = resident.find(slot);
+        if (image.load() || image.action == GraphAction::Release) {
+            if (old != resident.end()) {
+                const auto& item = old->second;
+                GraphUpdate drop{GraphAction::Release, slot, item.revision, item.size};
+                drop.single = item.single;
+                plan.graphUpdates.push_back({plan.calls.size(), item.first, drop, graphSurface(item)});
+                resident.erase(old);
+            }
+            if (!image.load()) return;
+            const auto first = allocateImage(image.size, image.single);
+            resident.emplace(slot, Binding{slot, image.size, {}, {}, first, image.revision, image.single});
+        }
+        const auto it = resident.find(slot);
+        if (image.action == GraphAction::Parts && it != resident.end())
+            image.revision = it->second.revision;
+        check(it != resident.end() && equal(image.size, it->second.size) &&
+              image.revision == it->second.revision, "Graph edit on a stale texture");
+        image.single = it->second.single;
+        plan.graphUpdates.push_back({plan.calls.size(), it->second.first, image, graphSurface(it->second)});
     }
     void texturedState(U32 id, int blend) {
         add(Op::Render, 19, 5);
@@ -499,6 +528,19 @@ public:
         frame(display, std::move(images));
         return std::move(plan);
     }
+    // When the load loops are skipped, the EXE still replaces the saved
+    // texture slots at the end of the sweep, after copying scene to history.
+    const Plan& reload(Display& display) {
+        plan.calls.clear();
+        plan.graphUpdates.clear();
+        plan.masks.clear();
+        for (const auto& request : display.requests) {
+            check(request.type == Display::Capture::Graphic, "unexpected readback while restoring slots");
+            graphUpdate(request.graph);
+        }
+        display.clearRequests();
+        return plan;
+    }
     // A sequence reuses the device, the three scene textures, and unchanged
     // image slots. The caller consumes each command list before the next frame.
     const Plan& frame(Display& display, std::vector<Binding> images, const LoadFrame* load = nullptr) {
@@ -511,9 +553,14 @@ public:
         }
         // These calls happen synchronously, in dispatch order, before BeginScene.
         plan.masks.clear();
+        plan.graphUpdates.clear();
+        plan.describeUpdates = display.graphCapture == GraphCapture::Summary ||
+                               display.graphCapture == GraphCapture::Pixels;
         unsigned captures = 0;
         for (const auto& request : display.requests) {
-            if (request.type == Display::Capture::Thumbnail) {
+            if (request.type == Display::Capture::Graphic) {
+                graphUpdate(request.graph);
+            } else if (request.type == Display::Capture::Thumbnail) {
                 preview(true);
             } else if (request.type == Display::Capture::Resize) {
                 const auto size = request.size;
@@ -530,7 +577,7 @@ public:
                 add(Op::Upload, 1, plan.auxiliary);
             }
         }
-        display.requests.clear();
+        display.clearRequests();
         if (!captures) check(!req.mask.width && !req.mask.height, "no mask requested");
         if (!plan.masks.empty())
             check(plan.masks.size() == captures && !req.mask.width && !req.mask.height,
@@ -545,8 +592,9 @@ public:
             slots[binding.slot] = &binding;
             const auto old = resident.find(binding.slot);
             if (old != resident.end() && old->second.revision == binding.revision &&
-                equal(old->second.size, binding.size)) binding.first = old->second.first;
-            else binding.first = allocateImage(binding.size, binding.slot >= 4096);
+                equal(old->second.size, binding.size) && binding.single == old->second.single)
+                binding.first = old->second.first;
+            else binding.first = allocateImage(binding.size, binding.slot >= 4096 || binding.single);
             if (binding.slot >= 4096) plan.textHandles[binding.slot-4096] = binding.first;
             updated.emplace(binding.slot, binding);
         }
@@ -555,8 +603,8 @@ public:
         display.walk([&](int, const Primitive& p, int x, int y) {
             if (p.kind == 2) {
                 if (!p.alpha) return;
-                check(p.tile >= 0 && p.tile <= 255, "dynamic tile color is not modeled");
-                solid(p, x, y, display.palette[p.tile]);
+                check(p.tile >= -1 && p.tile <= 255, "unknown solid color");
+                solid(p, x, y, p.tile == -1 ? display.systemColor : display.palette[p.tile]);
                 return;
             }
             if (p.kind == 7) {
@@ -576,7 +624,7 @@ public:
             if (!binding) return; // unloaded Graph or Text
             Sprite image;
             image.size = binding->size;
-            image.single = special || slot >= 4096;
+            image.single = special || slot >= 4096 || binding->single;
             image.origin = binding->origin;
             image.pivot = binding->pivot;
             image.parent = {x, y};

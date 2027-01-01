@@ -109,7 +109,7 @@ struct Saves {
 
     // 0x438860 reads the file, even if a newer header is cached by SaveWrite.
     void thumbnail(int index, int id, Size size, Images& images, std::bitset<4096>& graphs,
-                   std::array<unsigned, 4096>& revisions) {
+                   std::array<unsigned, 4096>& revisions, Display* display = nullptr) {
         auto it = files.find(index);
         if (it == files.end()) return;
         const auto& data = it->second->bytes;
@@ -119,6 +119,8 @@ struct Saves {
         images.insert_or_assign(id, Image(size, data.data() + p));
         graphs.set(id);
         ++revisions[id];
+        if (display) display->queueGraph(GraphAction::Thumbnail, id, revisions[id], size,
+                                         &images.at(id).pixels, {}, true);
         lastGraph = id;
         lastSize = size;
         lastPixels = 0;
@@ -126,7 +128,7 @@ struct Saves {
         for (auto c : images.at(id).pixels) lastPixels += ++n * c;
     }
 
-    Value request(Api api, const Value* a, Values& values, bool& pause, Size size, Images& images,
+    Value request(Api api, const Value* a, Values& values, bool& pause, Display& display, Images& images,
                   std::bitset<4096>& graphs, std::array<unsigned, 4096>& revisions) {
         if (api == Api::SaveCreate) {
             if (within(a[0], 0, 2) && a[1].text()) labels[a[0].bits] = values.text(a[1]);
@@ -179,7 +181,7 @@ struct Saves {
                 return Value::integer(h.date[op-7]);
             }
             if (op == 13 && it != cache.end() && within(a[2], 0, 4095))
-                thumbnail(index, a[2].integer(), size, images, graphs, revisions);
+                thumbnail(index, a[2].integer(), display.thumbnail, images, graphs, revisions, &display);
         }
         return {};
     }

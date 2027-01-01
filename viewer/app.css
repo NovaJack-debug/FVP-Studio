@@ -151,6 +151,11 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
 .maskcase:first-child .heatmap div{background:color-mix(in srgb,#24373d,#96511a calc(100% * var(--fill)))}
 .maskcase .mono{font-size:16px}
 .wipe-crop{display:block;width:100%;height:auto;image-rendering:pixelated;margin:12px 0;border-radius:4px}
+.graph-crop{position:relative}
+.graph-crop i{position:absolute;left:66.6667%;top:50%;width:16.6667%;height:35%;outline:2px solid #fff;box-shadow:0 0 0 3px #062d32;pointer-events:none}
+.alpha-map{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.alpha-map canvas{width:min(256px,100%);height:auto;image-rendering:pixelated;cursor:crosshair;border-radius:6px}
+.alpha-map b{display:block;font:600 24px/1.4 var(--mono);margin-bottom:10px}
 .sampleline{display:flex;align-items:center;gap:18px;margin-top:12px;flex-wrap:wrap}
 .samplegrid{display:grid;grid-template-columns:repeat(4,20px);gap:1px;border:3px solid var(--navy);background:#47636a;border-radius:6px;overflow:hidden}
 .samplegrid i{background:var(--navy);height:20px}

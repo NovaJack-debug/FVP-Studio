@@ -1,5 +1,17 @@
 {
-  "version": 6,
+  "version": 7,
+  "graph_updates": {
+    "before": "zero-based calls index before which to apply this operation, len(calls) for a trailing edit",
+    "action": ["release", "bgr", "bgra", "tint", "parts", "thumbnail", "blank"],
+    "surface": "optional [width, height] of one padded texture, otherwise 256 by 256 tiles",
+    "slot": "script Graph slot",
+    "revision": "load generation within the slot",
+    "first": "first managed texture ID, followed in 256-square row-major tile order",
+    "size": ["width", "height"],
+    "patch": ["left", "top", "right_exclusive", "bottom_exclusive"],
+    "sums": ["argb_sum_u32", "argb_one_based_weighted_sum_u32"],
+    "argb": "optional full image, row-major AARRGGBB hex after this edit, unpadded"
+  },
   "mask_planes": ["source_width", "source_height", "sum_u32", "one_based_weighted_sum_u32"],
   "mask_2x": ["system_memory", "width", "height", "source_width", "source_height"],
   "load": ["first_command_index", "fade_delta_ms", "state_after_draw", "elapsed_ms", "black_alpha_or_minus_one", "mixer_delta_ms"],

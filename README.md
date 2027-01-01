@@ -14,13 +14,15 @@
 
 [遮罩转场的 19 帧对照](masks.md)用两种 1080p 灰度图检查上一帧的保存、透明度与显卡采样。校正后的 4K 场景在硬切、渐变和两次切换边界均与参考像素一致。
 
+[换图与透明度](graphics.md)追踪同一张图在两个图层上的变化。实测 14 帧局部更新与 65,536 组透明度，区分 EXE 计算的色块颜色和显卡混色。
+
 ## 还原进度
 
 [按模块查看完成度、剩余项目和高频缺口](progress.md) · [机器可读进度](db/progress.json) · [连续九帧实验](runtime.md)
 
 工程目标是独立运行七作，并正确处理画面、输入和存读档。进度表分别给出模块估计、已验证的接口数、静态脚本覆盖和待做清单。接口有样例只说明选定路径通过对照。
 
-[存读档实测](save.md)使用每作 22 份原创快照核对 31 段数据。连续八帧 [4K 读档实验](renderer.md#存档预览与主画面)区分上一帧的缩略图与帧末保存的运动进度。[读档过场](renderer.md#读档时的两段黑幕)另有八次呈现，可对照黑幕透明度与场景坐标。
+[存读档实测](save.md)使用每作 22 份原创快照核对 31 段数据。连续八帧 [4K 读档实验](renderer.md#存档预览与主画面)区分上一帧的缩略图与帧末保存的运动进度。[读档后换图](save.md#读档时的纹理)对比旧档没记录的图像和局部表情分别如何处理。[读档过场](renderer.md#读档时的两段黑幕)另有八次呈现，可对照黑幕透明度与场景坐标。
 
 ## 可运行的原版引擎模型
 
@@ -28,6 +30,7 @@
 
 | 想做什么 | 入口 |
 | --- | --- |
+| 跟踪重载、调色、局部表情和透明度 | [换图实验](graphics.md) · [纹理更新](engine/graph_updates.hpp) · [混色参考](engine/blend.hpp) · [逐帧数据](db/graph_render.json) |
 | 跟踪遮罩读入、缩略图与转场 | [遮罩与颜色](masks.md) · [平面实现](engine/mask.hpp) · [逐帧回读](db/masks.json) |
 | 从图层、投影和纹理追到后缓冲 | [渲染器](engine/renderer.hpp) · [渲染记录](db/renderer.json) · [显卡实测](db/hardware.json) |
 | 看窗口切换、设备中断与重置重试 | [处理顺序](renderer.md#切换窗口与设备恢复) · [C++ 模型](engine/device.hpp) · [原版对照](tools/device_oracle.py) |
@@ -46,7 +49,7 @@
 | 看 Ogg 循环与自然停止 | [游标实验](streams.md) · [C++ 模型](engine/stream.cpp) · [原版对照](tools/stream_oracle.py) · [逐步记录](db/streams.json) |
 | 查看声音别名、口型、渐变和影片查询 | [音视频实验](media.md) · [声音](engine/sound.hpp) · [口型](engine/lips.hpp) · [影片](engine/movie.hpp) |
 | 追踪输入、动画、局部纹理与雪花 | [输入与计时](engine/controls.hpp) · [运动](engine/motion.hpp) · [图像](engine/graph.hpp) · [局部帧](engine/parts.hpp) · [雪花](engine/snow.hpp) |
-| 交互查看还原进度、九帧轨迹、逐列文字显示、媒体状态和掩模实验 | 按[构建步骤](verification.md)生成并打开 `build/FVP-Engine-Research.html` |
+| 交互查看还原进度、九帧轨迹、逐列文字显示、媒体状态、掩模、换图和透明度实验 | 按[构建步骤](verification.md)生成并打开 `build/FVP-Engine-Research.html` |
 
 七个[固定构建](db/profiles.json)的 EXE 共用一套已定位入口。静态扫描覆盖 6,018,404 条脚本指令。使用原创输入对照原版 x86 指令，40 种指令与 149 个注册名都有行为样例，其中 4 个名称共用一个空实现。具体步数和调用名覆盖见[动态对照](progress.md)，另有 175 组字形、221,347 条规范化渲染记录、161 轮设备状态对照及 1,673 轮窗口循环。实验记录还包括 22 组双架构显卡重放、[启动校准的白点实验](renderer.md#启动时如何校准半像素)和 129 次独立副本运行。
 

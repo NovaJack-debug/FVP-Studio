@@ -2069,6 +2069,18 @@ if __name__ == "__main__":
     import catalog_cases
     import codepage_cases
     import mask_cases
+    import reload_cases
+    (output.parent / "reload.hcb").write_bytes(reload_cases.restore_stage())
+    (output.parent / "reload.bin").write_bytes(reload_cases.assets())
+    (output.parent / "reload.frames").write_text(frame_text(reload_cases.timeline()),
+                                                  encoding="ascii", newline="\n")
+    import graph_cases
+    (output.parent / "tiles.hcb").write_bytes(graph_cases.stage())
+    (output.parent / "tiles.bin").write_bytes(graph_cases.pack())
+    (output.parent / "tiles.frames").write_text(frame_text(graph_cases.timeline(14)),
+                                                 encoding="ascii", newline="\n")
+    (output.parent / "alpha.hcb").write_bytes(graph_cases.ramp())
+    (output.parent / "alpha.nvsg").write_bytes(graph_cases.ramp_asset())
     (output.parent / "masks.hcb").write_bytes(mask_cases.stage())
     (output.parent / "masks.bin").write_bytes(mask_cases.pack(mask_cases.HD))
     (output.parent / "masks.frames").write_text(frame_text(mask_cases.timeline(mask_cases.HD)),

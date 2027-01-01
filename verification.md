@@ -11,7 +11,7 @@
 * 在「画布与全屏」里选 0x0E 和「仅 4K」，再切换到「1080p 和 4K」。观察初始化请求的变化。
 * 在「字形合成」里切换白色笔画的左右位置。每个逻辑像素只用一个平均值时，两种排列得到相同结果。
 * 在「系统调用」中输入 `PrimSetXY` 或 `0x43BFA0`。点击处理入口进入函数索引。页面只含接口、结构、汇总数据和原创示例轨迹。
-* 在「4K 渲染实测」切换原生画布、透明前景、全屏适配、上一帧、影片原尺寸和补齐、遮罩、预览和放大对照。选择图块查看坐标与 UV。下方可切换 1440p 和 4K 对比两项实验修复。
+* 在「4K 渲染实测」切换原生画布、透明前景、全屏适配、上一帧、影片原尺寸和补齐、遮罩、预览和放大对照。选择图块查看坐标与 UV。下方可切换 1440p 和 4K 对比两项实验修复。拖动[换图实验](graphics.md)的帧号，观察跨四块纹理的局部变动。将纹理、图层透明度分别设为 129、173，检查本机回读值与简单取整的差别。
 * 在「动画与线程」里选择渐入与淡出、[流式缓冲](streams.md)、口型切换或影片事件。复现命令及注入的输入见[音视频实验](media.md)。
 
 ## 从源码生成
@@ -81,7 +81,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 112 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 123 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [函数索引](tools/flow.py) | 追踪指定的 565 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
 | [字体列表](tests/catalog_diff.py) | 每作重放 289 条回调，比较 116 次选字和 732,608 个文字像素。另有 4 次跨启动检查。 | 模拟回调可重复验证。真实枚举在本机调用，列表不入库。 |
@@ -91,6 +91,8 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
+| [读档时的纹理](save.md#读档时的纹理) | 每作 30 轮和 40 次呈现，逐字节核对 9 份测试存档和 39,669,760 字节的纹理测试区。 | 在内存中传递合成缩略图和原版同构的自制存档。 |
+| [图像到显卡](graphics.md) | 每作 55 帧，核对 9,396 条记录和 58,040,320 字节的图块。 | 双架构另各回读 28 帧和 65,536 组透明度。混色表达式只对本机及所测状态验证。 |
 | [遮罩与缩略图](masks.md) | 每作 65 帧，10 次捕获，核对 13,271 条记录和 90,565,640 字节的含填充表面。 | 4K 画布在模式读取后提供。双架构研究程序另各回读 76 帧。 |
 | [像素中心](tools/calibration_oracle.py) | 每作独立覆盖 256 种蓝色值、16 / 28 / 64 字节行距、读回失败、连续两次校准与目标恢复。 | 校准命令单独统计。显卡重放四个白点对照，用另一张纹理和位置变化辨别读回成败。 |
 | [设备状态](tests/device_cases.py) | 每作 7 组、23 轮。检查是否执行脚本、设备和窗口模式、目标释放重建、睡眠请求、转场与异常入口。 | 设备返回值由测试提供。只运行脚本轮询前的检查与轮询后的模式切换，异常止于建立错误对象之前。 |
@@ -114,8 +116,10 @@ python -m pip install -r tools/requirements.txt
 python tools/flow.py @games
 python tests/differential.py @games
 python tests/render_diff.py @games
+python tests/graph_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/mask_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/slot_diff.py @games
+python tests/reload_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/settings_diff.py @games
 python tests/window_diff.py @games
 python tests/stream_diff.py @games --also-model build/fvp-model-x86.exe

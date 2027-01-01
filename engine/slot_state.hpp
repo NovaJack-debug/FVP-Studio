@@ -80,13 +80,13 @@ struct SaveState {
             auto& g = graphs[id];
             g.ready = 1;
             g.fromFile = !image.path.empty();
+            g.single = image.single;
             if (g.fromFile) {
                 g.path = assetName(image.path);
                 for (int i = 0; i < 3; ++i) g.tone[i] = Byte(image.color[i]);
             } else {
                 g.width = slot::U16(image.width);
                 g.height = slot::U16(image.height);
-                g.single = 1;
             }
             bytes += sizeof(g) + 64;
         }
@@ -138,13 +138,14 @@ struct SaveState {
                 record();
             }
         }
-        // The file holds the source alias and the last tint, never the pixels.
-        // --nvsg supplies the source directly, so retain those unmounted cards.
-        for (auto* bank : {&host.images, &host.parts.sheets}) {
-            if (res.enabled()) bank->clear();
-            else for (auto& entry : *bank) entry.second.pixels.clear();
-        }
-        std::size_t total = 0;
+        // 0x291D9 skips an absent Graph. It leaves a newer binding in that
+        // slot usable. Parts, in contrast, frees an absent sheet (0x2D851).
+        if (res.enabled()) host.parts.sheets.clear();
+        else for (auto& entry : host.parts.sheets) entry.second.pixels.clear();
+        std::uint64_t total = 0;
+        for (const auto& [id, image] : host.images)
+            if (!graphs.count(id)) total += image.source.empty() ? image.pixels.size()*4 : image.source.size();
+        check(total <= (128u << 20), "retained image budget exceeded");
         auto rebuild = [&](Images& bank, int id, const slot::String& saved, const auto& tone) {
             const auto path = saved.text();
             if (res.enabled()) {
@@ -158,22 +159,33 @@ struct SaveState {
             check(total <= (128u << 20), "restored image budget exceeded");
             image.path = path;
             image.upload();
+            if (&bank == &host.images) {
+                image.single = graphs.at(id).single != 0;
+                host.queueImage(id, image);
+            }
             Value args[] = {Value::integer(tone[0]), Value::integer(tone[1]), Value::integer(tone[2])};
             image.tint(args);
+            if (&bank == &host.images)
+                host.display.queueGraph(GraphAction::Tint, id, host.graphRevisions[id],
+                                         {image.width, image.height}, &image.pixels);
         };
-        host.graphs.reset();
         for (const auto& [id, g] : graphs) {
+            ++host.graphRevisions.at(id);
             if (g.fromFile) rebuild(host.images, id, g.path, g.tone);
             else {
                 total += std::size_t(g.width)*g.height*4;
                 check(total <= (128u << 20), "restored image budget exceeded");
-                host.images.insert_or_assign(id, Image(Size{g.width,g.height}));
+                auto& image = host.images.insert_or_assign(id, Image(Size{g.width,g.height})).first->second;
+                image.single = g.single != 0;
+                host.display.queueGraph(GraphAction::Blank, id, host.graphRevisions[id],
+                                        {g.width,g.height}, &image.pixels, {}, image.single);
             }
             host.graphs.set(id);
-            ++host.graphRevisions.at(id);
         }
         auto& parts = host.parts;
-        parts.slots = {};
+        // Only the pause byte is reset on an absent sheet. The previous
+        // graph assignment and selected frame survive the load.
+        for (auto& slot : parts.slots) slot.paused = false;
         for (const auto& [id, s] : sheets) {
             rebuild(parts.sheets, id, s.path, s.settings);
             parts.slots.at(id) = {s.first, s.second, s.settings[3]!=0};

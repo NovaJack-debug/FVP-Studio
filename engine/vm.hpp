@@ -33,10 +33,16 @@ struct Vm {
     void writeSettings() {
         systemFile = settings::File::capture(code, globals, host);
     }
+    // Engine::VolatileInt, RVA 0x37210. System variables start after
+    // ordinary globals. For short synthetic declarations, read missing slots as nil.
+    std::uint32_t systemInt(unsigned index) const {
+        if (index >= code.transient) return 0;
+        const auto& value = globals[code.globals + index];
+        return value.is(Tag::Int) ? value.bits : 0;
+    }
     int textSpeed(const TextState& t) const {
         if (t.speed >= 0) return t.speed;
-        if (!code.transient || !globals[code.globals].is(Tag::Int)) return 0;
-        return Value{Tag::Int, globals[code.globals].bits * 700u}.integer();
+        return Value{Tag::Int, systemInt(0) * 700u}.integer();
     }
     bool forceText() const { return (host.input.state & 2) || host.clock.pulse; }
     void finishFrame() { finishFrame(LoadTiming{}, [](const LoadFrame&) {}); }
@@ -76,6 +82,10 @@ struct Vm {
             int owner = layout.advance(i, slot, textSpeed(slot), ticks, host.input, forceText());
             if (owner >= 0) threads.at(unsigned(owner)).state &= ~Thread::Printing;
         }
+        // DrawPrimitive, RVA 0x38BE1, reads these again at draw time.
+        // Take the values after the script sweep, not at PrimSetTile.
+        host.display.systemColor = ((systemInt(5)&255) << 16) | ((systemInt(6)&255) << 8) |
+                                   (systemInt(7)&255) | ((systemInt(8)&255) << 24);
         host.advance(ticks);
         if (!renderNext) host.movie.advance();
     }
@@ -140,7 +150,7 @@ struct Vm {
         default: break;
         }
         if (fn.api == Api::ExitMode && within(a[0], 3, 3)) exitThread = current;
-        const bool allowMove = code.transient > 15 && within(globals[code.globals + 15], 1, 1);
+        const bool allowMove = systemInt(15) == 1;
         Value answer = host.invoke(fn, a, t.yielded, values, allowMove);
         auto& layout = host.typeset;
         if (fn.api == Api::TextRepaint) {
@@ -197,7 +207,7 @@ struct Vm {
         // Drawing advances the transition between the two layer roots.
         if (!renderNext) {
             host.display.dissolve.advance(host.exitOverlay ? 0 : host.clock.animationTicks);
-            host.display.requests.clear();
+            host.display.clearRequests();
         }
         host.input.wheel = 0;
         host.input.repeat = 0;

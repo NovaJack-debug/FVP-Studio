@@ -64,6 +64,11 @@ struct Host {
         bank.insert_or_assign(id, std::move(image));
     }
 
+    void queueImage(int id, const Image& image) {
+        display.queueGraph(image.type ? GraphAction::Bgra : GraphAction::Bgr, id,
+                           graphRevisions[id], {image.width, image.height}, &image.pixels, {}, image.single);
+    }
+
     Value markLiteral(Value value) {
         if (value.is(Tag::Literal) && value.bits < readBytes * 8) {
             if (readBits.empty()) readBits.resize(readBytes);
@@ -90,7 +95,7 @@ struct Host {
         case Api::Load: case Api::SaveCreate: case Api::SaveData: case Api::SaveWrite:
             if (fn.api == Api::SaveCreate && within(a[0],3,3))
                 display.requests.push_back({Display::Capture::Thumbnail, display.thumbnail});
-            return saves.request(fn.api, a, values, pause, display.thumbnail, images,
+            return saves.request(fn.api, a, values, pause, display, images,
                                  graphs, graphRevisions);
         case Api::Movie: return movie.start(a, values, sound);
         case Api::MovieState: return movie.state(a[0]);
@@ -218,13 +223,20 @@ struct Host {
         case Api::GraphRGB:
             if (within(a[0], 0, 4095)) {
                 const auto it = images.find(a[0].integer());
-                if (it != images.end()) it->second.tint(a + 1);
+                if (it != images.end() && !it->second.pixels.empty()) {
+                    auto& image = it->second;
+                    image.tint(a + 1);
+                    display.queueGraph(GraphAction::Tint, it->first, graphRevisions[it->first],
+                                       {image.width, image.height}, &image.pixels);
+                }
                 invalidateGraph(display, a[0].integer());
             }
             break;
         case Api::GraphLoad:
             if (within(a[0], 0, 4095)) {
                 const int id = a[0].integer();
+                if (a[1].is(Tag::Nil) && graphs[id] && images.count(id))
+                    display.queueGraph(GraphAction::Release, id, graphRevisions[id]);
                 mountImage(images, id, a[1], values, false);
                 auto card = images.find(id);
                 if (a[1].is(Tag::Nil)) {
@@ -237,6 +249,7 @@ struct Host {
                     }
                     graphs.set(id);
                     ++graphRevisions[id];
+                    if (card != images.end()) queueImage(id, card->second);
                     invalidateGraph(display, id);
                 }
             }

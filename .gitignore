@@ -19,6 +19,8 @@
 !/tests/font_stage.hpp
 !/tests/mask_stage.hpp
 !/tests/mask_pattern.hpp
+!/tests/graph_stage.hpp
+!/tests/graph_pattern.hpp
 !/third_party/stb_vorbis.c
 !/tests/*.fvas
 !/CMakeLists.txt

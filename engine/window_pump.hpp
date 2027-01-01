@@ -121,9 +121,8 @@ struct WindowPump {
             }
             active = s.w != 0;
             if (!h.exitOverlay && !hold) {
-                const Value bg = vm.code.transient > 18 ? vm.globals[vm.code.globals+18] : Value{};
                 if (active) allowed = true;
-                else if (!bg.is(Tag::Int) || !bg.bits) allowed = false;
+                else if (!vm.systemInt(18)) allowed = false;
             }
             in.flash();
             return;

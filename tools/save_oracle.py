@@ -342,7 +342,8 @@ class SaveProbe(MemoryFiles):
         self.reloads = []
         for a, b in ((0x43F7C2, 0x43F844), (0x43F876, 0x43F89E)):
             r.regs([(ESP, STACK), (ESI, ENGINE), (EBX, 0)])
-            r.run(a, b, 12000000 if self.fade else 3500000)
+            budget = 12000000 if self.fade else 3500000
+            r.run(a, b, max(budget, getattr(r, "restore_budget", 0)))
             require(r.cpu.reg_read(ESP) == STACK, "save sweep stack")
         require(self.opened is None and self.handle is None, "slot handle")
 

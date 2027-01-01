@@ -157,6 +157,33 @@ function rendererPage(requested) {
       <p class="hint space">同一张原创单像素图卡。图块取自 (3394, 2002)，放大显示 48 × 20 个像素。差异按整帧 RGB 逐点计数，参考值由独立公式计算。数据来自研究程序的隐藏窗口。</p>
       <div class="tiles">${pill("fn/"+0x2cbd0,"读取遮罩","btn")}${pill("fn/"+0x2e080,"捕获上一帧","btn")}${pill("fn/"+0x24c10,"软遮罩","btn")}</div>
     </div>
+    <div class="grid">
+      <section class="card">
+        <div class="line"><h2>纹理怎样随剧情更新？</h2>${tag("14 帧","good")}</div>
+        <p class="space">同一张图片被两个图层引用。第 4 至 7 帧，只改动跨过四块纹理的 8 × 7 区域。</p>
+        <div class="tracebar">
+          <button class="btn" id="graphPrev" aria-label="上一帧纹理">←</button>
+          <input type="range" id="graphFrame" min="1" max="14" value="5" aria-label="纹理帧号">
+          <button class="btn" id="graphNext" aria-label="下一帧纹理">→</button>
+          <span class="mono" id="graphIndex"></span>
+        </div>
+        <div class="graph-crop"><canvas class="wipe-crop" id="graphCrop" width="48" height="20" aria-label="画面右下角的显卡回读图块"></canvas><i id="patchBox"></i></div>
+        <h3 id="graphCaption" aria-live="polite"></h3>
+        <div id="graphTable"></div>
+        <p class="hint space">图块取自 4K 后缓冲的 (3776, 2126)，共 48 × 20 个像素。统计包含两个图层对同一纹理的多次使用。</p>
+      </section>
+      <section class="card">
+        <div class="line"><h2>透明度为什么差一级？</h2>${tag("本机 D3D9","good")}</div>
+        <p class="space">改变两个输入，比较普通四舍五入与本机白色图案叠在黑底上的灰度值。下图橙点表示两种算法结果不同。</p>
+        <div class="tracebar"><label for="graphTex">纹理</label><input id="graphTex" type="range" min="0" max="255" value="129"><output class="mono" id="graphTexN"></output></div>
+        <div class="tracebar"><label for="graphLayer">图层</label><input id="graphLayer" type="range" min="0" max="255" value="173"><output class="mono" id="graphLayerN"></output></div>
+        <div class="alpha-map">
+          <canvas id="graphAlpha" width="256" height="256" aria-label="横向为纹理透明度，向下为图层透明度，可点选坐标"></canvas>
+          <div id="alphaReading" aria-live="polite"></div>
+        </div>
+        <p class="hint space">横轴为纹理，纵轴为图层，均从 0 到 255。图示按已核对的公式重建。本次 ${fmt(db.graph_render.alpha.pairs)} 种组合里有 ${fmt(db.graph_render.alpha.nearest_diff)} 种相差一级。</p>
+      </section>
+    </div>
     <div class="card"><details><summary>展开「${title}」的关键命令 · C++ 模型</summary>
       <p class="hint space">序号从 1 开始。连续同目标绘制合并显示，省略状态参数。纹理编号只在本例有效。</p>
       ${table(["序号","操作","目标或尺寸"],rows)}
@@ -257,6 +284,61 @@ function rendererPage(requested) {
   }
   $("maskHeight").onchange = compare;
   compare();
+  function drawCrop(canvas, pixels) {
+    const {width,height} = canvas, ctx = canvas.getContext("2d");
+    const patch = ctx.createImageData(width,height);
+    for (let p = 0; p < width*height; ++p) {
+      const rgb = parseInt(pixels.slice(6*p,6*p+6),16);
+      patch.data.set([rgb>>>16,(rgb>>>8)&255,rgb&255,255],p*4);
+    }
+    ctx.putImageData(patch,0,0);
+  }
+  const graph = db.graph_render, frames = graph.gpu.timeline;
+  function graphFrame(i) {
+    const index = Math.max(1,Math.min(i,frames.length));
+    const frame = frames[index-1], cpu = graph.cases.hd.frames[index-1];
+    $("graphIndex").textContent = index+" / "+frames.length;
+    $("graphFrame").value = index;
+    $("graphPrev").disabled = index===1;
+    $("graphNext").disabled = index===frames.length;
+    drawCrop($("graphCrop"),graph.gpu.rgb24[frame.patch]);
+    $("patchBox").hidden = index<4 || index>7;
+    $("graphCaption").textContent = ["加载两张图","改用加法混合","原地调色","选择表情 · 1 毫秒",
+      "表情插值 · 5 毫秒","表情插值 · 16 毫秒","表情到达目标 · 21 毫秒","重新载入原图",
+      "换成 33 × 29 图片","卸下前景","同一帧连续换图","连续调色三次","隐藏两个图层","释放全部图片"][index-1];
+    $("graphTable").innerHTML = pairs([["在用纹理",cpu.live+" 块"],["图像操作",cpu.edits+" 次"],
+      ["4K 像素一致",fmt(frame.exact)],["普通取整时的差异",fmt(frame.nearest_diff)]]);
+  }
+  $("graphFrame").oninput = () => graphFrame(+$("graphFrame").value);
+  $("graphPrev").onclick = () => graphFrame(+$("graphFrame").value-1);
+  $("graphNext").onclick = () => graphFrame(+$("graphFrame").value+1);
+  graphFrame(5);
+  const map = $("graphAlpha"), context = map.getContext("2d"), dots = context.createImageData(256,256);
+  const product = (x,y) => Math.floor((255*Math.floor(x*y*4096/65025)+2047)/4096);
+  for (let i=0; i<65536; ++i) {
+    const a=i%256, b=i>>8;
+    dots.data.set(product(a,b)===Math.round(a*b/255) ? [28,59,66,255] : [255,163,65,255],4*i);
+  }
+  function alphaPoint() {
+    const a=+$("graphTex").value, b=+$("graphLayer").value;
+    $("graphTexN").textContent = a;
+    $("graphLayerN").textContent = b;
+    const exact=product(a,b), round=Math.round(a*b/255);
+    $("alphaReading").innerHTML = `<small>四舍五入</small><b>${round}</b><small>本机结果</small><b>${exact}</b>${tag(exact===round?"一致":"差一级",exact===round?"good":"warn")}`;
+    context.putImageData(dots,0,0);
+    context.strokeStyle="#eafff4";
+    context.beginPath();
+    context.arc(a+.5,b+.5,7,0,2*Math.PI);
+    context.stroke();
+  }
+  map.onclick = event => {
+    const r=map.getBoundingClientRect();
+    $("graphTex").value = Math.floor((event.clientX-r.left)*256/r.width);
+    $("graphLayer").value = Math.floor((event.clientY-r.top)*256/r.height);
+    alphaPoint();
+  };
+  $("graphTex").oninput = $("graphLayer").oninput = alphaPoint;
+  alphaPoint();
   const slider = $("wipeRange"), routes = $("wipeRoute");
   const wipe = db.masks.gpu, [, , pw, ph] = wipe.region;
   function displayWipe(frame) {
@@ -277,13 +359,7 @@ function rendererPage(requested) {
          <canvas class="wipe-crop" id="wipe${i}" width="${pw}" height="${ph}" aria-label="${labels[i]}的局部像素"></canvas>
          <small>整帧差异像素</small><div class="mono">${fmt(totals[route])}</div></section>`).join("");
     layers.forEach((route,i) => {
-      const hexRGB = wipe.rgb24[row.crops[route]], ctx = $("wipe"+i).getContext("2d");
-      const patch = ctx.createImageData(pw,ph);
-      for (let p = 0; p < pw*ph; ++p) {
-        const rgb = parseInt(hexRGB.slice(6*p,6*p+6),16);
-        patch.data.set([rgb>>>16,(rgb>>>8)&255,rgb&255,255],p*4);
-      }
-      ctx.putImageData(patch,0,0);
+      drawCrop($("wipe"+i),wipe.rgb24[row.crops[route]]);
     });
   }
   slider.oninput = routes.onchange = () => displayWipe(Number(slider.value));
