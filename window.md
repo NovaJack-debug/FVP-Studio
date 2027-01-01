@@ -69,7 +69,7 @@ quit
 '@ | build/fvp-model.exe pump build/window-loop.hcb 3840x2160 2560x1600
 ```
 
-`pump` 使用显式画布和单一模拟显示模式。输入每行一轮，最多 4096 轮，每次启动最多执行十万条脚本指令。支持无纹理的测试图层、`--hold` 和已有的资源挂载选项。文字纹理、存读档和影片合成分别使用已有专用实验。
+`pump` 使用显式画布和单一模拟显示模式。输入每行一轮，最多 4096 轮，每次启动最多执行十万条脚本指令。支持 `--hold`、文字、图片、内存存读档和资源挂载。[读档与重绘实验](idle.md)说明 `time`、`--graph-updates` 和 `--graph-pixels`。影片合成仍使用单独的场景实验。
 
 - `idle 毫秒 X Y` 的坐标相对渲染子窗口，毫秒为本轮的合成耗时。可以追加三个设备应答，依次为检查、重置和呈现。检查接受 `ok lost recover`，其余两项接受 `ok lost invalid`。
 - `parent 消息号 wParam lParam` 或 `child 消息号 wParam lParam` 接受十进制或 `0x` 开头的无符号 32 位整数。父窗口关闭消息可加 `yes` 表示确认或 `iconic` 表示最小化。`alt` 仅用于模拟系统把 Alt + Enter 翻译成命令 1。`WM_GETMINMAXINFO` 使用自有结构体和固定的测试边框、标题栏尺寸。

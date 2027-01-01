@@ -41,6 +41,8 @@ REGISTERS = {PEEK: 0x45D288, 0x44269A: 0x45D284, 0x4426D9: 0x45D2C8,
 
 
 class WindowReference(DeviceReference):
+    step_budget = 4000000
+
     def __init__(self, image, fixture, canvas, monitor, hold=False, mounts=()):
         super().__init__(image, canvas, monitor)
         h = header(fixture)
@@ -200,11 +202,14 @@ class WindowReference(DeviceReference):
                 l = MINMAX
             self.msg = (PARENT if kind == "parent" else CHILD, code, w, l)
         previous = self.lookups
-        self.run(self.start, RETURN, 4000000)
+        self.run(self.start, RETURN, self.step_budget)
         if self.lookups != previous:
-            require(self.mounted.last and not self.mounted.handles, "unclosed test sound")
+            self.end_lookup()
         self.start = LOOP
         return self.snapshot()
+
+    def end_lookup(self):
+        require(self.mounted.last and not self.mounted.handles, "unclosed test sound")
 
     def snapshot(self):
         def byte(offset):

@@ -2077,6 +2077,11 @@ if __name__ == "__main__":
         (output.parent/f"{name}.bin").write_bytes(mixed_cases.assets(14,save))
         (output.parent/f"{name}.frames").write_text(frame_text(mixed_cases.timeline(14,save)),
                                                    encoding="ascii",newline="\n")
+    import idle_cases
+    idle_stage = idle_cases.cases()["switch"]
+    (output.parent / "idle.hcb").write_bytes(idle_stage.script)
+    (output.parent / "idle.bin").write_bytes(idle_stage.mounts[0][2])
+    (output.parent / "idle.steps").write_bytes(idle_cases.messages(idle_stage.steps))
     import cycle_cases
     (output.parent / "cycle.hcb").write_bytes(cycle_cases.stage())
     (output.parent / "cycle.bin").write_bytes(cycle_cases.assets())

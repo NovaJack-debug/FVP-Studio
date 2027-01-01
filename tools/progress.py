@@ -27,6 +27,7 @@ def report():
     render = read_json("renderer")
     settings = read_json("settings")
     window = read_json("window")
+    idle = read_json("idle")
     streams = read_json("streams")
     fonts = read_json("fonts")
     catalog = read_json("catalog")
@@ -102,6 +103,10 @@ def report():
             len(masks["gpu"]["timeline"]) * len(masks["gpu"]["paths"]) == masks["gpu"]["frames"] and
             all(row["direct_exact"] == row["aligned_exact"] == 3840*2160
                 for row in masks["gpu"]["timeline"]), "incomplete mask comparisons")
+    require(profiles == set(idle["verified_profiles"]) and
+            idle["checks"]["resumes"] == idle["per_image"]["loads"] and
+            all(sum(row["counts"][k] for row in idle["cases"].values()) == total
+                for k,total in idle["per_image"].items()), "incomplete idle probes")
     require(profiles == set(window["verified_profiles"]) and
             all(sum(row[k] for row in window["cases"]) == total
                 for k, total in window["per_image"].items()), "incomplete window probes")
@@ -152,6 +157,7 @@ def report():
                 slot_files=len(slots["tests"]), slot_bytes=slots["bytes_per_image"],
                 settings_files=settings["files_per_image"], settings_bytes=settings["bytes_per_image"],
                 settings_starts=settings["boot_tests"],
+                idle_cases=len(idle["cases"]), idle_checks=idle["per_image"],
                 window_cases=len(window["cases"]), window_checks=window["per_image"],
                 font_families=len(fonts["families"]), font_checks=fonts["per_image"],
                 catalog_checks=catalog_checks, page_checks=page_checks,
@@ -195,7 +201,9 @@ def markdown(r):
         f"- 每作另核对 [{r['catalog_checks']['callbacks']} 条字体回调](text.md#字体列表与重绘)、{r['catalog_checks']['selections']} 次字体选择和 {r['catalog_checks']['pixels']:,} 个文字像素。两套输入共 {r['catalog_checks']['steps']} 步。",
         f"- 在原版运行库中逐项比较 [{r['page_checks']['pages']} 种代码页输入](text.md#代码页与双字节字符)的 {r['page_checks']['flags']:,} 个前导标志。每作再通过脚本验证 {r['page_checks']['checks']} 次判定。",
         f"- 两组八帧文字实验各核对 {r['texture_checks']['snapshots']} 个快照和 {r['texture_clips']} 组裁剪。另由研究程序在 x86、x64 分别回读 [{r['text_readbacks']} 帧 D3D9 输出](text.md#旧坐标与高清输出)。",
+        f"- [读档与消息循环](idle.md)每作 {r['idle_cases']} 组、{r['idle_checks']['steps']} 轮，在同一调用栈内验证 {r['idle_checks']['writes']} 次写入、{r['idle_checks']['loads']} 次恢复和 {r['idle_checks']['presents']} 次画面提交。",
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
+        f"- [读档与消息循环](idle.md)每作 {r['idle_cases']} 组、{r['idle_checks']['steps']} 轮，在同一调用栈内验证 {r['idle_checks']['writes']} 次写入、{r['idle_checks']['loads']} 次恢复和 {r['idle_checks']['presents']} 次画面提交。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
         f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",
         f"- 每作对照[图像和文字的更新顺序](mixed.md) {r['mixed_checks']['sweeps']} 轮，检查 {r['mixed_checks']['text_events']} 次文字操作和 {r['mixed_checks']['text_checked']:,} 字节的文字表面。另在两种架构各回读 {r['mixed_frames']} 帧 4K 图像。",

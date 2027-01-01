@@ -300,6 +300,10 @@ public:
                 break;
             }
             case Op::Read: read(c,lastDraw,host); break;
+            case Op::Release:
+                // The surface handle lives inside the owning texture.
+                if (!a[1]) drop(a[0]);
+                break;
             case Op::Mask: mask(c,plan); break;
             case Op::Upload:
                 ok(dev->UpdateSurface(surface(a[0]),nullptr,surface(a[1]),nullptr), "UpdateSurface");

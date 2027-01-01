@@ -48,6 +48,10 @@ struct Vm {
     void finishFrame() { finishFrame(LoadTiming{}, [](const LoadFrame&) {}); }
     template<class Draw>
     void finishFrame(const LoadTiming& timing, Draw draw) {
+        finishFrame(timing, draw, [](bool) {});
+    }
+    template<class Draw, class EndClock>
+    void finishFrame(const LoadTiming& timing, Draw draw, EndClock clock) {
         auto& s = host.saves;
         s.reloads.clear();
         if (s.create) {
@@ -57,6 +61,7 @@ struct Vm {
         const auto before = s.writes;
         s.flush();
         if (settingsEnabled && s.writes != before) writeSettings();
+        clock(s.writes != before);
         if (s.load) {
             const auto saved = s.restore();
             if (timing.enabled()) timing.play(false, host.input, host.sound, mixerTicks, draw);
@@ -186,9 +191,10 @@ struct Vm {
     // The increasing index matters. A newly started or awakened higher slot
     // can run immediately. A lower slot waits until the next sweep.
     template<class Observe>
-    void runFrame(const Sample& s, Observe after, unsigned& remaining, bool renderNext = false) {
+    void runFrame(const Sample& s, Observe after, unsigned& remaining, bool renderNext = false,
+                  bool poll = true) {
         check(s.ticks >= 0 && s.ticks <= 300000, "scheduler ticks outside model limits");
-        host.input.sample(s, host.display.presentation.canvas);
+        if (poll) host.input.sample(s, host.display.presentation.canvas);
         mixerTicks = unsigned(s.ticks);
         host.sound.advance(mixerTicks, s.wakes);
         // Saved at sweep end with current = 32. A load sets the continuation

@@ -7,6 +7,7 @@
 #include "hd_scene.hpp"
 #include "device.hpp"
 #include "window_pump.hpp"
+#include "scene_assets.hpp"
 #include <cstdio>
 #ifdef _WIN32
 #include <fcntl.h>
@@ -425,26 +426,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     render::Builder renderer(req);
     render::Plan adapted;
     auto paint = [&](const LoadFrame* load) -> const render::Plan& {
-        std::vector<render::Binding> loaded;
-        std::bitset<4096> ready;
-        for (auto b : bindings) {
-            if (sequence && !vm->host.graphs.test(b.slot)) continue;
-            ready.set(b.slot);
-            b.revision = vm->host.graphRevisions[b.slot];
-            loaded.push_back(b);
-        }
-        for (const auto& [id, img] : vm->host.images) {
-            if (img.pixels.empty()) continue;
-            ready.set(id);
-            loaded.push_back({id, {img.width, img.height}, {img.x, img.y}, {img.pivotX, img.pivotY},
-                              0, vm->host.graphRevisions[id], img.single});
-        }
-        check(ready == vm->host.graphs, "provide SLOT=WIDTHxHEIGHT for every loaded Graph");
-        for (int i = 0; i < int(d.text.size()); ++i) {
-            const auto& t = d.text[i];
-            if (t.allocated)
-                loaded.push_back({4096 + i, {t.width, t.height}, {}, {}, 0, t.revision, true});
-        }
+        auto loaded = sceneBindings(vm->host, bindings, sequence);
         req.mode = hdPass ? 1 : d.presentation.request;
         req.ticks = vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks;
         auto& media = vm->host.movie;
@@ -1130,14 +1112,21 @@ static WindowPump::Step windowStep(std::string line) {
               "expected idle MS X Y");
         if (!done()) {
             std::string test, reply, present;
-            check(bool(row >> test >> reply >> present), "expected TEST RESET PRESENT");
-            check((test == "ok" || test == "lost" || test == "recover") &&
-                  (reply == "ok" || reply == "lost" || reply == "invalid") &&
-                  (present == "ok" || present == "lost" || present == "invalid"),
-                  "unsupported window device reply");
-            step.test = render::DeviceCycle::result(test);
-            step.reset = render::DeviceCycle::result(reply);
-            step.present = render::DeviceCycle::result(present);
+            row >> test;
+            if (test == "time") {
+                check(bool(row >> step.saved >> step.baseline) && step.saved >= 0 &&
+                      step.saved <= step.elapsed && step.baseline >= 0 && step.baseline <= step.elapsed,
+                      "expected time SAVED_MS RESUME_BASE_MS within idle interval");
+            } else {
+                check(bool(row >> reply >> present), "expected TEST RESET PRESENT");
+                check((test == "ok" || test == "lost" || test == "recover") &&
+                      (reply == "ok" || reply == "lost" || reply == "invalid") &&
+                      (present == "ok" || present == "lost" || present == "invalid"),
+                      "unsupported window device reply");
+                step.test = render::DeviceCycle::result(test);
+                step.reset = render::DeviceCycle::result(reply);
+                step.present = render::DeviceCycle::result(present);
+            }
         }
     } else if (kind == "quit") step.kind = Step::Quit;
     else {
@@ -1205,6 +1194,10 @@ static void windowSnapshot(const WindowPump& loop) {
             separator();
             render::writeCommand(std::cout, cmd);
         }
+        if (i == loop.tailIndex) for (const auto& cmd : loop.tail) {
+            separator();
+            render::writeCommand(std::cout, cmd);
+        }
         if (i == d.calls.size()) break;
         separator();
         const auto& op = d.calls[i];
@@ -1212,12 +1205,20 @@ static void windowSnapshot(const WindowPump& loop) {
         for (auto arg : op.args) std::cout << ',' << arg;
         std::cout << ']';
     }
+    if (h.display.graphCapture != GraphCapture::Layout) {
+        std::cout << "],\"checkpoint\":[";
+        std::cout << h.saves.writes << ',' << h.saves.loads << ',' << int(h.saves.resume) << ','
+                  << int(loop.skipClock) << "],\"graph_updates\":[";
+        render::writeUpdates(std::cout, loop.updates);
+    }
     std::cout << "]}\n";
 }
 
-static void pump(const Program& code, Size canvas, Size monitor, bool hold, Resources resources) {
+static void pump(const Program& code, Size canvas, Size monitor, bool hold, Resources resources,
+                 GraphCapture capture) {
     auto loop = std::make_unique<WindowPump>(code, canvas, monitor, hold);
     loop->vm.host.resources = std::move(resources);
+    loop->vm.host.display.graphCapture = capture;
     unsigned samples = 0;
     while (std::cin >> std::ws && !std::cin.eof()) {
         check(++samples <= 4096, "window sample limit");
@@ -1324,14 +1325,18 @@ int main(int argc, char** argv) {
         };
         if (command == "pump" && argc >= 5) {
             bool hold = false;
+            auto capture = GraphCapture::Layout;
             for (int i = 5; i < argc; ++i) {
                 const auto opt = fs::path(argv[i]).string();
                 if (opt == "--hold") hold = true;
-                else check((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") &&
+                else if (opt == "--graph-pixels" || opt == "--graph-updates") {
+                    check(capture == GraphCapture::Layout, "choose one Graph detail level");
+                    capture = opt == "--graph-pixels" ? GraphCapture::Pixels : GraphCapture::Summary;
+                } else check((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") &&
                            addOptions(i), "expected --hold or resource mount");
             }
             pump(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
-                 parseResolution(fs::path(argv[4]).string()), hold, std::move(resources));
+                 parseResolution(fs::path(argv[4]).string()), hold, std::move(resources), capture);
             return 0;
         }
         if ((command == "scene" || command == "sequence") && argc >= 4) {
@@ -1465,7 +1470,7 @@ int main(int argc, char** argv) {
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
-                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [resources...]"
+                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [resources...]"
                          " | stream <fixture.ogg> once|loop | mask-surface <file> <canvas> <target>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"

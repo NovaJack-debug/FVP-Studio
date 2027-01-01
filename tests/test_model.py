@@ -20,6 +20,7 @@ import progress
 import slot_cases
 import settings_cases
 import window_cases
+import idle_cases
 import stream_cases
 import fixtures
 import font_cases
@@ -914,6 +915,70 @@ class WindowTests(unittest.TestCase):
                                   (b"idle 4 5 6 ok driver lost", "unsupported window device"),
                                   (b"idle 1 0 0 recover invalid ok\nchild 15 0 0", "without render targets")]:
                 run(MODEL, ["pump",path,"1920x1080","2560x1440"], error, stdin=sample)
+
+
+class IdleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = idle_cases.predictions(MODEL)
+
+    def test_reference(self):
+        data = read_json("idle")
+        for key,value in idle_cases.summary(self.rows).items():
+            self.assertEqual(data[key],value,key)
+        self.assertEqual(data["verified_profiles"], read_json("verification")["verified_profiles"])
+
+    def test_resume_input_and_clock(self):
+        rows = self.rows["resume"]
+        for i in (5,6,7):
+            self.assertEqual(rows[i]["queue"], [[7,0,0,0]])
+        self.assertEqual(rows[5]["input"][5:7], [128,120])
+        self.assertEqual(rows[6]["input"][:10], [128,0,0,0,0,0,0,1,9,10])
+        self.assertEqual(rows[7]["input"][8:10], [212,213])
+        self.assertEqual(rows[7]["variables"][4], [2,132])
+        self.assertEqual([self.rows[n][6]["state"][5] for n in ("resume","baseline","stack")],
+                         [55,47,26])
+        self.assertNotIn(["poll"],rows[6]["calls"])
+        self.assertEqual([c for c in rows[6]["calls"] if c[0]=="clock"], [["clock",55]])
+
+    def test_clock_order(self):
+        def read(name,i):
+            r = self.rows[name][i]
+            return r["state"][5], [c[1] for c in r["calls"] if c[0]=="clock"]
+        self.assertEqual(read("resume",2), (20,[0,2,22]))
+        self.assertEqual(read("defer",2), (30,[0,30]))
+        self.assertEqual(read("defer",4), (7,[0,33,40]))
+        self.assertEqual(read("resource",2), (14,[0,8]))
+        self.assertEqual(read("graphic",3), (0,[0]))
+        self.assertEqual(read("graphic",7), (0,[]))
+        self.assertEqual(read("graphic",8), (66,[0,66]))
+
+    def test_repaint_and_reset(self):
+        r = self.rows["switch"]
+        self.assertEqual([r[i]["targets"][0] for i in (1,4,5,14)], [3,13,13,22])
+        self.assertEqual(r[5]["checkpoint"],[1,1,1,1])
+        for row in r[6:14]:
+            self.assertEqual(row["checkpoint"],[1,1,1,1])
+            self.assertEqual(row["graph_updates"],[])
+        self.assertEqual(r[14]["checkpoint"],[1,1,0,0])
+        d = self.rows["device"]
+        self.assertEqual(d[3]["state"][4:6],[0,13])
+        self.assertEqual(d[4]["targets"],[9,10,11])
+        self.assertIn(["present",0],d[5]["calls"])
+
+    def test_thumbnail_release_order(self):
+        r = self.rows["resume"][2]
+        index = r["calls"].index(["read",9,2])
+        self.assertEqual(r["calls"][index+1:index+10],
+                         [["release",2,1]] + [["release",h,s] for h in (9,8,7,6) for s in (1,0)])
+
+    def test_invalid_timing(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"timer.hcb"
+            path.write_bytes(idle_cases.scene())
+            for term in ("0 2","-1 0","1 -1","2 0","1"):
+                run(MODEL,["pump",path,"640x480","960x720"],"expected time",
+                    stdin=("idle 1 0 0 time "+term).encode())
 
 
 class GraphFrameTests(unittest.TestCase):

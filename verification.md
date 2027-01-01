@@ -82,7 +82,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 135 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 141 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [函数索引](tools/flow.py) | 追踪指定的 565 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
 | [字体列表](tests/catalog_diff.py) | 每作重放 289 条回调，比较 116 次选字和 732,608 个文字像素。另有 4 次跨启动检查。 | 模拟回调可重复验证。真实枚举在本机调用，列表不入库。 |
@@ -90,6 +90,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [系统字体](tests/font_diff.py) | 每作 90 组字形、15 段原创 HCB。先比较尺寸和分类掩模，再比较字形及完整文本框。 | 两个实现从本机 GDI 取得原始数据，可能因系统和字体版本而异。 |
 | [文字上传与高清输出](tests/text_stage_diff.py) | 原版逐行上传、重绘和清空。另对照双倍采样及 [80 帧窗口回读](experiments.md#文字显卡对照)。 | 原版与研究扩展分开计算。显卡使用固定脚本，未重放商业剧情。 |
 | [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
+| [读档和窗口联动](tests/idle_diff.py) | 每作 13 组、158 轮，交错消息、图片重载、文字上传、存读档与设备重置。 | 使用自制脚本和内存存档，过场和写入系统文件单独复核。 |
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
 | [独立渲染器](presenter.md) | 模型执行自制 HCB，直接读取 BIN 与 NVSG。每种架构实测 1,182 帧，另核对 6 次位图导出。 | 隐藏窗口，仅显式启用时访问 D3D9。4K 指后缓冲。 |
@@ -129,6 +130,7 @@ python tests/slot_diff.py @games
 python tests/reload_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/settings_diff.py @games
 python tests/window_diff.py @games
+python tests/idle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 2
 python tests/stream_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/codepage_diff.py @games --also-model build/fvp-model-x86.exe --system
 python tests/catalog_diff.py @games --also-model build/fvp-model-x86.exe --system

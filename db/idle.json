@@ -1,0 +1,1773 @@
+{
+  "cases": {
+    "defer": {
+      "counts": {
+        "steps": 7,
+        "sweeps": 4,
+        "records": 262,
+        "presents": 5,
+        "resets": 0,
+        "polls": 4,
+        "clocks": 9,
+        "writes": 1,
+        "loads": 0,
+        "uploads": 0
+      },
+      "digest": "edfc27b72d35bd5e4881960a86544ac3a0e7d23372ef8cf7e681bff67d1242ec"
+    },
+    "resource": {
+      "counts": {
+        "steps": 7,
+        "sweeps": 4,
+        "records": 263,
+        "presents": 5,
+        "resets": 0,
+        "polls": 4,
+        "clocks": 8,
+        "writes": 1,
+        "loads": 0,
+        "uploads": 1
+      },
+      "digest": "49032d75c1a1f1fa5ba693c7f3a4bce82a8cea3db2604b130c0df77caebb747e"
+    },
+    "resize": {
+      "counts": {
+        "steps": 7,
+        "sweeps": 4,
+        "records": 264,
+        "presents": 5,
+        "resets": 0,
+        "polls": 4,
+        "clocks": 9,
+        "writes": 1,
+        "loads": 0,
+        "uploads": 0
+      },
+      "digest": "2824bdb6a8bf833bbbf110125f19e899b1bcc58ced1d6b53ba1bf2b0a2d7d6ca"
+    },
+    "resume": {
+      "counts": {
+        "steps": 11,
+        "sweeps": 6,
+        "records": 315,
+        "presents": 6,
+        "resets": 0,
+        "polls": 5,
+        "clocks": 12,
+        "writes": 1,
+        "loads": 1,
+        "uploads": 0
+      },
+      "digest": "ff89e2a93e85baf5635c5ec2ae6157889b5840b9bdf62986f214992d769576c6"
+    },
+    "baseline": {
+      "counts": {
+        "steps": 11,
+        "sweeps": 6,
+        "records": 315,
+        "presents": 6,
+        "resets": 0,
+        "polls": 5,
+        "clocks": 12,
+        "writes": 1,
+        "loads": 1,
+        "uploads": 0
+      },
+      "digest": "5469d781036932783ae469d8a973678d91dcace5866a4d53111de812ca604762"
+    },
+    "stack": {
+      "counts": {
+        "steps": 11,
+        "sweeps": 6,
+        "records": 315,
+        "presents": 6,
+        "resets": 0,
+        "polls": 5,
+        "clocks": 12,
+        "writes": 1,
+        "loads": 1,
+        "uploads": 0
+      },
+      "digest": "06b834ae88e94ddcb589faf042188dd455b0c3e524a0ed14914533070d08b6f1"
+    },
+    "message": {
+      "counts": {
+        "steps": 15,
+        "sweeps": 6,
+        "records": 370,
+        "presents": 7,
+        "resets": 0,
+        "polls": 5,
+        "clocks": 12,
+        "writes": 1,
+        "loads": 1,
+        "uploads": 0
+      },
+      "digest": "8fe9ea054f9b92c496565a8f88ce414f035e696ca9c04669e9c55eedc114a8ca"
+    },
+    "focus": {
+      "counts": {
+        "steps": 16,
+        "sweeps": 6,
+        "records": 372,
+        "presents": 7,
+        "resets": 0,
+        "polls": 5,
+        "clocks": 12,
+        "writes": 1,
+        "loads": 1,
+        "uploads": 0
+      },
+      "digest": "98c4ef5737ee85cb2b6230ae4993c051f8e559bdb2831a57f67b19c6451d5c1b"
+    },
+    "text": {
+      "counts": {
+        "steps": 13,
+        "sweeps": 6,
+        "records": 493,
+        "presents": 8,
+        "resets": 0,
+        "polls": 5,
+        "clocks": 12,
+        "writes": 1,
+        "loads": 1,
+        "uploads": 18
+      },
+      "digest": "d82c435d4ef56bdcdc3d9038579d6583249b4920523c76da30aa66c6a28fe39c"
+    },
+    "graphic": {
+      "counts": {
+        "steps": 12,
+        "sweeps": 6,
+        "records": 584,
+        "presents": 7,
+        "resets": 0,
+        "polls": 5,
+        "clocks": 9,
+        "writes": 1,
+        "loads": 1,
+        "uploads": 24
+      },
+      "digest": "bbae6c6bdffb52a373a164e234a48780b5c0feae47f0a423305a38d69be6f57f"
+    },
+    "switch": {
+      "counts": {
+        "steps": 19,
+        "sweeps": 6,
+        "records": 716,
+        "presents": 8,
+        "resets": 2,
+        "polls": 5,
+        "clocks": 9,
+        "writes": 1,
+        "loads": 1,
+        "uploads": 24
+      },
+      "digest": "0b57fe28bae57a422681827a58fbbfbafe1778c0129f177f2220b356bbd84d66"
+    },
+    "preserve": {
+      "counts": {
+        "steps": 18,
+        "sweeps": 6,
+        "records": 797,
+        "presents": 9,
+        "resets": 2,
+        "polls": 6,
+        "clocks": 11,
+        "writes": 0,
+        "loads": 0,
+        "uploads": 6
+      },
+      "digest": "3e548172baa029445f18751f4d3f821743e089ad9953d908c3e7a054dc932280"
+    },
+    "device": {
+      "counts": {
+        "steps": 11,
+        "sweeps": 5,
+        "records": 486,
+        "presents": 6,
+        "resets": 1,
+        "polls": 5,
+        "clocks": 9,
+        "writes": 0,
+        "loads": 0,
+        "uploads": 6
+      },
+      "digest": "6aec76b3a33b8ce765329fe3565bc0d9c9038d9919ea5be4631da19eaf4fcc62"
+    }
+  },
+  "per_image": {
+    "steps": 158,
+    "sweeps": 71,
+    "records": 5552,
+    "presents": 85,
+    "resets": 5,
+    "polls": 63,
+    "clocks": 136,
+    "writes": 11,
+    "loads": 8,
+    "uploads": 79
+  },
+  "timeline": [
+    {
+      "case": "defer",
+      "index": 2,
+      "step": [
+        "idle",
+        14,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        14,
+        0
+      ],
+      "slot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1280,
+        720
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        14
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 3,
+      "step": [
+        "idle",
+        30,
+        3,
+        4,
+        "time",
+        8,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        30,
+        0
+      ],
+      "slot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        3,
+        4
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        30
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 5,
+      "step": [
+        "idle",
+        40,
+        7,
+        8,
+        "time",
+        33,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        7,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        7,
+        8
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        33,
+        40
+      ]
+    },
+    {
+      "case": "defer",
+      "index": 6,
+      "step": [
+        "idle",
+        51,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        51,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1280,
+        720
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        51
+      ]
+    },
+    {
+      "case": "resource",
+      "index": 2,
+      "step": [
+        "idle",
+        14,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        14,
+        0
+      ],
+      "slot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1280,
+        720
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        14
+      ]
+    },
+    {
+      "case": "resource",
+      "index": 3,
+      "step": [
+        "idle",
+        30,
+        3,
+        4,
+        "time",
+        8,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        14,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        3,
+        4
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        8
+      ]
+    },
+    {
+      "case": "resource",
+      "index": 5,
+      "step": [
+        "idle",
+        40,
+        7,
+        8,
+        "time",
+        33,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        40,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        7,
+        8
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        40
+      ]
+    },
+    {
+      "case": "resource",
+      "index": 6,
+      "step": [
+        "idle",
+        51,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        51,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1280,
+        720
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        51
+      ]
+    },
+    {
+      "case": "resume",
+      "index": 2,
+      "step": [
+        "idle",
+        16,
+        1,
+        2
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        16,
+        0
+      ],
+      "slot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1,
+        2
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        16
+      ]
+    },
+    {
+      "case": "resume",
+      "index": 3,
+      "step": [
+        "idle",
+        22,
+        4,
+        6,
+        "time",
+        2,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        20,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        4,
+        6
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        2,
+        22
+      ]
+    },
+    {
+      "case": "resume",
+      "index": 4,
+      "step": [
+        "idle",
+        40,
+        9,
+        10
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "mouse": [
+        9,
+        10
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        40
+      ]
+    },
+    {
+      "case": "resume",
+      "index": 7,
+      "step": [
+        "idle",
+        55,
+        210,
+        211
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        55,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        9,
+        10
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 128,
+      "down": 0,
+      "clocks": [
+        55
+      ]
+    },
+    {
+      "case": "resume",
+      "index": 8,
+      "step": [
+        "idle",
+        66,
+        212,
+        213
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        66,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        212,
+        213
+      ],
+      "timer": [
+        2,
+        16
+      ],
+      "raw": 128,
+      "down": 132,
+      "clocks": [
+        0,
+        66
+      ]
+    },
+    {
+      "case": "resume",
+      "index": 10,
+      "step": [
+        "idle",
+        5,
+        34,
+        59
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        5,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        34,
+        59
+      ],
+      "timer": [
+        2,
+        71
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        5
+      ]
+    },
+    {
+      "case": "baseline",
+      "index": 2,
+      "step": [
+        "idle",
+        16,
+        1,
+        2
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        16,
+        0
+      ],
+      "slot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1,
+        2
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        16
+      ]
+    },
+    {
+      "case": "baseline",
+      "index": 3,
+      "step": [
+        "idle",
+        22,
+        4,
+        6,
+        "time",
+        2,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        20,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        4,
+        6
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        2,
+        22
+      ]
+    },
+    {
+      "case": "baseline",
+      "index": 4,
+      "step": [
+        "idle",
+        40,
+        9,
+        10
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "mouse": [
+        9,
+        10
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        40
+      ]
+    },
+    {
+      "case": "baseline",
+      "index": 7,
+      "step": [
+        "idle",
+        55,
+        210,
+        211,
+        "time",
+        0,
+        8
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        47,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        9,
+        10
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 128,
+      "down": 0,
+      "clocks": [
+        55
+      ]
+    },
+    {
+      "case": "baseline",
+      "index": 8,
+      "step": [
+        "idle",
+        66,
+        212,
+        213
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        66,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        212,
+        213
+      ],
+      "timer": [
+        2,
+        16
+      ],
+      "raw": 128,
+      "down": 132,
+      "clocks": [
+        0,
+        66
+      ]
+    },
+    {
+      "case": "baseline",
+      "index": 10,
+      "step": [
+        "idle",
+        5,
+        34,
+        59
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        5,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        34,
+        59
+      ],
+      "timer": [
+        2,
+        63
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        5
+      ]
+    },
+    {
+      "case": "stack",
+      "index": 2,
+      "step": [
+        "idle",
+        16,
+        1,
+        2
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        16,
+        0
+      ],
+      "slot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1,
+        2
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        16
+      ]
+    },
+    {
+      "case": "stack",
+      "index": 3,
+      "step": [
+        "idle",
+        22,
+        4,
+        6,
+        "time",
+        2,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        20,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        4,
+        6
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        2,
+        22
+      ]
+    },
+    {
+      "case": "stack",
+      "index": 4,
+      "step": [
+        "idle",
+        40,
+        9,
+        10
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "mouse": [
+        9,
+        10
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        40
+      ]
+    },
+    {
+      "case": "stack",
+      "index": 7,
+      "step": [
+        "idle",
+        55,
+        210,
+        211,
+        "time",
+        0,
+        29
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        26,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        9,
+        10
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 128,
+      "down": 0,
+      "clocks": [
+        55
+      ]
+    },
+    {
+      "case": "stack",
+      "index": 8,
+      "step": [
+        "idle",
+        66,
+        212,
+        213
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        66,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        212,
+        213
+      ],
+      "timer": [
+        2,
+        16
+      ],
+      "raw": 128,
+      "down": 132,
+      "clocks": [
+        0,
+        66
+      ]
+    },
+    {
+      "case": "stack",
+      "index": 10,
+      "step": [
+        "idle",
+        5,
+        34,
+        59
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        5,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        34,
+        59
+      ],
+      "timer": [
+        2,
+        42
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        5
+      ]
+    },
+    {
+      "case": "graphic",
+      "index": 2,
+      "step": [
+        "idle",
+        16,
+        1,
+        2
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1,
+        2
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0
+      ]
+    },
+    {
+      "case": "graphic",
+      "index": 3,
+      "step": [
+        "idle",
+        22,
+        4,
+        6,
+        "time",
+        2,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        20,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        4,
+        6
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        2,
+        22
+      ]
+    },
+    {
+      "case": "graphic",
+      "index": 4,
+      "step": [
+        "idle",
+        40,
+        9,
+        10
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "mouse": [
+        9,
+        10
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0
+      ]
+    },
+    {
+      "case": "graphic",
+      "index": 8,
+      "step": [
+        "idle",
+        55,
+        210,
+        211
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        9,
+        10
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 128,
+      "down": 0,
+      "clocks": []
+    },
+    {
+      "case": "graphic",
+      "index": 9,
+      "step": [
+        "idle",
+        66,
+        212,
+        213
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        66,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        212,
+        213
+      ],
+      "timer": [
+        2,
+        0
+      ],
+      "raw": 128,
+      "down": 132,
+      "clocks": [
+        0,
+        66
+      ]
+    },
+    {
+      "case": "graphic",
+      "index": 11,
+      "step": [
+        "idle",
+        5,
+        34,
+        59
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        5,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        34,
+        59
+      ],
+      "timer": [
+        2,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        5
+      ]
+    },
+    {
+      "case": "switch",
+      "index": 2,
+      "step": [
+        "idle",
+        13,
+        1280,
+        720
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        1280,
+        720
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0
+      ]
+    },
+    {
+      "case": "switch",
+      "index": 5,
+      "step": [
+        "idle",
+        25,
+        22,
+        13,
+        "time",
+        8,
+        0
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        17,
+        0
+      ],
+      "slot": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "mouse": [
+        22,
+        13
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        8,
+        25
+      ]
+    },
+    {
+      "case": "switch",
+      "index": 6,
+      "step": [
+        "idle",
+        42,
+        70,
+        72
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "mouse": [
+        46,
+        48
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0
+      ]
+    },
+    {
+      "case": "switch",
+      "index": 8,
+      "step": [
+        "idle",
+        98,
+        1280,
+        720
+      ],
+      "state": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "mouse": [
+        46,
+        48
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": []
+    },
+    {
+      "case": "switch",
+      "index": 15,
+      "step": [
+        "idle",
+        55,
+        210,
+        211
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        46,
+        48
+      ],
+      "timer": [
+        0,
+        0
+      ],
+      "raw": 128,
+      "down": 0,
+      "clocks": []
+    },
+    {
+      "case": "switch",
+      "index": 16,
+      "step": [
+        "idle",
+        66,
+        212,
+        213
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        66,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        212,
+        213
+      ],
+      "timer": [
+        2,
+        0
+      ],
+      "raw": 128,
+      "down": 132,
+      "clocks": [
+        0,
+        66
+      ]
+    },
+    {
+      "case": "switch",
+      "index": 18,
+      "step": [
+        "idle",
+        5,
+        34,
+        59
+      ],
+      "state": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        5,
+        0
+      ],
+      "slot": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "mouse": [
+        34,
+        59
+      ],
+      "timer": [
+        2,
+        0
+      ],
+      "raw": 0,
+      "down": 0,
+      "clocks": [
+        0,
+        5
+      ]
+    }
+  ],
+  "checks": {
+    "resumes": 8,
+    "tiles": 42,
+    "tile_bytes": 9584640,
+    "text_events": 64,
+    "text_bytes": 4578304
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

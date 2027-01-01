@@ -538,6 +538,9 @@ struct Probe {
                                 D3DTEXTUREFILTERTYPE(a[4])), "StretchRect");
             break;
         }
+        case Op::Release:
+            if (!a[1]) items.at(a[0]).reset();
+            break;
         case Op::Read:
             ok(dev->GetRenderTargetData(surface(a[0]), surface(a[1])), "read target");
             if (a[1] == 1) ++maskReads;

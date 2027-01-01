@@ -53,7 +53,7 @@ struct Request {
     int mode = 1; // 0 initial window, 1 fit monitor, 2 matched exclusive
     int ticks = 0;
     Size mask{};
-    bool square = false, preview = false;
+    bool square = false, preview = false, traceReleases = false;
     U32 presentResult = 0;
     Sprite image{};
     MovieFrame movie{};
@@ -69,7 +69,7 @@ using Quad = std::array<Vertex, 4>;
 enum class Op {
     Device, Reset, Window, Alloc, Begin, End, Target, View, Clear, Render,
     Sampler, Stage, Fvf, Texture, Draw, Solid, Copy, Read, Mask, Upload, Present,
-    MovieTexture, MoviePixels
+    MovieTexture, MoviePixels, Release
 };
 struct Command {
     Op op;
@@ -264,6 +264,15 @@ class Builder {
         else target(plan.scene, req.canvas);
         add(Op::Texture, 0);
         add(Op::Read, count, thumbnail);
+        if (req.traceReleases) {
+            // Drop the temporary reference to the thumbnail surface, then
+            // the four intermediate targets, surface before texture.
+            add(Op::Release, thumbnail, 1);
+            for (U32 i = 0; i < 4; ++i) {
+                add(Op::Release, count-i, 1);
+                add(Op::Release, count-i, 0);
+            }
+        }
     }
     void present() {
         target(0, plan.output);
@@ -499,20 +508,26 @@ class Builder {
     }
 public:
     explicit Builder(const Request& r) : req(r) {}
-    // A running message pump owns the device. Reuse its current targets and
-    // window without anticipating a mode change requested during this sweep.
-    // These test scenes require no additional resident textures.
-    std::vector<Command> drawOn(Display& d, const Plan& window,
-                                const std::array<U32, 3>& targets) && {
+    // The message pump owns Reset and the three default-pool surfaces. The
+    // builder keeps the managed images, thumbnail and readback across paints.
+    const Plan& initialize() {
+        check(!count, "renderer already initialized");
+        configure();
+        return plan;
+    }
+    U32 serial() const { return count; }
+    const Plan& drawOn(Display& d, const Plan& window, const std::array<U32, 3>& targets,
+                       U32 serial, std::vector<Binding> images) {
         check(targets[0] && targets[1] && targets[2], "paint without render targets");
-        check(d.requests.empty(), "capture during window probe");
-        plan = window;
+        check(count && serial >= count, "stale device allocation counter");
+        count = serial;
+        plan.output = window.output;
+        plan.offset = window.offset;
+        plan.mode = pendingMode = window.mode;
         plan.scene = targets[0];
         plan.history = targets[1];
-        plan.auxiliary = count = targets[2];
-        pendingMode = plan.mode;
-        frame(d, {});
-        return std::move(plan.calls);
+        plan.auxiliary = targets[2];
+        return frame(d, std::move(images));
     }
     // Startup uses its own three 4x4 textures and a fixed test quad.
     // IDs are scoped to the test. No scene textures survive this method.

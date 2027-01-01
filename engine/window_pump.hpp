@@ -1,48 +1,65 @@
 #pragma once
 #include "device.hpp"
+#include "scene_assets.hpp"
 #include "vm.hpp"
 
 namespace fvp {
 // One iteration of the pinned player's outer loop. Posted messages, held keys,
 // timing, accelerator hits and device replies are controlled by the caller.
-// No OS functions are called. This harness supports texture-free script scenes.
+// No system calls are necessary when inputs and device replies are supplied.
 struct WindowPump {
     using U32 = render::U32;
     static constexpr U32 parent = 101, child = 102;
     struct Step {
         enum Kind { Idle, Parent, Child, Quit } kind = Idle;
         U32 msg = 0, w = 0, l = 0, test = 0, reset = 0, present = 0;
-        int elapsed = 0, x = 0, y = 0;
+        int elapsed = 0, x = 0, y = 0, saved = 0, baseline = 0;
         bool alt = false, yes = false, iconic = false;
     };
     Vm vm;
     render::DeviceCycle device;
+    render::Request request{};
+    render::Builder renderer;
+    bool skipClock = false;
     bool active = true, allowed = true, hold, over = false;
     int delta = 0, startup = 0, end = 0;
     Size bounds{};
     unsigned remaining = 100000;
-    std::vector<render::Command> draw;
-    std::size_t drawIndex = 0;
+    std::vector<render::Command> draw, tail;
+    std::vector<TextureUpdate> updates;
+    void recordUpdates(const render::Plan& plan, std::size_t index) {
+        if (!plan.describeUpdates) return;
+        for (auto edit : plan.graphUpdates) {
+            edit.before += index;
+            updates.push_back(std::move(edit));
+        }
+    }
+    std::size_t drawIndex = 0, tailIndex = 0;
 
     WindowPump(const Program& p, Size canvas, Size monitor, bool lock)
-        : vm(p), device(canvas, monitor), hold(lock) {
+        : vm(p), device(canvas, monitor), renderer(request), hold(lock) {
+        request.canvas = canvas;
+        request.monitor = monitor;
+        request.mode = 0;
+        request.traceReleases = true;
+        renderer.initialize();
+        vm.host.display.graphCapture = GraphCapture::Layout;
         vm.host.exitPrompt = device.screen.option80 = true;
         vm.host.display.presentation = device.screen;
         vm.host.input.client = canvas;
     }
     void paint(int elapsed, U32 result) {
         auto& h = vm.host;
-        check(h.graphs.none() && !h.movie.attached && !h.saves.load && !h.saves.create,
-              "window probes need a texture-free scene without save or load");
-        for (const auto& t : h.display.text) check(!t.allocated, "text in window probe");
-        render::Request request;
-        request.canvas = device.screen.canvas;
-        request.monitor = device.monitor;
+        check(!h.movie.attached, "movie playback not enabled in window pump");
         request.mode = device.window.mode;
         request.presentResult = result;
         request.ticks = elapsed;
         drawIndex = device.calls.size();
-        draw = render::Builder(request).drawOn(h.display, device.window, device.targets);
+        const auto& frame = renderer.drawOn(h.display, device.window, device.targets,
+                                            device.serial, sceneBindings(h));
+        device.serial = renderer.serial();
+        draw = frame.calls;
+        recordUpdates(frame, drawIndex);
     }
     void idle(const Step& s) {
         if (!allowed) {
@@ -55,20 +72,39 @@ struct WindowPump {
             if (s.test == device.needsReset) h.display.dissolve.kind = 0;
             h.display.presentation = device.screen;
             device.event("sound", {U32(delta)});
-            device.event("poll", {});
-            device.event("clock", {0});
+            const bool resume = h.saves.resume;
+            if (!resume) {
+                device.event("poll", {});
+                device.event("clock", {0});
+            }
             const Sample sample{delta, input.raw, input.repeat, input.wheel, s.x, s.y,
                                 over, device.window.output, {}};
-            const auto lookups = h.resources.lookups;
-            vm.runFrame(sample, [](const Vm&, Address) {}, remaining, true);
+            auto lookups = h.resources.lookups;
+            vm.runFrame(sample, [](const Vm&, Address) {}, remaining, true, !resume);
             device.screen = h.display.presentation;
             paint(h.exitOverlay ? 0 : h.clock.animationTicks, s.present);
-            vm.finishFrame();
-            // Resource resolution suppresses the ending clock read. The next
-            // frame reuses the old delta even if the lookup was a cache hit.
-            if (h.resources.lookups == lookups) {
-                delta = s.elapsed;
-                device.event("clock", {U32(delta)});
+            h.movie.advance();
+            const bool loading = h.saves.load;
+            vm.finishFrame(LoadTiming{}, [](const LoadFrame&) {}, [&](bool wrote) {
+                // Saving resets the baseline before the second clock read.
+                // Resource resolution suppresses that read, even on cache hits.
+                if (wrote) device.event("clock", {U32(s.saved)});
+                if (!skipClock && h.resources.lookups == lookups) {
+                    delta = s.elapsed - (wrote ? s.saved : resume ? s.baseline : 0);
+                    device.event("clock", {U32(s.elapsed)});
+                }
+                lookups = h.resources.lookups;
+            });
+            // Load runs after the clock. Its resource reads affect the next
+            // sweep, even when messages or extra paints intervene.
+            skipClock = h.resources.lookups != lookups;
+            if (loading) {
+                delta = 0;
+                tailIndex = device.calls.size();
+                const auto& restored = renderer.reload(h.display);
+                tail = restored.calls;
+                recordUpdates(restored, tailIndex + draw.size());
+                device.serial = renderer.serial();
             }
             if (device.screen.request != device.active && device.reset(s.reset))
                 h.display.dissolve.kind = 0;
@@ -192,6 +228,8 @@ struct WindowPump {
         device.calls.clear();
         device.run = false;
         draw.clear();
+        tail.clear();
+        updates.clear();
         device.event("peek", {s.kind != Step::Idle});
         if (s.kind == Step::Idle) return idle(s);
         if (s.kind == Step::Quit) { end = 1; return; }
