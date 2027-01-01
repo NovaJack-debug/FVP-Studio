@@ -2069,6 +2069,12 @@ if __name__ == "__main__":
     import catalog_cases
     import codepage_cases
     import mask_cases
+    import cycle_cases
+    (output.parent / "cycle.hcb").write_bytes(cycle_cases.stage())
+    (output.parent / "cycle.bin").write_bytes(cycle_cases.assets())
+    (output.parent / "cycle.frames").write_text(frame_text(cycle_cases.timeline()),
+                                                 encoding="ascii", newline="\n")
+    (output.parent / "window.nvsg").write_bytes(card(399,150))
     import reload_cases
     (output.parent / "reload.hcb").write_bytes(reload_cases.restore_stage())
     (output.parent / "reload.bin").write_bytes(reload_cases.assets())

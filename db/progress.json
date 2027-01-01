@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 82,
+  "estimated_completion": 83,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -18,9 +18,9 @@
     {
       "name": "图层与渲染",
       "weight": 20,
-      "assessment": 85,
-      "done": "图层树、裁剪、投影、D3D9 命令、影片与文字纹理、设备恢复、4K 窗口重置、存读档、遮罩、动态色块、普通与加法混合、旧坐标末次呈现",
-      "todo": "长期运行、实际失焦和设备丢失、多设备混合精度与长场景切换、实体 4K 全屏验收"
+      "assessment": 90,
+      "done": "图层树、裁剪、投影、独立 D3D9 输出、影片与文字纹理、4K 后缓冲、读档和遮罩、混色、旧坐标适配与多轮窗口重置",
+      "todo": "可交互窗口、实际失焦与设备丢失、跨显卡精度、长篇场景切换、实体 4K 全屏验收"
     },
     {
       "name": "动画与特效",
@@ -47,7 +47,7 @@
       "name": "资源加载",
       "weight": 10,
       "assessment": 85,
-      "done": "散文件、16 组 BIN 索引、备用目录、hzc1 解压、NVSG 类型 0 至 4、同帧重载、槽位复用、调色与四块交界的局部上传",
+      "done": "散文件、16 组 BIN 索引、备用目录、hzc1 解压、NVSG 类型 0 至 4、同帧重载、槽位复用、调色、四块交界的局部上传、跨 32 次重置保留图片",
       "todo": "其他资源类型、区域编码、长时间资源回收、其他发行版本"
     },
     {
@@ -187,6 +187,28 @@
   },
   "stream_scripts": 3,
   "stream_calls": 4625,
+  "cycle_checks": {
+    "frames": 1025,
+    "records": 64964,
+    "allocations": 615,
+    "resets": 32,
+    "peak": 3,
+    "last_graph": 612,
+    "draws": 3328,
+    "sha256": "31c0d1b1e94a22cf5f4eea1bd5b0fc420fae6e159dc14994a69284f8c42e881d",
+    "reads": 513,
+    "reused": 511,
+    "events": {
+      "bgr": 514,
+      "clear": 514,
+      "release": 514,
+      "tint": 256
+    },
+    "bytes": 341852160
+  },
+  "measured_frames": 1182,
+  "uhd_frames": 151,
+  "bmp_frames": 6,
   "reload_checks": {
     "sweeps": 30,
     "presents": 40,

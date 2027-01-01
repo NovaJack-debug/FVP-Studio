@@ -200,6 +200,21 @@ frame.onload = () => {
     check(get("maskCompare").innerText.includes("3,686,400 / 3,686,400"), "mask repair");
     check(get("graphIndex").innerText === "5 / 14" && !get("patchBox").hidden, "graph initial frame");
     const beforePatch = get("graphCrop").toDataURL();
+    check(get("presentVerdict").innerText.includes("一致"), "aligned text renderer");
+    get("presentCase").value = "gdi_fit-2x";
+    get("presentCase").onchange();
+    check(get("presentVerdict").innerText.includes("4,419"), "measured readback difference");
+    get("presentCase").value = "window";
+    get("presentCase").onchange();
+    get("presentIndex").value = 7;
+    get("presentIndex").oninput();
+    check(get("presentStats").innerText.includes("2560 × 1440"), "smaller client");
+    get("presentNext").click();
+    check(get("presentVerdict").innerText.includes("一致") && get("presentNext").disabled, "reset to UHD");
+    get("presentPrev").click();
+    check(get("presentVerdict").innerText.includes("尺寸变化"), "separate target sizes");
+    get("cycleStats").parentElement.open = true;
+    check(get("cycleStats").innerText.includes("514 / 514"), "cycle resources");
     get("graphNext").click();
     check(get("graphCrop").toDataURL() !== beforePatch && get("graphCaption").innerText.includes("16 毫秒"),
           "graph interpolation");

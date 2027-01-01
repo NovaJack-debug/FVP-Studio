@@ -1,0 +1,30 @@
+{
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ],
+  "per_image": {
+    "frames": 1025,
+    "records": 64964,
+    "allocations": 615,
+    "resets": 32,
+    "peak": 3,
+    "last_graph": 612,
+    "draws": 3328,
+    "sha256": "31c0d1b1e94a22cf5f4eea1bd5b0fc420fae6e159dc14994a69284f8c42e881d",
+    "reads": 513,
+    "reused": 511,
+    "events": {
+      "bgr": 514,
+      "clear": 514,
+      "release": 514,
+      "tint": 256
+    },
+    "bytes": 341852160
+  }
+}

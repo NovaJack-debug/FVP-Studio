@@ -16,6 +16,8 @@
 
 [换图与透明度](graphics.md)追踪同一张图在两个图层上的变化。实测 14 帧局部更新与 65,536 组透明度，区分 EXE 计算的色块颜色和显卡混色。
 
+[独立渲染器](presenter.md)可以直接读取原创 HCB 和挂载的图像，在 Windows 隐藏窗口绘制，导出选定的一帧。两种架构各回读 1,182 帧，其中 151 帧为 4K 后缓冲。
+
 ## 还原进度
 
 [按模块查看完成度、剩余项目和高频缺口](progress.md) · [机器可读进度](db/progress.json) · [连续九帧实验](runtime.md)
@@ -26,10 +28,11 @@
 
 ## 可运行的原版引擎模型
 
-从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待、字形合成、Vorbis 流式补充、声音控制、口型、影片事件与二进制存读档。可运行原创小剧本，连续导出渲染命令。完整游戏运行仍需要原引擎。
+从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待、字形合成、Vorbis 流式补充、声音控制、口型、影片事件与二进制存读档。可运行原创小剧本，连续导出渲染命令或通过 D3D9 绘制实际画面。完整游戏运行仍需要原引擎。
 
 | 想做什么 | 入口 |
 | --- | --- |
+| 运行自己的原创场景、导出 BMP | [用法与限制](presenter.md) · [模型绘制](engine/d3d9_presenter.cpp) · [实际输出](db/presenter.json) · [长循环](db/cycles.json) |
 | 跟踪重载、调色、局部表情和透明度 | [换图实验](graphics.md) · [纹理更新](engine/graph_updates.hpp) · [混色参考](engine/blend.hpp) · [逐帧数据](db/graph_render.json) |
 | 跟踪遮罩读入、缩略图与转场 | [遮罩与颜色](masks.md) · [平面实现](engine/mask.hpp) · [逐帧回读](db/masks.json) |
 | 从图层、投影和纹理追到后缓冲 | [渲染器](engine/renderer.hpp) · [渲染记录](db/renderer.json) · [显卡实测](db/hardware.json) |

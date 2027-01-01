@@ -3,6 +3,7 @@
 #include "glyph.hpp"
 #include "text_layer.hpp"
 #include "render_io.hpp"
+#include "presenter.hpp"
 #include "hd_scene.hpp"
 #include "device.hpp"
 #include "window_pump.hpp"
@@ -332,6 +333,8 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     bool pendingMovie = false;
     int hdPass = 0;
     auto edits = GraphCapture::Layout;
+    bool d3d9 = false;
+    int bitmap = 0;
     std::string family;
     LoadTiming timing;
     for (const auto& arg : args) {
@@ -344,6 +347,13 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         } else if (arg.substr(0,5) == "font=") {
             check(family.empty() && arg.size() > 5, "expected one font family");
             family = arg.substr(5);
+        } else if (arg == "--d3d9") {
+            check(!d3d9, "duplicate renderer");
+            d3d9 = true;
+        } else if (arg.substr(0,6) == "--bmp=") {
+            check(!bitmap, "choose a single capture");
+            bitmap = number(arg.substr(6));
+            check(bitmap > 0 && bitmap <= 100000, "expected a 1-based presentation number");
         } else if (arg == "--graph-updates" || arg == "--graph-pixels") {
             check(edits == GraphCapture::Layout, "choose one Graph detail level");
             edits = arg == "--graph-pixels" ? GraphCapture::Pixels : GraphCapture::Summary;
@@ -377,6 +387,15 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             declared.set(slot);
             bindings.push_back({slot, parseResolution(arg.substr(split + 1))});
         }
+    }
+    check(d3d9 || !bitmap, "--bmp needs --d3d9");
+    std::unique_ptr<render::Presenter> presenter;
+    if (d3d9) {
+        check(edits == GraphCapture::Layout, "choose renderer output or graph trace");
+        check(declared.none() && !req.mask.width, "rendering needs mounted pixels, not dimension stubs");
+        check(!req.movie.size.width || req.movie.upload, "rendering needs movie-sample");
+        edits = GraphCapture::Pixels;
+        presenter = render::makeD3d9(unsigned(bitmap));
     }
     check(family.empty() || hdPass, "scene font requires a 2x pass");
     if (hdPass) {
@@ -445,16 +464,20 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         }
         return adapted;
     };
+    unsigned sweep = 0;
     auto draw = [&] {
+        ++sweep;
         const auto& first = paint(nullptr);
+        if (presenter) presenter->submit(first,vm->host,sweep,hdPass != 0);
         vm->host.movie.advance();
         req.mask = {};
         if (!vm->host.saves.load) {
-            render::writePlan(std::cout, first);
+            if (!presenter) render::writePlan(std::cout, first);
             vm->finishFrame();
             return;
         }
-        render::Plan batch = first;
+        render::Plan batch;
+        if (!presenter) batch = first;
         auto append = [&](const render::Plan& sub) {
             check(batch.calls.size() + sub.calls.size() <= 500000, "load command budget");
             for (auto change : sub.graphUpdates) {
@@ -467,6 +490,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         };
         vm->finishFrame(timing, [&](const LoadFrame& fade) {
             const auto& sub = paint(&fade);
+            if (presenter) return presenter->submit(sub,vm->host,sweep,hdPass != 0,&fade);
             // Slot reloads precede the first clock poll of the incoming phase.
             const auto start = std::find_if(sub.calls.begin(), sub.calls.end(),
                 [](const auto& c) { return c.op != render::Op::Alloc; });
@@ -474,8 +498,12 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
                                   fade.ticks, fade.kind, fade.elapsed, fade.alpha, int(vm->mixerTicks)});
             append(sub);
         });
-        if (!timing.enabled()) append(renderer.reload(d));
-        render::writePlan(std::cout, batch);
+        if (!timing.enabled()) {
+            const auto& tail = renderer.reload(d);
+            if (presenter) presenter->submit(tail,vm->host,sweep,hdPass != 0);
+            else append(tail);
+        }
+        if (!presenter) render::writePlan(std::cout, batch);
     };
     if (sequence) {
         unsigned frame = 0, remaining = 100000;
@@ -484,8 +512,10 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             check(!vm->exitRequested, "sample after ThreadExit(0)");
             vm->runFrame(readSample(std::cin), [](const Vm&, Address) {}, remaining, true);
             draw();
+            if (presenter && presenter->done()) break;
         }
         check(frame != 0, "empty sequence");
+        if (bitmap) emitBinary(presenter->picture());
         return;
     }
     for (int i = 0; i < 100000; ++i) {
@@ -497,6 +527,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     check(vm->active().yielded, "script did not yield");
     vm->advance(req.ticks, true);
     draw();
+    if (bitmap) emitBinary(presenter->picture());
 }
 
 static void display(int raw, const std::vector<Size>& available) {
@@ -1445,7 +1476,7 @@ int main(int argc, char** argv) {
                          " | font-list 128|134 [--system] | codepage <number>"
                          " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [--text-pixels] [--hd-text]"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [--graph-updates|--graph-pixels] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [--graph-updates|--graph-pixels|--d3d9 [--bmp=N]] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;

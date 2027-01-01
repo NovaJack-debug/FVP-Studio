@@ -29,6 +29,7 @@ import text_stage
 import mask_cases as mc
 import graph_cases as gcases
 import reload_cases as reloads
+import cycle_cases as cycles
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -1028,6 +1029,74 @@ class GraphFrameTests(unittest.TestCase):
         self.assertEqual(len({r["patch"] for r in rows[3:7]}),4)
         self.assertEqual(rows[7]["rgb32"],rows[10]["rgb32"])
         self.assertTrue(all(len(bytes.fromhex(x)) == 48*20*3 for x in measured["rgb24"]))
+
+
+class PresentationTests(unittest.TestCase):
+    def test_cycle_trace(self):
+        stats = read_json("cycles")
+        self.assertEqual(stats["verified_profiles"],read_json("verification")["verified_profiles"])
+        rows = cycles.predictions(MODEL)
+        observed = cycles.summary(rows)
+        self.assertEqual(observed,{key:stats["per_image"][key] for key in observed})
+        self.assertEqual(observed["frames"],cycles.STEPS)
+        self.assertEqual(observed["resets"],2*cycles.ROUNDS)
+        self.assertEqual(observed["peak"],3)
+
+    def test_cycle_readbacks(self):
+        measured = read_json("presenter")["tests"]["cycle"]
+        self.assertEqual(measured["frames"],cycles.STEPS)
+        self.assertEqual(measured["resets"],32)
+        self.assertEqual(measured["final_textures"],5)
+        self.assertEqual(measured["peak_bytes"]-measured["final_bytes"],3*256*256*4)
+        for phase in range(5):
+            self.assertEqual(measured["samples"][f"0:{phase}"],cycles.expected(phase))
+
+    def test_frame_reports(self):
+        stats = read_json("presenter")
+        frames = stats["tests"]
+        self.assertEqual(sum(t["frames"] for t in frames.values()),stats["frames"])
+        self.assertEqual(len(stats["screenshots"]),6)
+        for name,key in (("tiles","graph_render"),("mask","masks")):
+            baseline = [r["rgb32"] for r in read_json(key)["gpu"]["timeline"]]
+            for method in ("direct","aligned"):
+                item = frames[name+"_"+method]
+                self.assertEqual(item["scene"],baseline)
+                self.assertEqual(item["back"],baseline)
+                self.assertEqual(item["differing"],[0]*len(baseline))
+        for kind in ("gdi","fixture"):
+            source = read_json("textures")[kind]
+            high = [r["sharp_rgb32"] for r in source["timeline"]]
+            self.assertEqual(frames[kind+"_align-2x"]["back"],high)
+            self.assertEqual(frames[kind+"_fit-2x"]["scene"],high)
+            self.assertEqual(frames[kind+"_fit-2x"]["differing"],
+                             [r["legacy_delta"] for r in source["gpu"]])
+
+    def test_real_preview_and_window(self):
+        results = read_json("presenter")["tests"]
+        for key,case in read_json("reload")["cases"].items():
+            rows = results["reload_"+key]
+            self.assertEqual(len(set(rows["previews"])),3)
+            self.assertEqual(rows["frames"],case["presents"])
+            self.assertEqual(rows["scene"],rows["back"])
+        window = results["window"]
+        self.assertEqual(window["resets"],4)
+        self.assertEqual(window["scene"][-1],window["scene"][-2])
+        self.assertNotEqual(window["back"][-1],window["back"][-2])
+        self.assertEqual(window["differing"][-2:],[None,0])
+
+    def test_capture_validation_without_device(self):
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp)/"test.hcb"
+            source.write_bytes(gcases.ramp())
+            cmd = ["scene",source,"640x480"]
+            for args, message in [
+                (["--bmp=0"],"1-based presentation"),
+                (["--bmp=1"],"--bmp needs"),
+                (["--d3d9","--graph-updates"],"renderer output or graph trace"),
+                (["--d3d9","3=256x1"],"mounted pixels"),
+                (["--d3d9","mask=640x480"],"mounted pixels"),
+                (["--d3d9","movie=17x8"],"movie-sample")]:
+                run(MODEL,cmd+args,expected_error=message)
 
 
 class ReloadTests(unittest.TestCase):

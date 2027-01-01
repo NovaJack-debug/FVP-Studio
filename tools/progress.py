@@ -35,6 +35,8 @@ def report():
     masks = read_json("masks")
     graphs = read_json("graph_render")
     reloads = read_json("reload")
+    cycles = read_json("cycles")
+    presenter = read_json("presenter")
     profiles = {p["id"] for p in read_json("profiles")}
     require(profiles == set(verified["verified_profiles"]) == set(samples), "incomplete profile set")
     require(profiles == set(catalog["profiles"]) == set(pages["verified_profiles"]) and
@@ -55,6 +57,15 @@ def report():
         require(len(trial["timeline"]) == len(trial["gpu"]) == trial["per_image"]["frames"] == 8 and
                 all(row["sharp_exact"] == row["duplicate_exact"] == row["aligned_exact"] == 3840*2160
                     for row in trial["gpu"]), "incomplete UHD text comparison")
+    repeat = cycles["per_image"]
+    trials = presenter["tests"]
+    require(profiles == set(cycles["verified_profiles"]) and
+            all(repeat[k] == trials["cycle"][k] for k in ("frames","resets")) and
+            repeat["events"]["clear"] == repeat["events"]["release"] and
+            sum(t["frames"] for t in trials.values()) == presenter["frames"] and
+            all(not any(trials[k]["differing"]) for k in ("tiles_direct","tiles_aligned",
+                "mask_direct","mask_aligned","fixture_align-2x","gdi_align-2x","reload_normal")),
+            "incomplete presenter or reset runs")
     rows = list(reloads["cases"].values())
     totals = reloads["per_image"]
     require(profiles == set(reloads["verified_profiles"]) and
@@ -133,6 +144,8 @@ def report():
                 text_readbacks=sum(len(textures[t]["gpu"])*5 for t in ("fixture","gdi")),
                 stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
                 stream_scripts=len(streams["scripts"]), stream_calls=sum(streams["native_calls_rva"].values()),
+                cycle_checks=repeat, measured_frames=presenter["frames"],
+                uhd_frames=presenter["uhd_backs"], bmp_frames=len(presenter["screenshots"]),
                 reload_checks=reloads["per_image"],
                 graph_checks=graphs["per_image"], graph_readbacks=graphs["gpu"]["frames"],
                 alpha_pairs=graphs["alpha"]["pairs"],
@@ -168,6 +181,8 @@ def markdown(r):
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
         f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",
+        f"- 每作在 [连续换图实验](presenter.md#连续换图与设备重置) 对照 {r['cycle_checks']['frames']:,} 帧、{r['cycle_checks']['resets']} 次重置和 {r['cycle_checks']['records']:,} 条记录，共 {r['cycle_checks']['bytes']:,} 字节的图块。",
+        f"- [独立渲染器](presenter.md)在 x86、x64 各回读 {r['measured_frames']:,} 帧，含 {r['uhd_frames']} 帧 4K 后缓冲和上述连续换图的显卡重放。另各导出 {r['bmp_frames']} 张完整位图核对像素。",
         f"- 每作另测 [读档时的纹理](save.md#读档时的纹理) {r['reload_checks']['sweeps']} 轮、{r['reload_checks']['presents']} 次呈现和 {r['reload_checks']['records']:,} 条记录。核对 {r['reload_checks']['checked_bytes']:,} 字节的测试表面及 {r['reload_checks']['slot_bytes']:,} 字节的存档。",
         f"- 每作另测 [图像加载到绘制](graphics.md) {r['graph_checks']['frames']} 帧、{r['graph_checks']['records']:,} 条记录、{r['graph_checks']['bytes']:,} 字节纹理。每种架构另回读 {r['graph_readbacks']} 帧叠图和 {r['alpha_pairs']:,} 种透明度组合。",
         f"- 每作另测 [遮罩转场与缩略图](masks.md) {r['mask_checks']['frames']} 帧、{r['mask_checks']['records']:,} 条记录，核对 {r['mask_checks']['pixels']:,} 个透明度值和 {r['mask_checks']['bytes']:,} 字节的含填充表面。研究程序每种架构另回读 {r['mask_readbacks']} 帧。",
@@ -180,7 +195,7 @@ def markdown(r):
         *(f"| {k} | {ratio(v)} | {v['remaining']:,} |" for k, v in r["profiles"].items()),
         "", "## 下一步验证", "",
         "、".join(f"`{k}`（{v:,} 处）" for k, v in list(r["pending_sites"].items())[:10])
-        or "全部注册名均有样例。下一步验证长段落、缺字回退、过场中断、设备时序和长时间运行。",
+        or "全部注册名均有样例。下一步验证交互输入与显示联动、长段落、缺字回退、过场中断和失焦恢复。",
         "", "更新时先复核七个构建，再运行 `python tools/progress.py --write`。省略 `--write` 可检查进度表是否与数据库一致。", ""]
     return "\n".join(rows)
 

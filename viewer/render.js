@@ -125,6 +125,33 @@ function rendererPage(requested) {
       <p class="hint space">图中只用实测的两个蓝色字节标出白点。原版两次取同一张托管纹理的表面，读回调用在本机失败，仍能读到输入图。第二张系统内存纹理用于独立对照。移动白点只用于辨别这两条路径。</p>
       <div class="tiles">${pill("fn/"+0x2a230,"查看校准函数","btn")}</div>
     </div>
+    <div class="card" id="presenterCard">
+      <div class="line"><h2>独立模型能画出什么？</h2>${tag("双架构 · 每种 "+fmt(db.presenter.frames)+" 帧","good")}</div>
+      <p class="space">选择一次实测，查看模型从脚本和图片生成的场景、最终后缓冲和逐像素差异。每种架构有 ${fmt(db.presenter.uhd_backs)} 帧在隐藏的 4K 窗口回读。</p>
+      <div class="line space">
+        <select id="presentCase" aria-label="独立渲染器实测">
+          <option value="gdi_align-2x">文字 · 校正末次绘制</option>
+          <option value="gdi_fit-2x">文字 · 原采样位置</option>
+          <option value="tiles_aligned">局部表情 · 双倍合成</option>
+          <option value="mask_aligned">硬切和渐变</option>
+          <option value="reload_normal">换图和读档黑幕</option>
+          <option value="window">窗口重置</option>
+        </select>
+        <span id="presentVerdict"></span>
+      </div>
+      <div class="tracebar">
+        <button type="button" class="btn" id="presentPrev" aria-label="上一次呈现">←</button>
+        <input id="presentIndex" type="range" min="1" max="8" value="4" aria-label="呈现序号">
+        <button type="button" class="btn" id="presentNext" aria-label="下一次呈现">→</button>
+        <span class="mono" id="presentN"></span>
+      </div>
+      <div class="grid" id="presentStats" aria-live="polite"></div>
+      <p class="hint space" id="presentNote"></p>
+      <details class="space"><summary>连续换图 ${fmt(db.progress.cycle_checks.frames)} 帧的资源占用</summary>
+        <div id="cycleStats" class="space"></div>
+        <p class="hint space">一张底图始终保留，另一槽依次装图、调色、换图和释放。每 32 帧切换一次输出尺寸。统计只含模型管理的纹理字节，不含交换链、回读表面和驱动开销。</p>
+      </details>
+    </div>
     <div class="card">
       <div class="line"><h2>最后半个像素的影响</h2><select id="alignmentSize" aria-label="像素对齐测试尺寸"><option value="uhd">3840 × 2160</option><option value="qhd">2560 × 1440</option></select></div>
       <p class="space">旧剧本把高清场景送往同尺寸后缓冲时，最后一块四边形的右边和下边各超出半个像素。下表使用单像素条纹，逐点核对 RGB。</p>
@@ -293,6 +320,40 @@ function rendererPage(requested) {
     }
     ctx.putImageData(patch,0,0);
   }
+  const present = db.presenter.tests;
+  function presentFrame(n) {
+    const name=$("presentCase").value, trial=present[name];
+    const at=Math.max(0,Math.min(n-1,trial.frames-1));
+    const difference=trial.differing[at];
+    const screen=difference===null ? "2560 × 1440" : "3840 × 2160";
+    $("presentIndex").max=trial.frames;
+    $("presentIndex").value=at+1;
+    $("presentPrev").disabled=at===0;
+    $("presentNext").disabled=at+1===trial.frames;
+    $("presentN").textContent=(at+1)+" / "+trial.frames;
+    $("presentVerdict").innerHTML=difference===null ? tag("尺寸变化","warn") :
+      difference ? tag(fmt(difference)+" 个像素不同","warn") : tag("逐像素一致","good");
+    const code=n=>"0x"+n.toString(16).toUpperCase().padStart(8,"0");
+    $("presentStats").innerHTML="<div>"+pairs([["内部场景","3840 × 2160"],["RGB 校验值",code(trial.scene[at])]])+
+      "</div><div>"+pairs([["后缓冲",screen],["RGB 校验值",code(trial.back[at])]])+"</div>";
+    $("presentNote").textContent=({
+      "gdi_align-2x":"脚本维持原来的 1080p 坐标。文字按两倍尺寸生成，末次绘制对准像素中心。可切换到原采样位置比较同一帧。",
+      "gdi_fit-2x":"保留原来的半像素偏差。两边都是 4K，第 4 帧和第 5 帧的文字边缘有 4,419 个像素不同。",
+      tiles_aligned:"同一资源可被多个图层引用。下方 14 帧换图实验可查看具体像素和更新次数。",
+      mask_aligned:"只放大原图的灰度阈值，已合成的颜色保留 4K，详见下方转场对照。",
+      reload_normal:"主脚本有 10 轮。第 5 轮内追加 8 次呈现。第 9 次和第 10 次完全遮黑，两者之间重装图像。",
+      window:"内部场景一直保持 4K。第 7 次呈现把它缩到 1440p，第 8 次恢复原尺寸。尺寸不同的两张图不直接逐点比较。"
+    })[name];
+  }
+  $("presentCase").onchange=() => presentFrame(+$("presentIndex").value);
+  $("presentIndex").oninput=() => presentFrame(+$("presentIndex").value);
+  $("presentPrev").onclick=() => presentFrame(+$("presentIndex").value-1);
+  $("presentNext").onclick=() => presentFrame(+$("presentIndex").value+1);
+  presentFrame(4);
+  const cycles=db.progress.cycle_checks;
+  $("cycleStats").innerHTML=pairs([["原版每作记录",fmt(cycles.records)+" 条"],["窗口重置",cycles.resets+" 次"],
+    ["图块分配和释放",cycles.events.clear+" / "+cycles.events.release],
+    ["模型纹理峰值",fmt(present.cycle.peak_bytes)+" 字节"],["结束占用",fmt(present.cycle.final_bytes)+" 字节"]]);
   const graph = db.graph_render, frames = graph.gpu.timeline;
   function graphFrame(i) {
     const index = Math.max(1,Math.min(i,frames.length));

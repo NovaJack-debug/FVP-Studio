@@ -11,6 +11,7 @@
 * 在「画布与全屏」里选 0x0E 和「仅 4K」，再切换到「1080p 和 4K」。观察初始化请求的变化。
 * 在「字形合成」里切换白色笔画的左右位置。每个逻辑像素只用一个平均值时，两种排列得到相同结果。
 * 在「系统调用」中输入 `PrimSetXY` 或 `0x43BFA0`。点击处理入口进入函数索引。页面只含接口、结构、汇总数据和原创示例轨迹。
+* 在「4K 渲染实测」的「独立模型能画出什么？」里切换文字采样方式。保持在第 4 帧可见差异从 0 变为 4,419。选择窗口重置，查看第 7、8 次的尺寸变化。详见[独立渲染器](presenter.md)。
 * 在「4K 渲染实测」切换原生画布、透明前景、全屏适配、上一帧、影片原尺寸和补齐、遮罩、预览和放大对照。选择图块查看坐标与 UV。下方可切换 1440p 和 4K 对比两项实验修复。拖动[换图实验](graphics.md)的帧号，观察跨四块纹理的局部变动。将纹理、图层透明度分别设为 129、173，检查本机回读值与简单取整的差别。
 * 在「动画与线程」里选择渐入与淡出、[流式缓冲](streams.md)、口型切换或影片事件。复现命令及注入的输入见[音视频实验](media.md)。
 
@@ -20,7 +21,7 @@ C++17 模型使用标准库和随仓库提供的 [stb_vorbis 1.22](third_party/s
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
-x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -municode -s engine/main.cpp engine/stream.cpp engine/system_font.cpp -lgdi32 -luser32 -o build/fvp-model.exe
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -municode -s engine/main.cpp engine/stream.cpp engine/system_font.cpp engine/d3d9_presenter.cpp -ld3d9 -lgdi32 -luser32 -o build/fvp-model.exe
 python tests/fixtures.py
 python tests/test_model.py
 python tools/progress.py
@@ -30,7 +31,7 @@ python tools/viewer.py
 32 位版本使用 LLVM-MinGW 另行验证。两个程序读取同一份脚本，比较同一组预期结果。
 
 ```powershell
-i686-w64-mingw32-clang++ -std=c++17 -O2 -municode -static -s engine/main.cpp engine/stream.cpp engine/system_font.cpp -lgdi32 -luser32 -o build/fvp-model-x86.exe
+i686-w64-mingw32-clang++ -std=c++17 -O2 -municode -static -s engine/main.cpp engine/stream.cpp engine/system_font.cpp engine/d3d9_presenter.cpp -ld3d9 -lgdi32 -luser32 -o build/fvp-model-x86.exe
 python tests/test_model.py build/fvp-model-x86.exe
 ```
 
@@ -42,7 +43,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-也可以直接使用本地的 C++17 编译器。Windows 构建还需要编译 `engine/system_font.cpp` 并链接 `gdi32` 和 `user32`。其他平台编译同一文件时采用无 GDI 的实现。Windows 的入口为 `wmain`，MinGW 需要 `-municode`。其他平台的入口为 `main`，默认程序名为 `build/fvp-model`。下文的 `python` 指向本地解释器即可。
+也可以直接使用本地的 C++17 编译器。Windows 构建还需要编译 `engine/system_font.cpp` 和 `engine/d3d9_presenter.cpp`，链接 `gdi32`、`user32` 与 `d3d9`。其他平台保留 `engine/system_font.cpp`，采用无 GDI 的实现，省略 `engine/d3d9_presenter.cpp`。Windows 的入口为 `wmain`，MinGW 需要 `-municode`。其他平台的入口为 `main`，默认程序名为 `build/fvp-model`。下文的 `python` 指向本地解释器即可。
 
 ## 查接口、看伪代码和运行示例
 
@@ -81,7 +82,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 123 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 128 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [函数索引](tools/flow.py) | 追踪指定的 565 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
 | [字体列表](tests/catalog_diff.py) | 每作重放 289 条回调，比较 116 次选字和 732,608 个文字像素。另有 4 次跨启动检查。 | 模拟回调可重复验证。真实枚举在本机调用，列表不入库。 |
@@ -91,6 +92,8 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
+| [独立渲染器](presenter.md) | 模型执行自制 HCB，直接读取 BIN 与 NVSG。每种架构实测 1,182 帧，另核对 6 次位图导出。 | 隐藏窗口，仅显式启用时访问 D3D9。4K 指后缓冲。 |
+| [反复换图和重置](presenter.md#连续换图与设备重置) | 每作 1,025 帧，32 次设备重置和 64,964 条记录。 | 原版设备接口在隔离仿真中记录。独立模型在硬件上重跑，分开计数。 |
 | [读档时的纹理](save.md#读档时的纹理) | 每作 30 轮和 40 次呈现，逐字节核对 9 份测试存档和 39,669,760 字节的纹理测试区。 | 在内存中传递合成缩略图和原版同构的自制存档。 |
 | [图像到显卡](graphics.md) | 每作 55 帧，核对 9,396 条记录和 58,040,320 字节的图块。 | 双架构另各回读 28 帧和 65,536 组透明度。混色表达式只对本机及所测状态验证。 |
 | [遮罩与缩略图](masks.md) | 每作 65 帧，10 次捕获，核对 13,271 条记录和 90,565,640 字节的含填充表面。 | 4K 画布在模式读取后提供。双架构研究程序另各回读 76 帧。 |
@@ -116,6 +119,7 @@ python -m pip install -r tools/requirements.txt
 python tools/flow.py @games
 python tests/differential.py @games
 python tests/render_diff.py @games
+python tests/cycle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 4
 python tests/graph_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/mask_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/slot_diff.py @games
