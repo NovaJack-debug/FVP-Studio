@@ -64,6 +64,7 @@
 | 复查原版显示和文字处理 | [文字流程](text.md) · [排版与等待](engine/typeset.hpp) · [外字](engine/gaiji.hpp) · [图层和文字](engine/display.hpp) · [字形计算](engine/glyph.hpp) · [字形对照测试](tests/glyphs.py) |
 | 对比 GDI 字宽、换行、纹理上传和 4K 输出 | [文字实测](text.md#系统字体与纹理上传) · [五种字体](db/fonts.json) · [八帧回读](db/textures.json) · [旧坐标适配](engine/hd_scene.hpp) |
 | 查看解码样本、长短块和舍入 | [逐样本对照](signals.md) · [原版观测](tools/signal_oracle.py) · [32 组记录](db/signals.json) |
+| 查看同槽换源和四路声音 | [多路声音](voices.md) · [共享原版实例](tools/voices_oracle.py) · [脚本与输出](db/voices.json) |
 | 看 Ogg 循环与自然停止 | [游标实验](streams.md) · [C++ 模型](engine/stream.cpp) · [原版对照](tools/stream_oracle.py) · [逐步记录](db/streams.json) |
 | 查看声音别名、口型、渐变和影片查询 | [音视频实验](media.md) · [声音](engine/sound.hpp) · [口型](engine/lips.hpp) · [影片](engine/movie.hpp) |
 | 追踪输入、动画、局部纹理与雪花 | [输入与计时](engine/controls.hpp) · [运动](engine/motion.hpp) · [图像](engine/graph.hpp) · [局部帧](engine/parts.hpp) · [雪花](engine/snow.hpp) |

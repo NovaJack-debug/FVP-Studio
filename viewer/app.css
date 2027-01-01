@@ -302,3 +302,19 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
 #pcmRef{margin-top:10px;overflow-wrap:anywhere}
 @media(max-width:1160px){.pcmGrid{grid-template-columns:minmax(0,1fr);gap:16px}}
 @media(max-width:540px){#pcmTabs{gap:6px}#pcmTabs .btn{padding:7px 9px}.pcmChart svg{font-size:19px}}
+
+#voiceTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#voiceTabs .btn{padding:7px 12px;font-size:13px}
+#voiceTabs [aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+#voiceState td{font-family:var(--mono)}
+.voiceGuide{font-size:13px;color:var(--muted);padding:7px 0}
+.voiceGuide i,.voiceGuide b,.voiceTrackBar i,.voiceTrackBar b{display:inline-block;vertical-align:middle;border-radius:4px;width:6px;height:18px;background:#068160}
+.voiceGuide b,.voiceTrackBar b{background:#db7c24}
+#voiceTime{font-family:var(--mono)}
+.voiceTrack{display:grid;grid-template-columns:208px minmax(100px,1fr) 198px;align-items:center;gap:16px;border-top:1px solid var(--line);padding:13px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.voiceTrack .hint{text-align:right}
+.voiceTrackBar{position:relative;height:13px;background:repeating-linear-gradient(90deg,#dbe7e5 0, #dbe7e5 calc(25% - 2px),transparent calc(25% - 2px),transparent 25%);border-radius:4px}
+.voiceTrackBar i,.voiceTrackBar b{position:absolute;top:-6px;height:12px;transform:translateX(-50%)}
+.voiceTrackBar b{top:7px;height:12px}
+@media(max-width:950px){.voiceTrack{grid-template-columns:1fr auto;gap:7px}.voiceTrackBar{grid-row:2;grid-column:1/-1;margin:5px 4px}.voiceTrack .hint{grid-area:1/2}}
+@media(max-width:540px){.voiceTrack{grid-template-columns:1fr}.voiceTrack .hint{grid-area:auto;text-align:left}#voiceTabs .btn{padding:6px;white-space:normal;font-size:12px}}

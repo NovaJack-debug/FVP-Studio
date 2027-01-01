@@ -460,7 +460,7 @@ function render(){
   if(page==="home")home();
   else if(page==="progress")progressPage();
   else if(page==="sessions")sessionPage();
-  else if(page==="signals")signalPage();
+  else if(page==="signals")id==="voices"?voicePage():signalPage();
   else if(page==="runtime")runtimePage();
   else if(page==="threads")threadPage();
   else if(page==="glyph")glyph();

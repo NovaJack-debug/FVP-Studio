@@ -22,6 +22,8 @@ OBSERVE = (0x4354C0, 0x435510, 0x41A530, 0x435560, 0x4355B0, 0x435650, 0x4357F0,
 
 
 class SilentStream(SoundProbe):
+    ring, worker_stack = RING, TOP-0x40000
+    event_id, thread_id = 123, THREAD_ID
     source_bytes = staticmethod(blank)
     run_limit = 120000000
 
@@ -46,6 +48,13 @@ class SilentStream(SoundProbe):
         super().__init__(r)
         self.voice = list(self.voices)[slot]
         self.source = self.voice+0x38
+        self.install_probes(image)
+        if host is None:
+            self.invoke(0x436680, SOURCE, len(raw), int(loop))
+            require(r.word(self.voice+0x1C) == 2 and r.read(self.source, "<B")[0] == 1, "Ogg open")
+
+    def install_probes(self, image):
+        r = self.r
         self.counts = {}
         for pc in OBSERVE:
             r.cpu.hook_add(UC_HOOK_CODE, self.observe, begin=pc, end=pc)
@@ -56,9 +65,6 @@ class SilentStream(SoundProbe):
                           0x4362AC, 0x4362BE, 0x4362E1, 0x436570, 0x436582, 0x4365A4, 0x407B40):
             r.cpu.hook_add(UC_HOOK_CODE, self.stream, begin=pc, end=pc)
         require(image.import_name(0x45D060) == "WaitForSingleObject", "worker wait")
-        if host is None:
-            self.invoke(0x436680, SOURCE, len(raw), int(loop))
-            require(r.word(self.voice+0x1C) == 2 and r.read(self.source, "<B")[0] == 1, "Ogg open")
 
     def observe(self, cpu, pc, size, _):
         self.counts[pc] = self.counts.get(pc, 0)+1
@@ -152,8 +158,8 @@ class SilentStream(SoundProbe):
             self.events.append(["read", actual])
             return
         if pc in ZERO:
-            require(RING <= a <= a+c <= RING+CAPACITY and b == 0, "silence padding")
-            self.events.append(["zero", a-RING, c])
+            require(self.ring <= a <= a+c <= self.ring+CAPACITY and b == 0, "silence padding")
+            self.events.append(["zero", a-self.ring, c])
             return
         if pc == 0x4359EA:
             require(a == self.current, "position receiver")
@@ -168,18 +174,18 @@ class SilentStream(SoundProbe):
             result = LOCK_LOST if self.reply == "lost" else 0
             self.events.append(["lock", b, c, result])
             if not result:
-                r.pack(d, "<I", RING+b)
+                r.pack(d, "<I", self.ring+b)
                 r.pack(na, "<I", first)
-                r.pack(p2, "<I", RING if first < c else 0)
+                r.pack(p2, "<I", self.ring if first < c else 0)
                 r.pack(nb, "<I", c-first)
-                cpu.mem_write(RING+b, b"\xcc"*first)
+                cpu.mem_write(self.ring+b, b"\xcc"*first)
                 if c > first:
-                    cpu.mem_write(RING, b"\xcc"*(c-first))
+                    cpu.mem_write(self.ring, b"\xcc"*(c-first))
             drop = 8
         elif pc == 0x435AE7:
             n = r.word(sp+16)
-            require(a == self.current and c+n == CHUNK and RING <= b < b+c <= RING+CAPACITY
-                    and (not n or (d == RING and b+c == RING+CAPACITY)), "invalid unlock")
+            require(a == self.current and c+n == CHUNK and self.ring <= b < b+c <= self.ring+CAPACITY
+                    and (not n or (d == self.ring and b+c == self.ring+CAPACITY)), "invalid unlock")
             self.unlocked(bytes(cpu.mem_read(b,c)) + (bytes(cpu.mem_read(d,n)) if n else b""))
             self.filled += c+n
             self.events.append(["unlock", c, n])
@@ -191,12 +197,12 @@ class SilentStream(SoundProbe):
             drop = 4
         elif pc == 0x43679F:
             require((a,b,c,d) == (0,0,0x436060,self.voice), "worker entry")
-            result, drop = THREAD_ID, 6
+            result, drop = self.thread_id, 6
             self.events.append(["worker"])
         elif pc == 0x436062:
-            result = THREAD_ID
+            result = self.thread_id
         elif pc == 0x436069:
-            require((a,b) == (THREAD_ID,1), "worker priority")
+            require((a,b) == (self.thread_id,1), "worker priority")
             drop, result = 2, 1
         elif pc == 0x436028:
             result, drop = (LOCK_LOST if self.reply == "busy" else 0), 1
@@ -206,16 +212,16 @@ class SilentStream(SoundProbe):
             self.events.append(["stop"])
             drop = 1
         elif pc in (0x4362AC, 0x436570):
-            require(a == 123, "stop event")
+            require(a == self.event_id, "stop event")
             self.stopping = True
             result, drop = 1, 1
             self.events.append(["signal"])
         elif pc in (0x4362BE, 0x436582):
-            require((a,b) == (THREAD_ID,5000), "join worker")
+            require((a,b) == (self.thread_id,5000), "join worker")
             self.events.append(["join", b])
             drop = 2
         else:
-            require(pc in (0x4362E1, 0x4365A4) and a == THREAD_ID, "close thread handle")
+            require(pc in (0x4362E1, 0x4365A4) and a == self.thread_id, "close thread handle")
             self.events.append(["close"])
             result, drop = 1, 1
         r.regs([(ESP, sp+drop*4), (EIP, pc+size), (EAX, result)])
@@ -225,7 +231,7 @@ class SilentStream(SoundProbe):
         # advances the original code to its next wait or to ExitThread(0).
         r = self.r
         sp = r.cpu.reg_read(ESP)
-        require(r.read(sp, "<II") == (123, 10), "wait event and timeout")
+        require(r.read(sp, "<II") == (self.event_id, 10), "wait event and timeout")
         r.regs([(ESP, sp+8), (EAX, 0 if signal else 0x102)])
         if signal:
             r.run(0x43600B, 0x436049)
@@ -247,7 +253,7 @@ class SilentStream(SoundProbe):
                 self.stopping, self.parked = False, None
             if self.r.word(self.voice+0x34C):
                 if self.parked is None:
-                    stack = TOP-0x40000
+                    stack = self.worker_stack
                     self.r.pack(stack, "<II", RETURN, self.voice)
                     self.r.regs([(ESP, stack)])
                     self.r.run(0x436060, 0x436009)

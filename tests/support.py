@@ -47,11 +47,13 @@ def options(name):
 
 def trace(model, data, available=(), expected_error=None, frames=None, cards=None, schedule=False,
           confirm=False, mounts=None, movies=None, font=None, text_pixels=False, hd_text=False,
-          catalog=None, gdi=False, system_fonts=None, codepage=None, references=False):
+          catalog=None, gdi=False, system_fonts=None, codepage=None, references=False, voices=False):
     with TemporaryDirectory(prefix="fvp-model-") as tmp:
         script = Path(tmp) / "原创测试.hcb"
         script.write_bytes(data)
         args = screen_args(available)
+        if voices:
+            args.append("--voices")
         if references:
             args.append("--references")
         if font:

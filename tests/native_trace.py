@@ -122,7 +122,7 @@ def end_step(r, thread, h, row):
 
 def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False,
                  confirm=False, mounts=None, movies=None, slot_check=None, startup=None, stream=None,
-                 reference=Reference):
+                 reference=Reference, voices=None):
     """Internal tests pass original synthetic programs from fixtures.py only."""
     h = header(fixture)
     r = reference(image)
@@ -153,7 +153,11 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
         r.saves = SaveProbe(r, fixture == save_resume())
     if saves or any(c["name"].startswith("Lip") for c in h.calls):
         r.controls.invoke(0x424060, LIPS)
-    if stream:
+    if voices:
+        from voices_oracle import SharedBank
+        require(schedule and not stream, "use only one stream probe")
+        r.sound = SharedBank(r, image, voices)
+    elif stream:
         from stream_oracle import SilentStream
         require(schedule, "use scheduled stream probes")
         r.sound = SilentStream(image, *stream[:-1], host=r, slot=stream[-1])
@@ -182,7 +186,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     if startup:
         startup(r)
     if schedule:
-        yield from scheduled(r, h, fixture, frames, limit, slot_check)
+        yield from scheduled(r, h, fixture, frames, limit, slot_check, bool(voices))
         return
     r.resume()
     for _ in range(limit):
@@ -201,7 +205,7 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
     raise ValueError("reference instruction budget reached")
 
 
-def scheduled(r, h, fixture, frames, limit, slot_check=None):
+def scheduled(r, h, fixture, frames, limit, slot_check=None, voices=False):
     """Run the actual 32-slot sweep. Observe the interpreter before/after dispatch."""
     from oracle import STEP, AFTER, ESI, EBX, ESP, STACK, UC_HOOK_CODE
     for i in range(1, 32):
@@ -240,13 +244,15 @@ def scheduled(r, h, fixture, frames, limit, slot_check=None):
         r.controls.poll(sample[:fields] if streaming else sample)
         if hasattr(r, "sound"):
             if streaming:
+                if voices:
+                    r.sound.frame = frame
                 r.sound.dispatch(sample[fields:])
             r.sound.advance(sample[0])
         output = []
         r.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
         sweeping = True
         resume = hasattr(r, "saves") and r.read(ENGINE+0xFD9, "<B")[0]
-        r.run(0x43F61C if resume else 0x43F63B, 0x43F699, 120000000 if streaming else 5000000)
+        r.run(0x43F61C if resume else 0x43F63B, 0x43F699, r.sound.run_limit if streaming else 5000000)
         sweeping = False
         if streaming:
             r.sound.dispatch()
@@ -274,4 +280,6 @@ def scheduled(r, h, fixture, frames, limit, slot_check=None):
                 summary["reloads"] = r.saves.reloads
         if hasattr(r, "record_references"):
             r.record_references(summary)
+        if voices:
+            summary["voices"] = r.sound.snapshot()
         yield summary

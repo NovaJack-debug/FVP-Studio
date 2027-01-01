@@ -2,6 +2,7 @@
 #include "value.hpp"
 #include "resources.hpp"
 #include "stream.hpp"
+#include <functional>
 
 namespace fvp {
 // The sink records DirectSound requests in memory. There is no playback
@@ -52,13 +53,19 @@ struct SoundBank {
         bool bufferLoop = false;
         PcmRequest pcm;
         std::unique_ptr<audio::Stream> stream;
+        audio::VoiceMemory retained;
+
+        void releaseStream() {
+            if (stream) retained = stream->retained();
+            stream.reset();
+        }
         enum Fade { None, Adjust, Stop } fade = None;
         float current = 0, from = 0, target = 0;
         unsigned elapsed = 0, duration = 0;
 
         void load(Value name, const Values& values, bool skipping) {
             requested = false;
-            stream.reset();
+            releaseStream();
             pcm = {};
             loaded = name.text();
             suppressed = type == 0 && skipping;
@@ -84,6 +91,9 @@ struct SoundBank {
         }
     };
     std::array<Channel, 256> channels{};
+    // Optional memory sink. Notify immediately so another wake or a same-sweep
+    // replacement cannot overwrite the block before the observer sees it.
+    std::function<void(unsigned, const audio::Stream&)> onTransfer;
     unsigned master = 100;
     std::array<unsigned, 10> levels{};
 
@@ -110,10 +120,12 @@ struct SoundBank {
         if (!c.loaded || c.suppressed) return;
         check(resources.enabled(), "sound playback requires a mounted resource");
         auto data = resources.load(c.path, folder);
-        c.stream.reset();
+        c.releaseStream();
         if (data.size() >= 4 && little32(data.data()) == 0x5367674fu) {
-            c.stream = std::make_unique<audio::Stream>(std::move(data), loop);
+            c.stream = std::make_unique<audio::Stream>(std::move(data), loop, c.retained);
             c.stream->start();
+            if (onTransfer && c.stream->filled)
+                onTransfer(unsigned(&c-channels.data()), *c.stream);
             c.pcm = {0, 0, audio::Stream::capacity, c.stream->rate, c.stream->channels, 16};
         } else c.pcm = PcmRequest::parse(data);
         c.bufferLoop = loop;
@@ -153,7 +165,9 @@ struct SoundBank {
             check(w.channel < channels.size(), "invalid stream slot");
             auto& c = channels[w.channel];
             check(bool(c.stream), "expected a streaming voice");
+            const auto count = c.stream->filled;
             c.stream->tick(w.play, w.write, w.reply);
+            if (onTransfer && c.stream->filled != count) onTransfer(w.channel, *c.stream);
             c.pcm.status = int(c.stream->status);
         }
         for (auto& c : channels) {

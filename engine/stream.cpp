@@ -34,8 +34,10 @@ struct Stream::Codec {
     ~Codec() { stb_vorbis_close(handle); }
 };
 
-Stream::Stream(std::vector<Byte> bytes, bool repeat)
-    : codec(std::make_unique<Codec>(std::move(bytes))), ring(capacity/2), loop(repeat) {
+Stream::Stream(std::vector<Byte> bytes, bool repeat, VoiceMemory previous)
+    : codec(std::make_unique<Codec>(std::move(bytes))), ring(capacity/2),
+      startFrame(previous.startFrame), endFrame(previous.endFrame),
+      lastPlay(previous.lastPlay), stopAt(previous.stopAt), loop(repeat) {
     const auto info = stb_vorbis_get_info(codec->handle);
     check(info.channels == 1 || info.channels == 2, "unsupported Vorbis channels");
     channels = U32(info.channels);
@@ -55,7 +57,7 @@ Stream::Stream(std::vector<Byte> bytes, bool repeat)
         field("LOOPSTART=", startFrame);
         field("LOOPEND=", endFrame);
     }
-    check(!loop || (startFrame < (endFrame ? endFrame : frames) && endFrame <= frames),
+    check(!loop || startFrame < (endFrame ? std::min(endFrame, frames) : frames),
           "invalid Vorbis loop interval");
     event("format", {rate, channels, 16, capacity, 0x580a0});
 }
@@ -70,7 +72,8 @@ void Stream::seek(U32 pos) {
 
 Stream::U32 Stream::read(U32 offset, U32 bytes) {
     const auto align = channels*2;
-    const U32 limit = loop && endFrame ? endFrame : frames;
+    // A shorter replacement may reach physical EOF before a retained LOOPEND.
+    const U32 limit = loop && endFrame ? std::min(endFrame, frames) : frames;
     U32 total = 0;
     while (total < bytes) {
         if (position == limit) {

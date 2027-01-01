@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 86,
+  "estimated_completion": 87,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -60,9 +60,9 @@
     {
       "name": "音视频",
       "weight": 10,
-      "assessment": 68,
-      "done": "256 个通道、PCM、Vorbis 流式补充、八种块长的非静音逐样本对照、循环与恢复、音量渐变、口型、影片事件及 RGB24 到 4K 后缓冲",
-      "todo": "更多编码组合、长音轨并发、真实混音和输出设备、影片解码与音画同步"
+      "assessment": 73,
+      "done": "256 个通道、PCM、Vorbis 流式补充与逐样本对照、四路连续写入、跨文件循环点、音量渐变与恢复、口型、影片事件及 RGB24 到 4K 后缓冲",
+      "todo": "更多编码组合、真实线程竞争、混音和输出设备、影片解码与音画同步"
     }
   ],
   "opcodes": 40,
@@ -274,6 +274,16 @@
   },
   "texture_clips": 12,
   "text_readbacks": 80,
+  "voice_cases": 5,
+  "voice_checks": {
+    "sweeps": 121,
+    "steps": 522,
+    "wakes": 362,
+    "transfers": 158,
+    "filled": 27871200,
+    "same_sweep": 2,
+    "states": 397
+  },
   "signal_cases": 32,
   "signal_checks": {
     "steps": 95,

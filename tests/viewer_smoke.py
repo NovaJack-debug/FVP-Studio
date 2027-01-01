@@ -24,7 +24,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'signals', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -32,6 +32,24 @@ frame.onload = () => {
                           'render/movie_rounded', 'display']) page(slug);
       results.push(width);
     }
+    page("signals/voices");
+    const switches=get("voiceTabs").querySelectorAll("button");
+    check(switches.length===9 && get("voiceState").innerText.includes("23,688") &&
+          get("voiceState").innerText.includes("10,181"),"per-channel loop marks");
+    switches[4].click();
+    check(get("voiceState").innerText.includes("已卸载"),"unloaded voice");
+    switches[6].click();
+    check(get("voiceState").innerText.includes("26,260") && get("voiceNote").innerText.includes("短 Ogg"),"retained after WAV");
+    switches[7].click();
+    check(!get("voiceState").innerText.includes("58,000"),"reset loop points");
+    get("voiceEnd").click();
+    check(get("voiceTime").innerText.includes("40.0 / 40.0") && get("voiceRings").innerText.includes("47 块")
+          && get("voiceRings").querySelectorAll(".voiceTrackBar").length===4,"four active voices");
+    get("voicePrev").click();
+    check(get("voiceTime").innerText.includes("39.5"),"worker clock step");
+    get("voiceAt").value=0;
+    get("voiceAt").oninput();
+    check(get("voicePrev").disabled && get("voiceChanged").innerText.includes("2 → 36 → 39 → 255"),"initial order");
     page("signals");
     const pcmTabs = get("pcmTabs").querySelectorAll("button");
     const checkPcm = (s) => get("pcmValue").innerText.includes(s);

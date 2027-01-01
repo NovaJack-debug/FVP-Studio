@@ -29,6 +29,7 @@ import pool_cases as pools
 import thread_cases as routes
 import stream_cases
 import signal_cases
+import voice_cases
 import fixtures
 import font_cases
 import catalog_cases
@@ -1001,6 +1002,98 @@ class SystemCellTests(unittest.TestCase):
         row = system_access.scan(data)
         self.assertEqual(row["totals"],dict.fromkeys(("global","gtable","setglobal","setgtable"),1))
         self.assertEqual(row["cells"][0]["role"],"text_speed")
+
+
+class VoiceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = voice_cases.predictions(MODEL)
+        cls.snapshots = {key: [{v[0]: v for v in row["voices"]} for row in rows if "voices" in row]
+                         for key, (rows, _) in cls.out.items()}
+
+    def test_voice_report(self):
+        evidence = read_json("voices")
+        self.assertEqual(evidence["verified_profiles"], read_json("verification")["verified_profiles"])
+        for key, value in voice_cases.summary(self.out).items():
+            self.assertEqual(evidence[key], value)
+        events = evidence["native"]["events"]
+        self.assertEqual(events["worker"], events["join"])
+        self.assertEqual(events["worker"], events["close"])
+        self.assertEqual(events["unlock"], 158)
+        self.assertEqual(evidence["per_image"]["filled"], events["unlock"]*voice_cases.CHUNK)
+
+    def test_persistent_loop_tags(self):
+        frames = self.snapshots["retained"]
+        self.assertEqual([r[36][-2:] if 36 in r else None for r in frames],
+                         [[1024, 65536], [1024, 65536], [4096, 65536], [4096, 58000],
+                          None, None, [4096, 58000], [0, 0], [0, 0], None])
+        self.assertTrue(all(r[37][-2:] == [0, 0] for r in frames[:-1]))
+        self.assertEqual(frames[1][36][1], 23688)
+        self.assertEqual(frames[1][37][1], 10181)
+        self.assertEqual(frames[6][36][1], 26260)  # shorter source reaches EOF before retained end
+
+    def test_explicit_zero_and_same_data(self):
+        blocks = {(f, s): b for f, s, b in voice_cases.blocks(self.out["retained"][1])}
+        fresh, inherited = blocks[1, 37], blocks[2, 36]
+        self.assertTrue(fresh[:65536*2] == inherited[:65536*2])
+        self.assertTrue(fresh[65536*2:] != inherited[65536*2:])
+        self.assertTrue(inherited[65536*2:] == fresh[1024*2:(1024+88200-65536)*2])
+        self.assertTrue(fresh == blocks[8, 36] == blocks[9, 36])
+
+    def test_one_shot_replay(self):
+        frames = self.snapshots["replay"]
+        self.assertEqual(frames[3][37][2:9], [0, 0, 1, 0, 70132, 1, 0])
+        self.assertEqual(frames[4][37][2:9], [2, 176400, 0, 0, 70132, 1, 3])
+        self.assertEqual(frames[7][37][2:9], [2, 0, 0, 0, 70132, 1, 3])
+        self.assertTrue(all(row[36][8] == 3 for row in frames[:-1]))
+
+    def test_short_read_latch(self):
+        frames = self.snapshots["replace"]
+        self.assertEqual(frames[1][36][4:7], [1, 4000, 220504])
+        self.assertEqual(frames[5][36][4:7], [1, 5600, 220504])
+        self.assertEqual(frames[7][36][4:9], [0, 5600, 220504, 1, 3])
+
+    def test_repeated_write_same_slot(self):
+        changes = [b for f, slot, b in voice_cases.blocks(self.out["replace"][1]) if f == 3 and slot == 36]
+        self.assertEqual(len(changes), 2)
+        self.assertTrue(changes[0][156038:] == bytes(176400-156038))
+        self.assertTrue(any(changes[1][156038:]))
+        self.assertTrue(changes[0][:28542*2] == changes[1][:28542*2])
+
+    def test_stop_and_recovery(self):
+        rows = self.snapshots["isolation"]
+        self.assertEqual([r[36][2] for r in rows[:4]], [2, 1, 1, 2])
+        self.assertEqual([r[36][7] for r in rows[:5]], [1, 1, 1, 1, 0])
+        self.assertEqual(rows[4][36][11], -10000)
+        self.assertTrue(all(r[37][7:9] == [1, 3] for r in rows[:-1]))
+        self.assertEqual(rows[6][38][7:9], [1, 0])
+        self.assertEqual([s for f, s, _ in voice_cases.blocks(self.out["isolation"][1]) if f == 3],
+                         [37, 38, 37])
+
+    def test_independent_workers(self):
+        alone = voice_cases.independent(MODEL, voice_cases.cases()["continuous"])
+        together = {slot: bytearray() for slot in alone}
+        for _, slot, block in voice_cases.blocks(self.out["continuous"][1]):
+            together[slot].extend(block)
+        self.assertEqual(set(alone), {2, 36, 39, 255})
+        self.assertTrue(all(together[s] == alone[s] for s in alone))
+        self.assertEqual({s: len(b)//voice_cases.CHUNK for s, b in together.items()},
+                         {2: 7, 36: 44, 39: 14, 255: 47})
+
+    def test_all_voices_released(self):
+        for name, rows in self.snapshots.items():
+            self.assertEqual(rows[-1], {}, name)
+            self.assertTrue(all(len(row) <= 4 for row in rows))
+
+    def test_voice_output_options(self):
+        with TemporaryDirectory() as temp:
+            hcb = Path(temp)/"fixture.hcb"
+            hcb.write_bytes(Fixture().label("main").emit("init", 0, 0).emit("ret").finish())
+            run(MODEL, ["trace", hcb, "--voices"], "expected one schedule voice mode")
+            run(MODEL, ["schedule", hcb, "--voices", "--voice-pcm"], "expected one schedule voice mode")
+            run(MODEL, ["schedule", hcb, "--voice-pcm", "--references"], "cannot include references")
+            self.assertEqual(slot_cases.binary(MODEL, ["schedule", hcb, "--voice-pcm"],
+                                               fixtures.frame_text([sample(1)]).encode()), b"")
 
 
 class SignalTests(unittest.TestCase):

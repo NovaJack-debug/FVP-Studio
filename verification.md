@@ -13,7 +13,7 @@
 * 在「系统调用」中输入 `PrimSetXY` 或 `0x43BFA0`。点击处理入口进入函数索引。页面只含接口、结构、汇总数据和原创示例轨迹。
 * 在「4K 渲染实测」的「独立模型能画出什么？」里切换文字采样方式。保持在第 4 帧可见差异从 0 变为 4,419。选择窗口重置，查看第 7、8 次的尺寸变化。详见[独立渲染器](presenter.md)。
 * 在「4K 渲染实测」切换原生画布、透明前景、全屏适配、上一帧、影片原尺寸和补齐、遮罩、预览和放大对照。选择图块查看坐标与 UV。下方可切换 1440p 和 4K 对比两项实验修复。拖动[换图实验](graphics.md)的帧号，观察跨四块纹理的局部变动。将纹理、图层透明度分别设为 129、173，检查本机回读值与简单取整的差别。
-* 在「动画与线程」里选择渐入与淡出、[流式缓冲](streams.md)、口型切换或影片事件。「解码与循环」可以逐样本查看[五个信号边界](signals.md)。复现命令及注入的输入见[音视频实验](media.md)。
+* 在「动画与线程」里选择渐入与淡出、[流式缓冲](streams.md)、口型切换或影片事件。「解码与循环」可以逐样本查看[五个信号边界](signals.md)，选择「换音源与四路回放」对照[跨文件循环点](voices.md)。复现命令及注入的输入见[音视频实验](media.md)。
 
 ## 从源码生成
 
@@ -83,7 +83,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
 | [文字纹理尺寸](tests/text_extent.cpp) | CTest 单独核对仅有绑定、显式申请、同帧替换和沿用旧纹理四种情况。 | 不需要显卡或字体。 |
-| [离线回归](tests/test_model.py) | 200 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 210 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
@@ -93,6 +93,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [前导字节](tests/codepage_diff.py) | 每作实跑初始化与判定，七种代码页下核对 1,792 个标志及 354 次脚本判定。 | 系统代码页为测试输入，大小写转换走 ASCII 回退。 |
 | [系统字体](tests/font_diff.py) | 每作 90 组字形、15 段原创 HCB。先比较尺寸和分类掩模，再比较字形及完整文本框。 | 两个实现从本机 GDI 取得原始数据，可能因系统和字体版本而异。 |
 | [文字上传与高清输出](tests/text_stage_diff.py) | 原版逐行上传、重绘和清空。另对照双倍采样及 [80 帧窗口回读](experiments.md#文字显卡对照)。 | 原版与研究扩展分开计算。显卡使用固定脚本，未重放商业剧情。 |
+| [多路声音](tests/voice_diff.py) | 每作 5 段 HCB、121 轮调度、362 次指定唤醒、27,871,200 字节解锁数据。 | 单一实例内共享原版混音管理器，四个独立工作线程按指定次序执行。 |
 | [Vorbis 非静音](tests/signal_diff.py) | 每作 32 组测量，6,414 次逆变换，逐字节核对 9,172,800 字节 PCM 写入，复算 8,160 个窗系数。 | 只用自制信号和内存端点，含循环、分段锁定和恢复。 |
 | [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
 | [分隔线实验](tests/slider_diff.py) | 同一份交互 HCB 在七个 EXE 各 45 轮、15,749 条记录，检查图块和文字表面。 | 大图用 120 秒的单轮时限，并核对原始返回点。 |
@@ -148,6 +149,7 @@ python tests/idle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 2
 python tests/slider_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/stream_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/signal_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
+python tests/voice_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
 python tests/codepage_diff.py @games --also-model build/fvp-model-x86.exe --system
 python tests/catalog_diff.py @games --also-model build/fvp-model-x86.exe --system
 python tests/font_diff.py @games --also-model build/fvp-model-x86.exe

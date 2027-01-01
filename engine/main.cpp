@@ -973,15 +973,40 @@ static Sample readSample(std::istream& in) {
     return s;
 }
 
-static void schedule(Vm& vm, std::istream& in, ReferenceReport* refs) {
+static void voiceSnapshot(const SoundBank& bank) {
+    std::cout << ",\"voices\":[";
+    bool first = true;
+    for (unsigned i = 0; i < bank.channels.size(); ++i) {
+        const auto& c = bank.channels[i];
+        if (!c.stream) continue;
+        if (!std::exchange(first, false)) std::cout << ',';
+        const auto& s = *c.stream;
+        numbers(i, s.position, s.state, s.next, s.atEnd, s.lastPlay, s.stopAt, int(s.worker),
+                c.pcm.status, c.pcm.rate, c.pcm.channels, c.pcm.attenuation, s.startFrame, s.endFrame);
+    }
+    std::cout << ']';
+}
+
+static void schedule(Vm& vm, std::istream& in, ReferenceReport* refs, bool voices, bool dump) {
     unsigned frame = 0, ticksLeft = 100000;
+    slot::Bytes transfers;
+    auto& bank = vm.host.sound;
+    if (dump) {
+        bank.onTransfer = [&](unsigned slot, const audio::Stream& stream) {
+            check(transfers.size()+8+audio::Stream::chunk <= (64u << 20), "PCM output limit");
+            for (auto value : {frame, slot})
+                for (unsigned j = 0; j < 4; ++j) transfers.push_back(Byte(value >> (8*j)));
+            stream.appendUnlock(transfers);
+        };
+    }
     while (in >> std::ws && !in.eof()) {
         check(++frame <= 10000, "scheduler frame limit reached");
         check(!vm.exitRequested, "sample after ThreadExit(0)");
         const auto sample = readSample(in);
-        vm.runFrame(sample, [frame, refs](const Vm& state, Address at) {
-            trace(state, at, frame, refs);
+        vm.runFrame(sample, [frame, refs, dump](const Vm& state, Address at) {
+            if (!dump) trace(state, at, frame, refs);
         }, ticksLeft);
+        if (dump) continue;
         std::cout << "{\"frame\":" << frame << ",\"ticks\":" << sample.ticks
                   << ",\"exit\":" << int(vm.exitRequested) << ",\"threads\":[";
         bool first = true;
@@ -1013,10 +1038,15 @@ static void schedule(Vm& vm, std::istream& in, ReferenceReport* refs) {
         if (std::any_of(vm.code.imports.begin(), vm.code.imports.end(), [](const Native* n) {
                 return n->api == Api::GaijiLoad || n->api == Api::TextPrint || n->api == Api::TextRepaint;
             })) textSnapshot(vm);
+        if (voices) voiceSnapshot(bank);
         if (refs) refs->append(vm);
         std::cout << "}\n";
     }
     check(frame != 0, "empty schedule");
+    if (dump) {
+        bank.onTransfer = {};
+        emitBinary(transfers);
+    }
 }
 
 static std::uint32_t messageWord(std::string_view word) {
@@ -1602,7 +1632,7 @@ int main(int argc, char** argv) {
                          " | settings|settings-repack <file> <system global count>"
                          " | settings-export <fixture.hcb> [--settings FILE] [--last-save] [--origin X Y]"
                          " | settings-boot <fixture.hcb> [--settings FILE] [--references]"
-                         " | schedule <fixture.hcb> [--references] | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
+                         " | schedule <fixture.hcb> [--references] [--voices] | schedule <fixture.hcb> --voice-pcm | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | font-list 128|134 [--system] | codepage <number>"
                          " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [--text-pixels] [--hd-text]"
@@ -1614,6 +1644,7 @@ int main(int argc, char** argv) {
         bool confirmExit = false;
         std::unique_ptr<glyph::Font> selectedFont;
         bool textPixels = false, hdText = false, references = false;
+        bool voices = false, voicePcm = false;
         const bool exportSettings = command == "settings-export";
         const bool bootSettings = command == "settings-boot";
         bool fresh = false, previous = false, lastSave = false, moveWindow = false;
@@ -1629,6 +1660,11 @@ int main(int argc, char** argv) {
             if (command != "display" && addOptions(i)) continue;
             const fs::path option(argv[i]);
             if (command != "display" && option == "--confirm-exit") confirmExit = true;
+            else if (option == "--voices" || option == "--voice-pcm") {
+                check(command == "schedule" && !voices && !voicePcm, "expected one schedule voice mode");
+                voices = option == "--voices";
+                voicePcm = !voices;
+            }
             else if (option == "--references") {
                 check(command == "schedule" || bootSettings, "--references requires schedule or settings-boot");
                 references = true;
@@ -1733,7 +1769,8 @@ int main(int argc, char** argv) {
         }
         if (command == "schedule") {
             ReferenceReport refs{std::cout};
-            schedule(*vm, std::cin, references ? &refs : nullptr);
+            check(!voicePcm || !references, "voice PCM cannot include references");
+            schedule(*vm, std::cin, references ? &refs : nullptr, voices, voicePcm);
             return 0;
         }
         auto& t = vm->active();

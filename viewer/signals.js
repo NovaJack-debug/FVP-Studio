@@ -10,7 +10,7 @@ function signalPage(){
   };
   $("view").innerHTML = `<div class="stack pcmLab">
     <section class="card">
-      <div class="line"><h2>声音循环时，下一帧从哪儿读？</h2>${tag("七作逐字节一致","good")}</div>
+      <div class="line"><h2>声音循环时，下一帧从哪儿读？</h2>${pill("signals/voices","换音源与四路回放 →","action")}</div>
       <p class="note">这组实验把解码后的每个 16 位样本留在内存里。选择一个边界，拖动下方滑块，观察源帧和写入位置怎样变化。所有波形均来自自制测量信号，页面不会播放声音。</p>
       <div id="pcmTabs">${plots.map((p,i)=>`<button class="btn" data-pcm="${i}">${notes[p.key][0]}</button>`).join("")}</div>
       <div class="pcmGrid">
@@ -89,4 +89,82 @@ function signalPage(){
   $("pcmReset").onclick=()=>move(96);
   at.oninput=()=>move(+at.value);
   choose(0);
+}
+
+function voicePage(){
+  const evidence=db.voices, positions=evidence.cases.retained.marks, clock=db.voiceReplay;
+  const labels=["标记文件","同一份无标记文件","只写起点","只写终点","清空","换成 WAV","换回短 Ogg","起点终点写零","再次无标记"];
+  const notes=[
+    "36 号通道先读入循环区间 [1,024, 65,536)。37 号从开始就用无标记文件，两个字段保持零。",
+    "此时两个通道读的是同一份文件，36 号仍按旧区间回跳，37 号读到文件末尾再回零。两者写入同样多的字节，源位置却不同。",
+    "只写了 LOOPSTART=4096。旧的终点没有被清除。",
+    "只写了 LOOPEND=58000。此前写入的起点 4,096 继续生效。",
+    "36 号通道卸载音源。此时没有解码器，下一次打开文件仍可能读到原来的两个值。",
+    "36 号换成短静音 WAV。它不走 Vorbis 解码路径。",
+    "36 号换回无标记的短 Ogg，仍保留 [4,096, 58,000)。文件只有 35,066 帧，先到文件末尾便回到 4,096。",
+    "两个字段都明确写入 0。36 号与 37 号的源位置再次相同。",
+    "使用无标记文件，两个通道均沿用零值。"
+  ];
+  $("view").innerHTML=`<div class="stack pcmLab">
+    <section class="card">
+      <div class="line"><h2>同一份文件，为何从不同位置循环？</h2>${pill("signals","← 逐样本查看")}</div>
+      <p class="note">循环点保存在通道里。换音源只覆盖新文件里明确写出的字段。点击一个步骤，对照 36 与 37 号通道。</p>
+      <div id="voiceTabs">${labels.map((k,i)=>`<button class="btn" data-stage="${i}">${i+1}　${k}</button>`).join("")}</div>
+      <div id="voiceState" class="space"></div><p class="note" id="voiceNote" aria-live="polite"></p>
+      <div class="line hint"><span>单位为单声道采样帧，下标从 0 开始。终点为 0 时读到文件末尾。</span>${pill("struct/Voice","查看播放对象")}</div>
+    </section>
+    <section class="card">
+      <div class="line"><h2>四个通道共用一条时钟</h2>${tag("七作对照一致","good")}</div>
+      <p class="note">每路缓冲都是 705,600 字节，每次写入四分之一。拖动时钟，对照四种采样率下缓冲的绕回速度。左端和右端对应同一个环形边界。</p>
+      <div class="line voiceGuide"><span><i></i> 播放位置　<b></b> 下次写入位置</span><span id="voiceTime"></span></div>
+      <div id="voiceRings"></div>
+      <div class="pcmSlider">
+        <button class="btn" id="voicePrev" aria-label="后退半秒">−</button>
+        <input type="range" id="voiceAt" min="0" max="${clock.length-1}" step="1" aria-label="多路回放时钟">
+        <button class="btn" id="voiceNext" aria-label="前进半秒">＋</button>
+      </div>
+      <div class="line hint"><span id="voiceChanged"></span><button class="link" id="voiceEnd">到 40 秒</button></div>
+      <p class="hint space">此处按每 500 毫秒输入的游标回放。四个原版工作线程在同一内存里按指定顺序轮流执行。每次解锁的内容独立核对，未连接设备或测试系统混音。</p>
+    </section>
+    <section class="card">
+      <h2>五段原创脚本</h2>
+      ${table(["测试","通道","脚本步数","轮询次数","写入块数"],Object.entries(evidence.cases).map(([k,v])=>[
+        ({retained:"换源与循环点",replay:"自然结束后重播",isolation:"丢失与恢复",replace:"同轮更换两次",continuous:"四路连续写入"})[k],
+        Object.keys(v.slots).join("、"),v.steps,v.sweeps,v.transfers]))}
+      ${source("engine/sound.hpp · tools/voices_oracle.py · db/voices.json")}
+    </section>
+  </div>`;
+  const tabs=[...document.querySelectorAll("[data-stage]")];
+  function stage(i){
+    tabs.forEach((b,j)=>b.setAttribute("aria-pressed",i===j));
+    $("voiceState").innerHTML=table(["通道","循环起点","循环终点","当前源位置"],[36,37].map(id=>{
+      const r=positions[i].find(x=>x[0]===id);
+      return r?[id,fmt(r[2]),fmt(r[3]),fmt(r[1])]:[id,"—","—",i===4?"已卸载":"WAV"];
+    }));
+    $("voiceNote").textContent=notes[i];
+  }
+  const slider=$("voiceAt");
+  function show(i){
+    i=Math.max(0,Math.min(clock.length-1,i));
+    const tick=clock[i];
+    slider.value=i;
+    $("voiceTime").textContent=(tick.time/1000).toFixed(1)+" / 40.0 秒";
+    $("voicePrev").disabled=i===0;
+    $("voiceNext").disabled=i===clock.length-1;
+    $("voiceChanged").textContent=tick.changed.length?"本轮写入顺序　"+tick.changed.join(" → "):"本轮未写入新块";
+    $("voiceRings").innerHTML=tick.tracks.map(([slot,play,write,pos,n,rate,ch])=>
+      `<div class="voiceTrack">
+        <div><strong>${slot} 号</strong>　${fmt(rate)} Hz · ${ch===1?"单":"双"}声道</div>
+        <div class="voiceTrackBar" title="播放 ${fmt(play)}，下次写入 ${fmt(write)}">
+          <i style="left:${100*play/705600}%"></i><b style="left:${100*write/705600}%"></b>
+        </div>
+        <div class="hint">源帧 ${fmt(pos)}　已写 ${n} 块</div>
+      </div>`).join("");
+  }
+  tabs.forEach((b,i)=>b.onclick=()=>stage(i));
+  slider.oninput=()=>show(+slider.value);
+  $("voicePrev").onclick=()=>show(+slider.value-1);
+  $("voiceNext").onclick=()=>show(+slider.value+1);
+  $("voiceEnd").onclick=()=>show(clock.length-1);
+  stage(1); show(40);
 }

@@ -15,6 +15,7 @@ from support import DEFAULT_MODEL, trace, digest, options  # noqa: E402
 import thread_cases  # noqa: E402
 import session_cases  # noqa: E402
 import signal_cases  # noqa: E402
+import voice_cases  # noqa: E402
 import pool_cases  # noqa: E402
 from render_cases import predictions, summary  # noqa: E402
 from device_cases import CASES as DEVICE_CASES, device_results, device_summary  # noqa: E402
@@ -51,6 +52,33 @@ def compact_plan(frame):
                 quads=quads, events=events)
 
 
+def voice_timeline(model, report):
+    """Project the timed wakes and output positions without embedding raw PCM."""
+    outputs = voice_cases.predictions(model)
+    require(voice_cases.summary(outputs)["cases"] == report["cases"], "voice replay drift")
+    key = "continuous"
+    rows, pcm = outputs[key]
+    steps = voice_cases.cases()[key][1]["frames"]
+    transfers = {}
+    for frame, slot, _ in voice_cases.blocks(pcm):
+        transfers.setdefault(frame, []).append(slot)
+    counts, timeline = {}, []
+    for sample, row in zip(steps, (r for r in rows if "voices" in r)):
+        if not row["voices"]:
+            break
+        positions = {sample[i+1]: sample[i+2] for i in range(10, len(sample), 5)}
+        changed = transfers.get(row["frame"], [])
+        tracks = []
+        for voice in row["voices"]:
+            slot = voice[0]
+            counts[slot] = counts.get(slot, 0) + changed.count(slot)
+            tracks.append([slot, positions.get(slot, 0), voice[3], voice[1], counts[slot], voice[9], voice[10]])
+        timeline.append(dict(time=(row["frame"]-1)*500, changed=changed, tracks=tracks))
+    require(timeline[-1]["time"] == report["cases"][key]["clock_ms"] and
+            sum(counts.values()) == report["cases"][key]["transfers"], "voice clock or transfer drift")
+    return timeline
+
+
 def signal_plots(model, report):
     """Keep only a 193-frame neighborhood for each annotation. No player or encoded stream."""
     outputs = signal_cases.predictions(model)
@@ -78,8 +106,9 @@ def main():
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
           "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "system_cells", "sessions", "session_gpu",
-          "window", "streams", "signals", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
+          "window", "streams", "signals", "voices", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
     require(db["progress"] == report(), "regenerate progress.json first")
+    db["voiceReplay"] = voice_timeline(args.model.resolve(), db["voices"])
     db["signalReplay"] = signal_plots(args.model.resolve(), db["signals"])
     samples = session_cases.trials(args.model.resolve())
     require(session_cases.report(samples)["cases"] == db["sessions"]["cases"],"window session replay drift")

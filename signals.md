@@ -65,4 +65,4 @@ python -S tools/viewer.py
 python tests/signal_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
 ```
 
-范围限定为本页的单逻辑流、Floor 1、两种残差布局、指定采样率和一至两个声道。更复杂的包络、码本、异常或串联文件、真实并发和设备混音需要另测。
+范围限定为本页的单逻辑流、Floor 1、两种残差布局、指定采样率和一至两个声道。更复杂的包络、码本、异常或串联文件、真实线程竞争和设备混音需要另测。[同一实例的多路声音](voices.md)另有五段原创脚本对照。
