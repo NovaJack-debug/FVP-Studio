@@ -2071,6 +2071,8 @@ if __name__ == "__main__":
     import mask_cases
     import plate_cases
     plate_cases.write_plate(output.parent)
+    import slider_cases
+    slider_cases.write_demo(output.parent)
     import mixed_cases
     for name, save in (("mixed",False), ("mixed-load",True)):
         (output.parent/f"{name}.hcb").write_bytes(mixed_cases.scene(14,save))

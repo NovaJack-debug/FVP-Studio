@@ -103,7 +103,13 @@ class Reference:
 
     def run(self, start, stop, limit=10000):
         try:
-            self.cpu.emu_start(start, stop, count=limit)
+            if limit is None:
+                # Large, generated fixtures can spend hundreds of millions of
+                # instructions in the original decompressor. Use a wall bound
+                # in microseconds and still require the exact return address.
+                self.cpu.emu_start(start, stop, timeout=120000000)
+            else:
+                self.cpu.emu_start(start, stop, count=limit)
         except UcError as error:
             raise RuntimeError(f"reference stopped at {self.cpu.reg_read(EIP):#x} in "
                                f"{start:#x}..{stop:#x}: {error}") from error

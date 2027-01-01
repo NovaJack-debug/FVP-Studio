@@ -8,6 +8,7 @@
 #include "device.hpp"
 #include "window_pump.hpp"
 #include "scene_assets.hpp"
+#include "player.hpp"
 #include <cstdio>
 #ifdef _WIN32
 #include <fcntl.h>
@@ -1323,6 +1324,59 @@ int main(int argc, char** argv) {
             bank.emplace(id, std::move(card));
             return true;
         };
+        if (command == "play" && argc >= 3) {
+            Program code(load(fs::path(argv[2])));
+            PlayerOptions player;
+            player.canvas = originalMode(code.mode);
+            std::string family;
+            for (int i=3; i<argc; ++i) {
+                const auto opt = fs::path(argv[i]).u8string();
+                if (opt == "studio") {
+                    if (code.mode == 16) player.canvas = {2560,1440};
+                    if (code.mode == 17) player.canvas = {3840,2160};
+                } else if (opt == "align-2x") player.hd = true;
+                else if (opt == "--fit") player.fit = true;
+                else if (opt.substr(0,9) == "--replay=") {
+                    check(!player.scripted() && !player.limit,"choose one hidden mode");
+                    player.replay = parseResolution(opt.substr(9));
+                    check(player.replay.width <= 8192 && player.replay.height <= 8192,
+                          "replay monitor too large");
+                } else if (opt.substr(0,9) == "--hidden=") {
+                    check(!player.scripted() && !player.limit,"choose one hidden mode");
+                    player.limit = unsigned(number(opt.substr(9)));
+                    check(player.limit && player.limit <= 10000,"expected 1..10000 hidden frames");
+                } else if (opt.substr(0,6) == "--bmp=") {
+                    check(!player.capture,"choose a single capture");
+                    player.capture = unsigned(number(opt.substr(6)));
+                    check(player.capture && player.capture <= 10000,"expected 1..10000 for capture");
+                } else if (opt.substr(0,5) == "font=") {
+                    check(family.empty() && opt.size() > 5,"expected one font family");
+                    family = opt.substr(5);
+                } else check(opt != "--nvsg" && opt != "--movie-events" && addOptions(i),
+                              "expected a display option, font or resource mount");
+            }
+            check(!player.capture || player.hidden(),"--bmp needs --replay or --hidden");
+            check(!player.hd || render::equal(player.canvas,{1920,1080}),"align-2x needs 1080p script");
+            check(family.empty() || !textOptions.supplied,"choose a single font source");
+            auto runtime = makePlayer(code, player);
+            auto& h = runtime->host();
+            h.resources = std::move(resources);
+            if (!family.empty()) h.typeset.font = glyph::systemFont(family);
+            textOptions.apply(h);
+            if (player.scripted()) {
+                unsigned count = 0;
+                while (std::cin >> std::ws && !std::cin.eof()) {
+                    check(++count <= 4096,"window sample limit");
+                    std::string line;
+                    std::getline(std::cin,line);
+                    if (!runtime->replay(windowStep(line))) break;
+                }
+                check(count,"empty window replay");
+            } else runtime->run();
+            if (player.capture) emitBinary(runtime->picture());
+            else runtime->report();
+            return 0;
+        }
         if (command == "pump" && argc >= 5) {
             bool hold = false;
             auto capture = GraphCapture::Layout;
@@ -1470,6 +1524,7 @@ int main(int argc, char** argv) {
             || (command == "inspect" && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
+                         " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [resources...]"
                          " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [resources...]"
                          " | stream <fixture.ogg> once|loop | mask-surface <file> <canvas> <target>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"

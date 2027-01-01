@@ -11,8 +11,8 @@ from render_diff import compare_calls
 from support import DEFAULT_MODEL
 
 
-def compare(image, name, case, expected):
-    ref = InteractiveReference(image, case)
+def compare(image, name, case, expected, reference=InteractiveReference):
+    ref = reference(image, case)
     texture = TextureCheck()
     for i,(step,model) in enumerate(zip(case.steps,expected,strict=True),1):
         label = f"{name} step {i} {step}"

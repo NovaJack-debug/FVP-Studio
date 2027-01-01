@@ -52,11 +52,12 @@ Frame 1953 display=2560x1600 client=1920x1080 buffer=1920x1080 draws=6 glyphs=64
 
 [独立渲染器](presenter.md)用 `--d3d9` 执行自备的原创脚本和测试图。`tools/capture.py` 可以导出任意一次呈现，`tests/presenter_diff.py` 对照图像、遮罩、文字和读档的完整测试序列。此路径不需要访问原引擎。
 
-下面两组自制脚本单独测量同帧更新和一像素条纹。前者回读 84 次 4K 呈现，后者提供[互动查看方法](plate.md)。`--strict` 要求与记录所用显卡和字体得到相同的结果。
+下面三组自制脚本分别测量同帧更新、[一像素条纹](plate.md)和[可交互窗口](player.md)。第一组回读 84 次 4K 呈现。`--strict` 要求与记录所用显卡和字体得到相同的结果。
 
 ```powershell
 python tests/mixed_gpu.py --system --strict --also-model build/fvp-model-x86.exe
 python tests/plate_gpu.py --strict --also-model build/fvp-model-x86.exe
+python tests/player_gpu.py --strict --also-model build/fvp-model-x86.exe
 ```
 
 ## 显卡重放与原引擎副本

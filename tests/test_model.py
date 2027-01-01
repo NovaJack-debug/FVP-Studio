@@ -33,6 +33,7 @@ import reload_cases as reloads
 import cycle_cases as cycles
 import mixed_cases as mixed
 import plate_cases as plate
+import slider_cases as slider
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -979,6 +980,83 @@ class IdleTests(unittest.TestCase):
             for term in ("0 2","-1 0","1 -1","2 0","1"):
                 run(MODEL,["pump",path,"640x480","960x720"],"expected time",
                     stdin=("idle 1 0 0 time "+term).encode())
+
+
+class PlayerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.chart = slider.trial()
+        cls.data = read_json("slider")
+        cls.player = read_json("player")
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp)/"test.hcb"
+            p.write_bytes(cls.chart.script)
+            p.with_suffix(".bin").write_bytes(cls.chart.mounts[0][2])
+            args = ["pump",p,"1920x1080","2560x1600","--bin","art",p.with_suffix(".bin"),
+                    "--graph-pixels"]
+            cls.rows = run(MODEL,args,stdin=slider.messages(cls.chart.steps))
+
+    def test_slider(self):
+        self.assertEqual(digest(self.rows),self.data["digest"])
+        self.assertEqual(self.data["verified_profiles"],read_json("verification")["verified_profiles"])
+        self.assertEqual(sum(len(r["calls"]) for r in self.rows),self.data["records"])
+        self.assertEqual(self.data["checks"]["resumes"],1)
+        self.assertEqual(self.rows[-1]["state"][-1],2)
+
+    def test_keys_and_pointer(self):
+        at = lambda i:self.rows[i-1]["variables"][0][1]
+        self.assertEqual([at(k) for k in [2,4,8,12,16,17,25,32,38]],
+                         [1408,96,1824,1792,432,256,288,256,1687])
+        self.assertEqual(self.rows[37]["input"][8:10],[1687,840])
+        self.assertEqual(self.rows[31]["checkpoint"],[1,1,1,1])
+        self.assertEqual(self.rows[33]["checkpoint"],[1,1,0,0])
+
+    def test_slider_draws(self):
+        full = self.rows[7]["calls"]
+        half = self.rows[3]["calls"]
+        draws = lambda seq: sum(c[0]=="draw" for c in seq)
+        self.assertEqual(draws(full)-draws(half),42)
+        self.assertEqual(len(self.rows[0]["graph_updates"]),0)
+        self.assertEqual([c["size"] for c in self.rows[1]["graph_updates"] if c["action"]=="bgr"],
+                         [[768,768],[1536,1536],[736,72],[1472,144]])
+
+    def test_replay_structure(self):
+        gpu = self.player
+        self.assertEqual(set(gpu["tests"]),set(idle_cases.cases())|{"slider"})
+        for key,value in gpu["total"].items():
+            self.assertEqual(sum(t[key] for t in gpu["tests"].values()),value)
+        chart = gpu["tests"]["slider"]
+        self.assertEqual(chart["steps"],len(self.chart.steps))
+        self.assertEqual(chart["frames"],self.data["frames"])
+        self.assertEqual(chart["paints"],2)
+        self.assertEqual(chart["resets"],2)
+
+    def test_gpu_evidence(self):
+        chart = self.player["tests"]["slider"]
+        self.assertEqual(chart["captures"]["9"],chart["captures"]["18"])
+        self.assertNotEqual(chart["captures"]["2"],chart["captures"]["4"])
+        self.assertEqual(chart["compared"],4*read_json("plate")["tested"])
+        self.assertEqual(chart["rgb"][12],chart["rgb"][16])
+        self.assertEqual(chart["rgb"][17],chart["rgb"][10])
+        self.assertGreater(chart["layers"][17],0)
+        self.assertEqual(self.player["clock"]["rgb"],read_json("plate")["paths"]["aligned"]["back_rgb32"])
+
+    def test_coarse_reference(self):
+        raw = plate.grating()
+        small = slider.half(raw,*plate.STRIP[2:])
+        self.assertEqual(len(small)*4,len(raw))
+        self.assertEqual(small[1:3*160:3],bytes([123])*160)
+
+    def test_invalid_player_options_before_window_creation(self):
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp)/"test.hcb"
+            p.write_bytes(idle_cases.scene())
+            for args,reason in [(["--hidden=0"],"expected 1..10000"),
+                                (["--hidden=1","--replay=640x480"],"choose one hidden mode"),
+                                (["--replay=9999x1080"],"replay monitor too large"),
+                                (["--bmp=2"],"--bmp needs"),(["align-2x"],"needs 1080p"),
+                                (["--movie-events"],"expected a display option")]:
+                run(MODEL,["play",p,*args],reason)
 
 
 class GraphFrameTests(unittest.TestCase):

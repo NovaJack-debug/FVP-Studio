@@ -10,8 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model",type=Path,default=ROOT/"build"/"fvp-model.exe")
-    parser.add_argument("--scene",action="store_true",help="use scene instead of a frame sequence")
-    parser.add_argument("--frames",type=Path,help="defaults to the .frames next to the HCB")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--scene",action="store_true",help="use scene instead of a frame sequence")
+    modes.add_argument("--replay",action="store_true",help="play the .steps file in a hidden window")
+    parser.add_argument("--frames",type=Path,help="override the .frames or .steps next to the HCB")
     parser.add_argument("number",type=int,help="1-based presentation number, counting Load frames")
     parser.add_argument("output",type=Path)
     parser.add_argument("script",type=Path)
@@ -21,18 +23,19 @@ def main():
     if args.output.suffix.lower() != ".bmp" or args.output.exists():
         parser.error("choose a new .bmp file")
     if args.scene and args.frames:
-        parser.error("--frames is only accepted with a sequence")
-    if not 1 <= args.number <= 100000:
-        parser.error("expected a positive presentation number up to 100000")
+        parser.error("--frames needs a sequence or replay")
+    if not 1 <= args.number <= (4096 if args.replay else 100000):
+        parser.error("presentation number out of range")
     stream = b""
     if not args.scene:
-        source = args.frames or args.script.with_suffix(".frames")
+        source = args.frames or args.script.with_suffix(".steps" if args.replay else ".frames")
         with source.open("rb") as f:
             stream = f.read((16<<20)+1)
         if len(stream) > 16<<20:
             parser.error("input sample file too large")
-    command = [args.model.resolve(),"scene" if args.scene else "sequence",args.script,args.monitor,
-               "--d3d9",f"--bmp={args.number}",*args.options]
+    mode = "play" if args.replay else "scene" if args.scene else "sequence"
+    target = ["--replay="+args.monitor] if args.replay else [args.monitor,"--d3d9"]
+    command = [args.model.resolve(),mode,args.script,*target,f"--bmp={args.number}",*args.options]
     result = subprocess.run(command,input=stream,stdout=subprocess.PIPE)
     if result.returncode:
         raise SystemExit(result.returncode)

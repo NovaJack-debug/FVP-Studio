@@ -10,11 +10,17 @@ namespace fvp::render {
 namespace {
 using namespace d3d;
 
-struct Hidden {
-    HWND handle = nullptr;
+struct Destination {
+    HWND handle;
+    bool owned;
+    explicit Destination(HWND child) : handle(child), owned(!child) {}
     void resize(Size size) {
         check(size.width > 0 && size.height > 0 && size.width <= 8192 && size.height <= 8192 &&
               std::int64_t(size.width)*size.height <= (16<<20), "presentation size limit");
+        if (!owned) {
+            check(IsWindow(handle), "expired player window");
+            return;
+        }
         if (!handle) {
             handle = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC", L"FVP model",
                                      WS_POPUP, 0, 0, size.width, size.height, nullptr, nullptr,
@@ -26,7 +32,7 @@ struct Hidden {
         }
         check(!IsWindowVisible(handle), "expected a hidden window");
     }
-    ~Hidden() { if (handle) DestroyWindow(handle); }
+    ~Destination() { if (owned && handle) DestroyWindow(handle); }
 };
 
 // Locks are also released on validation failures. Normal completion checks
@@ -64,7 +70,7 @@ struct Resource : Texture {
 };
 
 class D3d9Presenter final : public Presenter {
-    Hidden window;
+    Destination window;
     TextureFactory factory;
     Com<IDirect3D9> api;
     Com<IDirect3DDevice9> dev;
@@ -114,7 +120,8 @@ class D3d9Presenter final : public Presenter {
         if (!reset) {
             api.p = Direct3DCreate9(D3D_SDK_VERSION);
             check(api.p, "Direct3DCreate9");
-            ok(api->CreateDevice(0,D3DDEVTYPE_HAL,window.handle,D3DCREATE_SOFTWARE_VERTEXPROCESSING,
+            ok(api->CreateDevice(0,D3DDEVTYPE_HAL,GetAncestor(window.handle,GA_ROOT),
+                                 D3DCREATE_SOFTWARE_VERTEXPROCESSING,
                                  &pp,&dev.p), "CreateDevice");
         } else {
             ok(dev->SetTexture(0,nullptr), "unbind before Reset");
@@ -130,8 +137,9 @@ class D3d9Presenter final : public Presenter {
         output = {int(info.Width), int(info.Height)};
         check(equal(output,requested) && (info.Format == D3DFMT_X8R8G8B8 ||
               info.Format == D3DFMT_A8R8G8B8), "unexpected back buffer format or extent");
-        ok(dev->CreateOffscreenPlainSurface(info.Width,info.Height,info.Format,
-                                            D3DPOOL_SYSTEMMEM,&staging.p,nullptr), "readback allocation");
+        if (readback())
+            ok(dev->CreateOffscreenPlainSurface(info.Width,info.Height,info.Format,
+                                                D3DPOOL_SYSTEMMEM,&staging.p,nullptr), "readback allocation");
     }
 
     void allocate(const Command& c) {
@@ -248,7 +256,11 @@ class D3d9Presenter final : public Presenter {
     }
 
 public:
-    explicit D3d9Presenter(unsigned capture) : Presenter(capture) {}
+    explicit D3d9Presenter(unsigned capture, HWND child = nullptr, bool trace = true)
+        : Presenter(capture,trace), window(child) {}
+    U32 cooperative() const override {
+        return dev.p ? U32(dev->TestCooperativeLevel()) : 0;
+    }
     void submit(const Plan& plan, Host& host, unsigned sweep, bool hd, const LoadFrame* load) override {
         if (done()) return;
         check(plan.mode != 2, "exclusive fullscreen is unavailable for a hidden renderer");
@@ -338,5 +350,9 @@ public:
 
 std::unique_ptr<Presenter> makeD3d9(unsigned capture) {
     return std::make_unique<D3d9Presenter>(capture);
+}
+std::unique_ptr<Presenter> makeHostedD3d9(void* child, unsigned capture, bool metrics) {
+    check(child, "missing player window");
+    return std::make_unique<D3d9Presenter>(capture,static_cast<HWND>(child),metrics);
 }
 } // namespace fvp::render

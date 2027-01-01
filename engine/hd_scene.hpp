@@ -5,6 +5,31 @@
 // Optional research adapter. The original script and Builder always operate in
 // their native coordinate system. Transform a copy of the emitted command list.
 namespace fvp::render {
+inline void doubleAllocation(Command& c) {
+    auto& a = c.args;
+    // 1080p scene/history/scratch use a padded 2048-square allocation.
+    // Preview targets and all Graph image tiles stay at source size.
+    if ((a[4] == 0 || a[0] == 1) && a[1] == 2048 && a[2] == 2048)
+        a[1] = a[2] = 4096;
+}
+
+// Startup, Reset and load-time uploads have no final draw. They use the
+// same backing dimensions and texture revisions as the next full frame.
+inline Plan doubleResources(Plan p) {
+    p.output = p.views[0] = p.views[1] = {3840,2160};
+    p.mode = 1;
+    p.doubleText();
+    for (auto& c : p.calls) {
+        check(c.op != Op::Present && c.op != Op::Begin, "expected a resource batch");
+        if (c.op == Op::Alloc) doubleAllocation(c);
+        if (c.op == Op::Reset) {
+            c.args[0] = 3840;
+            c.args[1] = 2160;
+        }
+    }
+    return p;
+}
+
 inline Plan doubleScene(Plan p, bool align) {
     constexpr Size original{1920,1080}, uhd{3840,2160};
     check(equal(p.views[0], original) && p.mode == 1 && equal(p.output, uhd),
@@ -18,10 +43,7 @@ inline Plan doubleScene(Plan p, bool align) {
         auto& a = c.args;
         switch (c.op) {
         case Op::Alloc:
-            // 1080p scene/history/scratch use a padded 2048-square allocation.
-            // Leave preview targets and all Graph image tiles at source size.
-            if ((a[4] == 0 || a[0] == 1) && a[1] == 2048 && a[2] == 2048)
-                a[1] = a[2] = 4096;
+            doubleAllocation(c);
             break;
         case Op::Target: target = a[0]; break;
         case Op::Texture: texture = a[0]; break;

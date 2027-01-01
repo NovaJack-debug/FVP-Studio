@@ -22,10 +22,11 @@ ALLOC = (0x442177, 0x442183, 0x40508A, 0x43409D, 0x4340AF)
 
 
 class ResourceProbe:
-    def __init__(self, r, mounts, limit=0x100000, scratch=SCRATCH):
+    def __init__(self, r, mounts, limit=0x100000, scratch=SCRATCH, arena=0):
         require(0 < limit <= 0x800000, "bounded fixture limit")
         self.limit = limit
-        self.capacity = max(0x800000, 2*limit+0x200000)
+        self.capacity = max(0x800000, 2*limit+0x200000, arena)
+        require(self.capacity <= 64 << 20, "bounded probe arena")
         self.r, self.last, self.source = r, None, None
         self.restoring = None
         self.files, self.handles, self.heap = {}, {}, {}

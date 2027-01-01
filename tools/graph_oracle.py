@@ -27,13 +27,17 @@ class GraphProbe:
         self.r, self.cards = r, cards
         self.current = None
         self.live = {}
-        self.free = list(reversed(range(CAPACITY)))
+        self.capacity = getattr(r, "tile_capacity", CAPACITY)
+        require(CAPACITY <= self.capacity <= 128, "tile capacity")
+        self.pixels = PIXELS if self.capacity == CAPACITY else 0x11000000
+        self.free = list(reversed(range(self.capacity)))
         self.locks = set()
         self.sheet_heap = SHEETS
         self.allocated = {}
         self.points = []
         cpu = r.cpu
-        cpu.mem_map(SOURCE, PIXELS - SOURCE + STRIDE * CAPACITY, RW)
+        cpu.mem_map(SOURCE, PIXELS - SOURCE, RW)
+        cpu.mem_map(self.pixels, STRIDE * self.capacity, RW)
         cpu.mem_map(SHEETS, 0x100000, RW)
         for slot, raw in cards.items():
             require(0 <= slot < 4096 and raw.startswith(b"NVSG") and len(raw) <= TABLE-SOURCE, "card")
@@ -111,17 +115,18 @@ class GraphProbe:
             obj = TABLE + 0x100 + i * 8
             r.pack(obj, "<I", TABLE)
             r.pack(out, "<I", obj)
-            self.live[obj] = PIXELS + i * STRIDE
+            self.live[obj] = self.pixels + i * STRIDE
             cpu.mem_write(self.live[obj], b"\xCD" * STRIDE)
             drop = 8
         elif pc == 0x424181:
             obj = r.word(sp)
             require(obj not in self.locks, "release while locked")
-            self.free.append((self.live.pop(obj) - PIXELS) // STRIDE)
+            self.free.append((self.live.pop(obj) - self.pixels) // STRIDE)
             drop = 1
         elif pc in (0x424108, 0x428EF5):
             dst, arg, n = r.read(sp, "<3I")
-            require(PIXELS <= dst and dst+n <= PIXELS + STRIDE*CAPACITY and n <= 1024, "pixel row")
+            require(self.pixels <= dst and dst+n <= self.pixels + STRIDE*self.capacity and n <= 1024,
+                    "pixel row")
             if pc == 0x424108:
                 require(arg == 0 and (n == 1024 or hasattr(r, "saves")), "texture clearing")
                 cpu.mem_write(dst, bytes(n))

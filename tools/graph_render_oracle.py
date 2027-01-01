@@ -99,11 +99,11 @@ def expected_tile(image, i, action):
     result = bytearray((bytes(4*tw)+b"\xcd"*(PITCH-4*tw))*th + b"\xcd"*(PITCH*(256-th)))
     if action != "clear":
         width = min(tw, w-left)
-        data = bytes.fromhex(image["argb"])
-        require(len(data) == w*h*4, "incomplete ARGB update")
+        data = image["argb"]
+        require(len(data) == w*h*8, "incomplete ARGB update")
         for y in range(min(th, h-top)):
-            start = (left+(top+y)*w)*4
-            row = data[start:start+4*width]
+            start = (left+(top+y)*w)*8
+            row = bytes.fromhex(data[start:start+8*width])
             for c in range(4):
                 result[y*PITCH+c:y*PITCH+4*width:4] = row[3-c::4]
     return result

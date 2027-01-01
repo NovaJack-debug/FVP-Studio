@@ -80,3 +80,22 @@ class InteractiveReference(WindowReference):
                                 self.read(ENGINE+0xFD9,"<B")[0],
                                 1-self.read(MANAGER+0x6A7E70,"<B")[0]]
         return result
+
+
+class ChartReference(InteractiveReference):
+    """A larger guest arena for the original procedural chart and its reload."""
+    step_budget = None  # wall-time bound, still check the exact loop exit
+    tile_capacity = 64
+
+    def mount(self, mounts):
+        from resources_oracle import ResourceProbe
+        return ResourceProbe(self, mounts, limit=8<<20, scratch=0x14000000, arena=64<<20)
+
+    def cstring(self, address):
+        # The chart's ASCII keyboard legend is longer than an API name.
+        # Do not read beyond the page for shorter sentinel strings.
+        raw = bytes(self.cpu.mem_read(address,64))
+        while 0 not in raw and len(raw)<256:
+            raw += bytes(self.cpu.mem_read(address+len(raw),64))
+        require(0 in raw, "unterminated fixture string")
+        return raw.split(b"\0",1)[0]

@@ -16,6 +16,18 @@ struct WindowPump {
         int elapsed = 0, x = 0, y = 0, saved = 0, baseline = 0;
         bool alt = false, yes = false, iconic = false;
     };
+    // A native host can supply an actual clock and consume plans while the
+    // corresponding images, text and in-memory save request are still live.
+    struct Bridge {
+        enum Phase { Initial, Draw, Reload };
+        enum Clock { Start, Written, Finish };
+        virtual ~Bridge() = default;
+        virtual void submit(const render::Plan&, Host&, Phase) = 0;
+        virtual void reset(const render::DeviceCycle&, Host&) = 0;
+        virtual int time(Clock, int fallback) = 0;
+        virtual bool doubled() const = 0;
+    };
+    Bridge* bridge;
     Vm vm;
     render::DeviceCycle device;
     render::Request request{};
@@ -36,30 +48,48 @@ struct WindowPump {
     }
     std::size_t drawIndex = 0, tailIndex = 0;
 
-    WindowPump(const Program& p, Size canvas, Size monitor, bool lock)
-        : vm(p), device(canvas, monitor), renderer(request), hold(lock) {
+    WindowPump(const WindowPump&) = delete;
+    WindowPump& operator=(const WindowPump&) = delete;
+    WindowPump(const Program& p, Size canvas, Size monitor, bool lock, Bridge* sink = nullptr)
+        : bridge(sink), vm(p), device(canvas, monitor), renderer(request), hold(lock) {
         request.canvas = canvas;
         request.monitor = monitor;
         request.mode = 0;
         request.traceReleases = true;
-        renderer.initialize();
-        vm.host.display.graphCapture = GraphCapture::Layout;
+        const auto& initial = renderer.initialize();
+        vm.host.display.graphCapture = bridge ? GraphCapture::Pixels : GraphCapture::Layout;
+        if (bridge) bridge->submit(initial, vm.host, Bridge::Initial);
         vm.host.exitPrompt = device.screen.option80 = true;
         vm.host.display.presentation = device.screen;
         vm.host.input.client = canvas;
     }
+    void resetComplete() {
+        vm.host.display.dissolve.kind = 0;
+        if (bridge) bridge->reset(device, vm.host);
+    }
     void paint(int elapsed, U32 result) {
         auto& h = vm.host;
         check(!h.movie.attached, "movie playback not enabled in window pump");
-        request.mode = device.window.mode;
+        auto window = device.window;
+        if (bridge && bridge->doubled()) {
+            // Rendering may use a larger back buffer than the child window.
+            // All input and window queries stay in the actual client space.
+            window.mode = 1;
+            window.output = {3840,2160};
+            window.offset = {};
+        }
+        request.mode = window.mode;
         request.presentResult = result;
         request.ticks = elapsed;
         drawIndex = device.calls.size();
-        const auto& frame = renderer.drawOn(h.display, device.window, device.targets,
+        const auto& frame = renderer.drawOn(h.display, window, device.targets,
                                             device.serial, sceneBindings(h));
         device.serial = renderer.serial();
-        draw = frame.calls;
-        recordUpdates(frame, drawIndex);
+        if (bridge) bridge->submit(frame,h,Bridge::Draw);
+        else {
+            draw = frame.calls;
+            recordUpdates(frame, drawIndex);
+        }
     }
     void idle(const Step& s) {
         if (!allowed) {
@@ -69,7 +99,7 @@ struct WindowPump {
         auto& h = vm.host;
         auto& input = h.input;
         if (device.begin(s.test, s.reset)) {
-            if (s.test == device.needsReset) h.display.dissolve.kind = 0;
+            if (s.test == device.needsReset) resetComplete();
             h.display.presentation = device.screen;
             device.event("sound", {U32(delta)});
             const bool resume = h.saves.resume;
@@ -77,6 +107,8 @@ struct WindowPump {
                 device.event("poll", {});
                 device.event("clock", {0});
             }
+            int base = resume ? s.baseline : 0;
+            if (bridge) base = bridge->time(Bridge::Start, base);
             const Sample sample{delta, input.raw, input.repeat, input.wheel, s.x, s.y,
                                 over, device.window.output, {}};
             auto lookups = h.resources.lookups;
@@ -88,10 +120,14 @@ struct WindowPump {
             vm.finishFrame(LoadTiming{}, [](const LoadFrame&) {}, [&](bool wrote) {
                 // Saving resets the baseline before the second clock read.
                 // Resource resolution suppresses that read, even on cache hits.
-                if (wrote) device.event("clock", {U32(s.saved)});
+                if (wrote) {
+                    base = bridge ? bridge->time(Bridge::Written, s.saved) : s.saved;
+                    device.event("clock", {U32(base)});
+                }
                 if (!skipClock && h.resources.lookups == lookups) {
-                    delta = s.elapsed - (wrote ? s.saved : resume ? s.baseline : 0);
-                    device.event("clock", {U32(s.elapsed)});
+                    const int elapsed = bridge ? bridge->time(Bridge::Finish, s.elapsed) : s.elapsed;
+                    delta = elapsed - base;
+                    device.event("clock", {U32(elapsed)});
                 }
                 lookups = h.resources.lookups;
             });
@@ -102,12 +138,14 @@ struct WindowPump {
                 delta = 0;
                 tailIndex = device.calls.size();
                 const auto& restored = renderer.reload(h.display);
-                tail = restored.calls;
-                recordUpdates(restored, tailIndex + draw.size());
+                if (bridge) bridge->submit(restored,h,Bridge::Reload);
+                else {
+                    tail = restored.calls;
+                    recordUpdates(restored, tailIndex + draw.size());
+                }
                 device.serial = renderer.serial();
             }
-            if (device.screen.request != device.active && device.reset(s.reset))
-                h.display.dissolve.kind = 0;
+            if (device.screen.request != device.active && device.reset(s.reset)) resetComplete();
         }
         if (vm.exitRequested) {
             end = 2;
@@ -153,7 +191,7 @@ struct WindowPump {
         case 0x1c: {
             if (device.window.mode && device.screen.option80 && !s.w) {
                 device.screen.request = 0;
-                if (device.active && device.reset(0)) h.display.dissolve.kind = 0;
+                if (device.active && device.reset(0)) resetComplete();
             }
             active = s.w != 0;
             if (!h.exitOverlay && !hold) {

@@ -4,6 +4,10 @@
 
 这里整理 FAVORITE 原版 FVP HD 引擎的逆向分析、格式笔记和实测结果。只讨论能够对照代码或实验的结论。主分支维护工具，这个分支单独维护研究资料，引用的工具实现固定在 `1.00` 标签。
 
+## 试用独立运行器
+
+在 Windows 上[编译模型并生成自制脚本](verification.md)后，双击 [FVP-4K.cmd](FVP-4K.cmd)。拖动橙色分隔线，比较同一图案的两种素材精度。按空格切换整个画面，F5 和 F9 在内存中保存和恢复分隔位置。详见[交互测试与复现](player.md)。该示例不需要原版程序和游戏数据。
+
 ## 原版渲染器能输出 4K 吗
 
 **可以。** 七个构建在 Studio 扩展的 4K 画布上，都把一张 3840×2160 原创测试卡逐像素送到了同尺寸窗口后缓冲。旧剧本保留 1080p 坐标也能在绘制阶段保留 4K 图的单像素细节。实测显示器为 2560×1600，无边框全屏实际输出区为 2560×1440，实体 4K 屏尚待验证。
@@ -36,6 +40,7 @@
 
 | 想做什么 | 入口 |
 | --- | --- |
+| 在真实窗口中操作 HCB | [运行说明](player.md) · [窗口宿主](engine/player.cpp) · [七作对照](db/slider.json) · [显卡回放](db/player.json) |
 | 运行自己的原创场景、导出 BMP | [用法与限制](presenter.md) · [模型绘制](engine/d3d9_presenter.cpp) · [实际输出](db/presenter.json) · [长循环](db/cycles.json) |
 | 跟踪重载、调色、局部表情和透明度 | [换图实验](graphics.md) · [纹理更新](engine/graph_updates.hpp) · [混色参考](engine/blend.hpp) · [逐帧数据](db/graph_render.json) |
 | 跟踪遮罩读入、缩略图与转场 | [遮罩与颜色](masks.md) · [平面实现](engine/mask.hpp) · [逐帧回读](db/masks.json) |

@@ -43,6 +43,9 @@ REGISTERS = {PEEK: 0x45D288, 0x44269A: 0x45D284, 0x4426D9: 0x45D2C8,
 class WindowReference(DeviceReference):
     step_budget = 4000000
 
+    def mount(self, mounts):
+        return ResourceProbe(self, mounts)
+
     def __init__(self, image, fixture, canvas, monitor, hold=False, mounts=()):
         super().__init__(image, canvas, monitor)
         h = header(fixture)
@@ -53,7 +56,7 @@ class WindowReference(DeviceReference):
         self.controls = Controls(self, motion=True)
         self.lookups = 0
         if mounts:
-            self.mounted = ResourceProbe(self, mounts)
+            self.mounted = self.mount(mounts)
         self.sound = SoundProbe(self)
         self.controls.invoke(0x424060, ENGINE + 0x683E74)
         self.controls.invoke(0x4227D0, TRACKS)

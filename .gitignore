@@ -24,6 +24,7 @@
 !/third_party/stb_vorbis.c
 !/tests/*.fvas
 !/CMakeLists.txt
+!/FVP-4K.cmd
 !/viewer/*.html
 !/viewer/*.css
 !/viewer/*.js

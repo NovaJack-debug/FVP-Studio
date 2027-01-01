@@ -94,9 +94,12 @@ def assets():
                     "bars":compressed(header(STRIP[2:],0)+grating())})
 
 
-def scene():
-    f = Fixture(mode=14,title="FVP / Spatial frequency").label("main").emit("init",0,0)
-    f.call("WindowMode",1)
+def scene(slider=None):
+    f = Fixture(mode=14,counts=(8,32) if slider else (4,0),
+                title="FVP / Spatial frequency").label("main").emit("init",0,0)
+    if not slider:
+        f.call("WindowMode",1)
+    cuts = []
     for i,(r,g,b) in enumerate(COLORS):
         f.call("ColorSet",i,r,g,b,255)
     idx = 0
@@ -107,9 +110,13 @@ def scene():
     def rect(x,y,w,h,color):
         add("PrimSetTile",color,x,y,w,h)
     def image(slot,name,x,y):
+        if slider:
+            f.call("GraphLoad",slot+10,"art/"+name+"low")
+            add("PrimSetSprt",slot+10,x,y)
         f.call("GraphLoad",slot,"art/"+name)
         add("PrimSetSprt",slot,x,y)
         f.call("PrimSetRS",idx,0,500)
+        cuts.append((idx,x,SIDE if name == 'radial' else STRIP[3]))
     slot = 0
     def label(x,y,size,string,color=1,width=750):
         nonlocal slot
@@ -122,11 +129,15 @@ def scene():
     for i,n in enumerate((14,24,36)):
         rect(128+12*i,96-n,7,n,2)
     label(186,61,33,"FVP    /    RENDER LAB",1)
-    label(1536,69,21,"TEST PLATE      01    /    01",3,320)
+    if slider:
+        label(1230,64,24,"LEFT     4K SOURCE       /       RIGHT     1080P SOURCE",2,640)
+    else:
+        label(1536,69,21,"TEST PLATE      01    /    01",3,320)
     rect(128,132,1664,1,4)
     label(127,206,24,"SPATIAL FREQUENCY",2)
     label(124,267,64,"3840 x 2160")
-    label(128,361,30,"Native detail on a 1920 x 1080 canvas",3,842)
+    label(128,361,30,"Drag to compare   /   Space for full view" if slider else
+          "Native detail on a 1920 x 1080 canvas",3,842)
     rect(128,447,736,1,4)
     label(128,494,23,"01     SOURCE PIXEL WIDTH",1)
     for i,key in enumerate(("1 PX","2 PX","4 PX","1 x 1 PX")):
@@ -137,6 +148,13 @@ def scene():
     label(128,856,41,"Aa  Ee  Ww  0123456789",1)
     label(128,918,18,"ABCDEFGHIJKLMNOPQRSTUVWXYZ     abcdefghijklmnopqrstuvwxyz",3)
     rect(128,974,1664,1,4)
+    if slider:
+        label(128,1009,21,"ARROWS    MOVE         SPACE    TOGGLE         ALT + ENTER    FIT",3,840)
+        label(1173,1009,21,"F5    SAVE         F9    RESTORE         ESC    CLOSE",3,685)
+        rect(1408,150,1,803,5)
+        rect(1402,128,13,11,5)
+        rect(1402,969,13,11,5)
+        return slider(f,cuts,idx)
     label(128,1009,20,"D3D9      /      16 : 9      /      RGB",3)
     label(1362,1009,20,"VIEW AT 100% TO INSPECT THE GRATING",3,486)
     return f.call("ThreadNext").emit("ret").finish()
