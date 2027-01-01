@@ -11,7 +11,7 @@ from resources_oracle import ResourceProbe, STORE
 
 
 class MountedMask:
-    def __init__(self, r, canvas, mounts, seed, planes, pitch):
+    def __init__(self, r, canvas, mounts, seed, planes, pitch, files=None):
         self.r, self.canvas, self.seed = r, canvas, seed
         self.planes = planes
         self.reads, self.allocations, self.completed = [], 0, 0
@@ -25,7 +25,7 @@ class MountedMask:
                 "masked test size")
         r.mounted_mask = self
         r.sweep_budget = 400000000 if n > 1920*1080 else 90000000
-        self.files = ResourceProbe(r, mounts, limit=0x800000 if n > 1920*1080 else 0x400000)
+        self.files = files or ResourceProbe(r, mounts, limit=0x800000 if n > 1920*1080 else 0x400000)
         for ptr, length in ((MASK, n), (PIXELS, len(seed))):
             r.cpu.mem_map(ptr, (length + 4095) & ~4095, RW)
         for site in (0x42CC4D, 0x42CC72):
@@ -43,12 +43,14 @@ class MountedMask:
         else:
             require(not self.locked and len(self.reads) == self.completed < len(self.planes),
                     "unexpected transition plane transfer")
-            require(self.files.last and r.word(STORE+4) >= 32+n and
+            log = self.files.restoring
+            last = self.files.last if log is None else log[-1]
+            require(last and r.word(STORE+4) >= 32+n and
                     r.read(sp, "<3I") == (MASK, r.word(STORE)+32, n), "mask source range")
             src = bytes(cpu.mem_read(r.word(STORE)+32, n))
             require(src == self.planes[self.completed][0], "decoded plane mismatch")
             cpu.mem_write(MASK, src)
-            self.reads.append(self.files.last)
+            self.reads.append(last)
             self.files.last = None
         r.regs([(EAX, MASK), (EIP, pc+size)])
 

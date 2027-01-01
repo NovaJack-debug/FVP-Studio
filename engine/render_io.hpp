@@ -100,7 +100,7 @@ inline void writePlan(std::ostream& out, const Plan& p) {
                 << graph.size.height << "],\"action\":\"" << graph.name() << '"';
             if (graph.single)
                 out << ",\"surface\":[" << edit.surface.width << ',' << edit.surface.height << ']';
-            if (graph.action == GraphAction::Parts) {
+            if (graph.partial()) {
                 const auto& r = graph.patch;
                 out << ",\"patch\":[" << r[0] << ',' << r[1] << ',' << r[2] << ',' << r[3] << ']';
             }

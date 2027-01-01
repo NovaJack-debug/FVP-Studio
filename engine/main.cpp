@@ -397,7 +397,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         edits = GraphCapture::Pixels;
         presenter = render::makeD3d9(unsigned(bitmap));
     }
-    check(family.empty() || hdPass, "scene font requires a 2x pass");
+    check(family.empty() || !textOptions.supplied, "choose a single font source");
     if (hdPass) {
         check(render::equal(req.canvas, {1920,1080}) && render::equal(monitor, {3840,2160})
               && req.center.offset == -.5f, "2x pass needs 1080p script, UHD monitor and -0.5 center");
@@ -419,6 +419,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     auto& d = vm->host.display;
     d.presentation.select(req.canvas, {monitor});
     d.graphCapture = edits;
+    for (const auto& b : bindings) vm->host.declaredImages.emplace(b.slot, b.size);
     for (const auto& entry : vm->host.images)
         check(!declared.test(entry.first), "duplicate Graph slot");
     render::Builder renderer(req);
@@ -442,7 +443,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         for (int i = 0; i < int(d.text.size()); ++i) {
             const auto& t = d.text[i];
             if (t.allocated)
-                loaded.push_back({4096 + i, {t.width, t.height}, {}, {}, 0, t.revision});
+                loaded.push_back({4096 + i, {t.width, t.height}, {}, {}, 0, t.revision, true});
         }
         req.mode = hdPass ? 1 : d.presentation.request;
         req.ticks = vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks;
@@ -499,7 +500,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             append(sub);
         });
         if (!timing.enabled()) {
-            const auto& tail = renderer.reload(d);
+            const auto& tail = renderer.reload(d, hdPass != 0);
             if (presenter) presenter->submit(tail,vm->host,sweep,hdPass != 0);
             else append(tail);
         }

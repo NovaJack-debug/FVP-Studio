@@ -447,7 +447,7 @@ class RenderReference(Reference):
         self.load_fixture(fixture, h)
         self.setup(canvas, monitor, mode, bool(movie and movie.get("caps", 0) & 32))
         self.init_layers()
-        controls = Controls(self, motion=True)
+        controls = self.controls = Controls(self, motion=True)
         if any(item["name"] == "SaveCreate" for item in h.calls):
             from save_oracle import SaveProbe
             from sound_oracle import SoundProbe
@@ -474,6 +474,14 @@ class RenderReference(Reference):
         self.start_thread(h.entry)
         for i in range(1, 32):
             controls.invoke(0x4454E0, THREAD + i * 0xB28, ENGINE)
+        # 0x43F699 doubles as the loop boundary and the start of the 32-slot
+        # text update. Keep this stop even after Unicorn caches that block.
+        sweeping = False
+        if hasattr(self, "text"):
+            def end_sweep(cpu, pc, size, _):
+                if sweeping:
+                    cpu.emu_stop()
+            self.cpu.hook_add(UC_HOOK_CODE, end_sweep, begin=0x43F699, end=0x43F699)
         for frame, sample in enumerate(frames):
             if frame:
                 self.switch_mode()
@@ -481,8 +489,10 @@ class RenderReference(Reference):
             controls.poll(sample)
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
             resume = hasattr(self, "saves") and self.read(ENGINE+0xFD9, "<B")[0]
+            sweeping = True
             self.run(0x43F61C if resume else 0x43F63B, 0x43F699,
                      self.sweep_budget)
+            sweeping = False
             require(self.cpu.reg_read(ESP) == STACK, "unbalanced thread sweep")
             self.views[5] = list(self.read(VIDEO+0x2A8, "<2I"))
             if movie:
@@ -490,7 +500,7 @@ class RenderReference(Reference):
             if not frame:
                 self.allocate_slots(slots)
             self.regs([(ESI, ENGINE), (ESP, STACK), (EBX, 0)])
-            self.run(0x43F6B9, 0x43F7AB, 4000000)
+            self.run(0x43F699 if hasattr(self, "text") else 0x43F6B9, 0x43F7AB, 4000000)
             require(self.cpu.reg_read(ESP) == STACK, "unbalanced frame")
             success = bool(self.cpu.reg_read(EAX))
             if hasattr(self, "saves"):

@@ -63,10 +63,13 @@ class GraphRender(RenderReference):
         self.sweep_budget = 60000000
         self.restore_budget = self.sweep_budget  # includes re-reading compressed members
 
+    trace_type = GraphTrace
+
     def graph_source(self):
-        self.files = ResourceProbe(self, self.mounts)
+        self.files = (self.mounted_mask.files if hasattr(self, "mounted_mask")
+                      else ResourceProbe(self, self.mounts))
         self.files.restoring = []  # keep all successful reads, including replaced images
-        self.graph = GraphTrace(self)
+        self.graph = self.trace_type(self)
         self.cards = self.graph  # SaveData(13) validates the live thumbnail
         self.invoke(0x4227D0, TRACKS)
         for i in range(64):

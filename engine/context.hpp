@@ -39,6 +39,7 @@ struct Host {
     std::bitset<4096> graphs;
     std::array<unsigned, 4096> graphRevisions{};
     Images images;
+    std::map<int,Size> declaredImages; // dimensions only, no GPU pixels
     Parts parts;
     Backlog backlog;
     Platform platform;
@@ -235,7 +236,7 @@ struct Host {
         case Api::GraphLoad:
             if (within(a[0], 0, 4095)) {
                 const int id = a[0].integer();
-                if (a[1].is(Tag::Nil) && graphs[id] && images.count(id))
+                if (a[1].is(Tag::Nil) && graphs[id] && (images.count(id) || declaredImages.count(id)))
                     display.queueGraph(GraphAction::Release, id, graphRevisions[id]);
                 mountImage(images, id, a[1], values, false);
                 auto card = images.find(id);
@@ -250,6 +251,8 @@ struct Host {
                     graphs.set(id);
                     ++graphRevisions[id];
                     if (card != images.end()) queueImage(id, card->second);
+                    else if (const auto stub = declaredImages.find(id); stub != declaredImages.end())
+                        display.queueGraph(GraphAction::Declared, id, graphRevisions[id], stub->second);
                     invalidateGraph(display, id);
                 }
             }

@@ -10,6 +10,7 @@ inline Plan doubleScene(Plan p, bool align) {
     check(equal(p.views[0], original) && p.mode == 1 && equal(p.output, uhd),
           "2x pass requires a 1920x1080 scene fitted to 3840x2160");
     p.views[0] = p.views[1] = uhd;
+    p.doubleText();
     U32 target = 0, texture = 0;
     unsigned finals = 0;
     for (std::size_t i = 0; i < p.calls.size(); ++i) {
@@ -21,11 +22,6 @@ inline Plan doubleScene(Plan p, bool align) {
             // Leave preview targets and all Graph image tiles at source size.
             if ((a[4] == 0 || a[0] == 1) && a[1] == 2048 && a[2] == 2048)
                 a[1] = a[2] = 4096;
-            else if (a[4] == 1 && std::find(p.textHandles.begin(), p.textHandles.end(), a[0]) != p.textHandles.end()) {
-                check(a[1] <= 1024 && a[2] <= 1024, "oversized logical text texture");
-                a[1] *= 2;
-                a[2] *= 2;
-            }
             break;
         case Op::Target: target = a[0]; break;
         case Op::Texture: texture = a[0]; break;

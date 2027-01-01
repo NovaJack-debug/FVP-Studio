@@ -104,7 +104,9 @@ struct Typesetter {
         return active.source.get();
     }
 
-    void clear(int slot, TextState& t, bool history) {
+    void clear(int slot, Display& display, bool history) {
+        auto& t = display.text[slot];
+        display.queueText(GraphAction::TextClear, slot);
         auto& b = buffers[slot];
         if (history) {
             b.runs.clear();
@@ -233,15 +235,34 @@ struct Typesetter {
         t.y = dst.y;
     }
 
-    void publish(int slot, int x, int y, int width, int height) {
+    void publish(int slot, Display& display, int x, int y, int width, int height) {
         uploads.push_back({slot,x,y,width,height});
-        if (!hd) return;
+        if (!hd && display.graphCapture == GraphCapture::Off) return;
         auto& b = buffers[slot];
         const auto& g = b.target;
         const int right = std::min(g.width,x+width), bottom = std::min(g.height,y+height);
         x = std::max(0,x);
         y = std::max(0,y);
         if (x >= right || y >= bottom) return;
+        if (display.graphCapture != GraphCapture::Off) {
+            // Graph::UploadTextRect reads the source at dispatch time. A later
+            // print, clear or reallocation can change it in the same sweep.
+            GraphPixels patch;
+            const int scale = hd ? 2 : 1;
+            if (display.graphCapture != GraphCapture::Layout) {
+                const auto& src = hd ? b.high : g.pixels;
+                const int span = (right-x)*scale;
+                patch.resize(std::size_t(span)*(bottom-y)*scale);
+                for (int j = y*scale; j < bottom*scale; ++j) {
+                    const auto begin = std::size_t(j)*g.width*scale+x*scale;
+                    if (begin < src.size())
+                        std::copy_n(src.begin()+begin, std::min<std::size_t>(src.size()-begin, span),
+                                    patch.begin()+std::size_t(j-y*scale)*span);
+                }
+            }
+            display.queueText(GraphAction::TextPublish, slot, &patch, {x,y,right,bottom});
+        }
+        if (!hd) return;
         const auto pixels = std::size_t(bottom)*g.width;
         if (pixels > b.visible.size()) {
             b.visible.resize(pixels);
@@ -259,7 +280,8 @@ struct Typesetter {
         }
     }
 
-    void upload(int slot, TextState& t, int speed, int ticks, bool forced) {
+    void upload(int slot, Display& display, int speed, int ticks, bool forced) {
+        auto& t = display.text[slot];
         auto& b = buffers[slot];
         while (!b.queue.empty()) {
             const auto q = b.queue.front();
@@ -268,12 +290,12 @@ struct Typesetter {
             if (speed) {
                 int advance = std::max(1, int(std::int64_t(ticks)*1000/speed));
                 if (advance < amount) {
-                    publish(slot,from,q.y,advance,q.h);
+                    publish(slot,display,from,q.y,advance,q.h);
                     b.cursor += advance;
                     return;
                 }
             }
-            publish(slot,from,q.y,amount,q.h);
+            publish(slot,display,from,q.y,amount,q.h);
             b.queue.pop_front();
             if (!b.queue.empty()) b.cursor = b.queue.front().x;
             else if (speed) b.cursor = 0;
@@ -288,8 +310,9 @@ struct Typesetter {
         if (b.queue.empty()) t.pending = false;
     }
 
-    void print(int slot, TextState& t, const Gaiji& external, std::string_view text,
+    void print(int slot, Display& display, const Gaiji& external, std::string_view text,
                int owner, int speed, bool forced) {
+        auto& t = display.text[slot];
         check(t.allocated && t.width && t.height, "TextPrint requires a text buffer");
         auto& b = buffers[slot];
         auto run = TextRun::capture(t, text, encoding);
@@ -298,7 +321,7 @@ struct Typesetter {
         b.runs.push_back(std::move(run));
         layout(slot, t, external);
         if (!speed || forced || t.fast) {
-            upload(slot, t, 0, 0, forced);
+            upload(slot, display, 0, 0, forced);
             t.pending = false;
         } else {
             t.pending = true;
@@ -306,16 +329,18 @@ struct Typesetter {
         }
     }
 
-    void repaint(int slot, TextState& t, const Gaiji& external, int speed, bool forced) {
-        clear(slot, t, false);
+    void repaint(int slot, Display& display, const Gaiji& external, int speed, bool forced) {
+        auto& t = display.text[slot];
+        clear(slot, display, false);
         layout(slot, t, external);
-        if (!speed || forced) upload(slot, t, 0, 0, forced);
-        publish(slot,0,0,t.width,t.height);
+        if (!speed || forced) upload(slot, display, 0, 0, forced);
+        publish(slot,display,0,0,t.width,t.height);
         buffers[slot].queue.clear();
         ++t.redraws;
     }
 
-    int advance(int slot, TextState& t, int speed, int ticks, const Input& input, bool forced) {
+    int advance(int slot, Display& display, int speed, int ticks, const Input& input, bool forced) {
+        auto& t = display.text[slot];
         if (!t.pending || t.pause) return -1;
         auto& b = buffers[slot];
         const unsigned skip = ((t.skip & 1) ? 0x90 : 0) | ((t.skip & 2) ? 0x60 : 0);
@@ -330,7 +355,7 @@ struct Typesetter {
             t.fast = false;
         }
         if (t.waitMode) return -1;
-        upload(slot, t, t.fast || forced ? 0 : speed, ticks, forced);
+        upload(slot, display, t.fast || forced ? 0 : speed, ticks, forced);
         return t.pending ? -1 : b.owner;
     }
 };

@@ -90,6 +90,29 @@ struct Plan {
     std::vector<std::array<U32, 7>> hdLayers; // optional 2x model, first draw of the sweep
     U32 scene = 0, history = 0, auxiliary = 0, firstImage = 0;
     std::array<U32,32> textHandles{}; // per-frame texture ids, including reused slots
+    void doubleText() {
+        // Include temporary allocations superseded before the first draw.
+        for (auto& edit : graphUpdates) {
+            auto& g = edit.image;
+            if (!g.text()) continue;
+            check(g.single && g.size.width <= 1024 && g.size.height <= 1024, "logical text extent");
+            g.size.width *= 2;
+            g.size.height *= 2;
+            for (int& value : g.patch) value *= 2;
+            edit.surface.width *= 2;
+            edit.surface.height *= 2;
+            if (g.action == GraphAction::TextAllocate) {
+                check(edit.before && edit.before <= calls.size(), "missing text allocation");
+                auto& cmd = calls[edit.before-1];
+                auto& a = cmd.args;
+                check(cmd.op == Op::Alloc && a[4] == 1 && a[0] == edit.first &&
+                      a[1]*2 == unsigned(edit.surface.width) && a[2]*2 == unsigned(edit.surface.height),
+                      "unexpected text allocation");
+                a[1] *= 2;
+                a[2] *= 2;
+            }
+        }
+    }
 };
 
 inline bool equal(Size a, Size b) { return a.width == b.width && a.height == b.height; }
@@ -530,7 +553,7 @@ public:
     }
     // When the load loops are skipped, the EXE still replaces the saved
     // texture slots at the end of the sweep, after copying scene to history.
-    const Plan& reload(Display& display) {
+    const Plan& reload(Display& display, bool hd = false) {
         plan.calls.clear();
         plan.graphUpdates.clear();
         plan.masks.clear();
@@ -539,6 +562,7 @@ public:
             graphUpdate(request.graph);
         }
         display.clearRequests();
+        if (hd) plan.doubleText();
         return plan;
     }
     // A sequence reuses the device, the three scene textures, and unchanged

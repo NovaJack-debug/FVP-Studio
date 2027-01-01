@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "transport": "scene or sequence --d3d9, one JSON object per successful Present",
   "backend": "d3d9",
   "frame": "one-based presentation counter, including both optional Load phases",
@@ -10,8 +10,8 @@
   "back_rgb32": "same checksum, measured before Present",
   "different": "count of unequal RGB pixels at equal sizes, otherwise null",
   "quads": "solid and textured quads, including captures and fitted presentation",
-  "edits": "Graph operations in this submitted plan, not individual tiles",
-  "text": "text textures refreshed from the visible layers",
+  "edits": "image operations since the preceding Present, including intervening loads, not individual tiles",
+  "text": "text surface writes since the preceding Present, including clears and partial uploads, excluding releases",
   "masks": "transition surfaces with a mounted alpha plane",
   "previews": "thumbnail readbacks",
   "preview_rgb32": "checksum of last preview before upload, zero when previews is zero",

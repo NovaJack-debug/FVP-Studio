@@ -2069,6 +2069,14 @@ if __name__ == "__main__":
     import catalog_cases
     import codepage_cases
     import mask_cases
+    import plate_cases
+    plate_cases.write_plate(output.parent)
+    import mixed_cases
+    for name, save in (("mixed",False), ("mixed-load",True)):
+        (output.parent/f"{name}.hcb").write_bytes(mixed_cases.scene(14,save))
+        (output.parent/f"{name}.bin").write_bytes(mixed_cases.assets(14,save))
+        (output.parent/f"{name}.frames").write_text(frame_text(mixed_cases.timeline(14,save)),
+                                                   encoding="ascii",newline="\n")
     import cycle_cases
     (output.parent / "cycle.hcb").write_bytes(cycle_cases.stage())
     (output.parent / "cycle.bin").write_bytes(cycle_cases.assets())

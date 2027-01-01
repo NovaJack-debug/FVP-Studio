@@ -159,6 +159,11 @@ struct Display {
         }
         requests.push_back({Capture::Graphic, {}, {}, std::move(graph)});
     }
+    void queueText(GraphAction action, int slot, const GraphPixels* pixels = nullptr,
+                   GraphUpdate::Region area = {}) {
+        const auto& layer = text.at(slot);
+        queueGraph(action, 4096+slot, layer.revision, {layer.width, layer.height}, pixels, area, true);
+    }
     void clearRequests() {
         requests.clear();
         pendingPixels = 0;
@@ -406,6 +411,9 @@ struct Display {
             t.height = h;
             t.allocated = true;
             ++t.revision;
+            // 0x430EDB allocates and clears the embedded Graph synchronously.
+            // Text::Clear clears it a second time before TextBuff returns.
+            queueText(GraphAction::TextAllocate, a[0].integer());
             t.font = t.rubyFont = -2;
             t.size = 16;
             t.rubySize = 12;

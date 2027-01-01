@@ -128,7 +128,10 @@ def cases(model, system=False):
                 require([r["scene_rgb32"] for r in rows] == targets and
                         all(r["different"] == t["legacy_delta"] and r["back_rgb32"] == t["legacy_rgb32"]
                             for r,t in zip(rows,nts[tag]["gpu"],strict=True)), "text control")
-            require(all(r["text"] == 1 for r in rows), "missing text")
+            # Two initial clears, four staggered strips, one repaint with
+            # a full upload, an explicit clear, then a new line and an idle frame.
+            require([r["text"] for r in rows] == [3,1,1,1,3,1,1,0],
+                    "unexpected text texture writes")
 
     for key, mode, phases, discard in reloads.CASES:
         args = ["studio" if mode == 17 else "align-2x"]

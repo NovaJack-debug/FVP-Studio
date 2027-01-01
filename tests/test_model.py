@@ -30,6 +30,8 @@ import mask_cases as mc
 import graph_cases as gcases
 import reload_cases as reloads
 import cycle_cases as cycles
+import mixed_cases as mixed
+import plate_cases as plate
 
 MODEL = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else DEFAULT_MODEL
 
@@ -1031,6 +1033,106 @@ class GraphFrameTests(unittest.TestCase):
         self.assertTrue(all(len(bytes.fromhex(x)) == 48*20*3 for x in measured["rgb24"]))
 
 
+class MixedFrameTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = mixed.execute(MODEL)
+        cls.updates = [r.get("graph_updates",[]) for r in cls.rows]
+
+    def test_simultaneous_allocations(self):
+        self.assertEqual([(e["action"],e["slot"]) for e in self.updates[0]],
+                         [("text_alloc",4100),("text_clear",4100),("bgra",3),
+                          ("text_publish",4100),("text_alloc",4097),("text_clear",4097),
+                          ("text_publish",4097)])
+        self.assertEqual([e["first"] for e in self.updates[0]],[9,9,10,9,14,14,14])
+        operations = [e for e in self.updates[3] if e["slot"]==4097]
+        self.assertEqual([e["action"] for e in operations],
+                         ["release","text_alloc","text_clear","text_publish"]*2)
+        self.assertEqual([e["size"] for e in operations[1::4]],[[230,51],[125,60]])
+        self.assertEqual(operations[4]["first"],operations[1]["first"])
+        self.assertNotEqual(operations[3]["argb"],operations[7]["argb"])
+
+    def test_dirty_rectangles(self):
+        regions = [e["patch"] for group in self.updates[4:8] for e in group if "patch" in e]
+        self.assertEqual(regions,[[0,0,1,16],[1,0,4,16],[4,0,13,16],[13,0,16,16]])
+        for group in self.updates:
+            for edit in group:
+                if edit["action"] != "text_publish":
+                    continue
+                l,t,r,b = edit["patch"]
+                self.assertEqual(len(edit["argb"]),8*(r-l)*(b-t))
+        self.assertEqual(self.updates[-2:],[[],[]])
+
+    def test_mixed_at_2x(self):
+        adapted = mixed.execute(MODEL,adapter="align-2x")
+        for a,b in zip(self.rows,adapted,strict=True):
+            for old,new in zip(a.get("graph_updates",[]),b.get("graph_updates",[]),strict=True):
+                if old["slot"] < 4096:
+                    self.assertEqual(old,new)
+                    continue
+                for k in ("slot","first","action","before","revision"):
+                    self.assertEqual(old[k],new[k])
+                for k in ("size","surface","patch"):
+                    if k in old:
+                        self.assertEqual([2*x for x in old[k]],new[k])
+                if "argb" in old:
+                    self.assertEqual(4*len(old["argb"]),len(new["argb"]))
+                if old["action"]=="text_alloc":
+                    self.assertEqual(b["calls"][new["before"]-1],
+                                     ["alloc",new["first"],*new["surface"],0,1])
+
+    def test_reload_releases_unsaved_slot(self):
+        for timing in (None, mixed.FULL):
+            rows = mixed.execute(MODEL,save=True,timing=timing,adapter="align-2x")
+            changes = rows[2]["graph_updates"]
+            actions = [(e["slot"]-4096,e["action"]) for e in changes if e["slot"]>=4096]
+            self.assertEqual([v for v in actions if v[0]==2],
+                             [(2,"text_alloc"),(2,"text_clear"),(2,"text_publish"),(2,"release")])
+            self.assertEqual([i for i,op in actions if op=="text_alloc"],[4,2,1,4])
+            self.assertEqual([e["size"] for e in changes if e["action"]=="text_alloc"][-2:],
+                             [[186,74],[482,174]])
+            self.assertEqual([e["patch"] for e in changes if e["action"]=="text_publish"][-1],
+                             [0,0,482,174])
+
+    def test_mixed_reference_profiles(self):
+        data = read_json("mixed")
+        self.assertEqual(data["verified_profiles"],read_json("verification")["verified_profiles"])
+        for name,mode,save in mixed.CASES:
+            rows = self.rows if name=="hd" else mixed.execute(MODEL,mode,save)
+            case = data["cases"][name]
+            self.assertEqual(digest(rows),case["data_digest"])
+            self.assertEqual([len(r["calls"]) for r in rows],[r["calls"] for r in case["timeline"]])
+            self.assertEqual(case["text"]["text_alloc"]-case["text"]["release"],2)
+
+    def test_plate_metrics(self):
+        db = read_json("plate")
+        self.assertEqual(db["tested"],plate.SIDE**2+plate.STRIP[2]*plate.STRIP[3])
+        checks = db["paths"]
+        self.assertEqual([checks[key]["changed"] for key in ("scaled","fit","aligned")],
+                         [1487873,1375732,0])
+        for key,info in checks.items():
+            self.assertEqual(sum(e["changed"] for e in info["regions"].values()),info["changed"])
+            self.assertEqual(sum(e["pixels"] for e in info["regions"].values()),db["tested"])
+            self.assertEqual(info["back"],[3840,2160])
+        self.assertEqual(checks["aligned"]["green_range"],[20,225])
+        self.assertEqual(checks["scaled"]["green_range"],[122,122])
+        self.assertEqual(plate.grating()[:6],bytes([35,20,10,210,225,72]))
+
+    def test_mixed_gpu_checks(self):
+        report = read_json("mixed_gpu")
+        self.assertEqual(report["frames"],84)
+        self.assertEqual(report["pixels_checked"],6*3840*2160)
+        for case in report["cases"].values():
+            self.assertEqual(case["differing"],[0]*case["frames"])
+            self.assertEqual(case["scene"],case["back"])
+            self.assertEqual(case["final_textures"],7)
+        for tag in ("aligned","direct"):
+            a,b = (report["cases"][tag+"_"+k] for k in ("instant","load"))
+            self.assertNotEqual(a["frames"],b["frames"])
+            self.assertEqual(a["uploads"],b["uploads"])
+            self.assertEqual(a["final_bgra_sha256"],b["final_bgra_sha256"])
+
+
 class PresentationTests(unittest.TestCase):
     def test_cycle_trace(self):
         stats = read_json("cycles")
@@ -1841,7 +1943,7 @@ class FontTests(unittest.TestCase):
             for opts,error in ((["1920x1080","fit-2x"],"2x pass needs"),
                                (["3840x2160","center-zero","align-2x"],"2x pass needs"),
                                (["3840x2160","fit-2x","align-2x"],"choose one"),
-                               (["3840x2160","font=Family"],"scene font requires")):
+                               (["3840x2160","font=One","font=Two"],"expected one font family")):
                 run(MODEL,["scene",path,*opts],error)
             run(MODEL,["settings-boot",path,"--hd-text"],"text snapshots require")
             run(MODEL,["trace",path,"--font"],"expected a single")

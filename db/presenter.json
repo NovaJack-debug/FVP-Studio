@@ -295,7 +295,7 @@
         0,
         0
       ],
-      "digest": "c6e1ed6dcc42741176da911ee7a9c4560c55629722ef210d9cadda5983168103"
+      "digest": "fe619d13770dbd8d319bcdfbac1c9956d0748475ce4bbbb9b68a8ee02463b815"
     },
     "fixture_fit-2x": {
       "frames": 8,
@@ -334,7 +334,7 @@
         2048,
         2048
       ],
-      "digest": "f481c2efcfe1b1150c5f927fc8c72465a85b7acbaaccf50feb4ea8b7210cfa00"
+      "digest": "c0b26dcb6f1f1d48f47fc49d66affc392e981b8efd3bf84996c100cd9ba792d0"
     },
     "gdi_align-2x": {
       "frames": 8,
@@ -373,7 +373,7 @@
         0,
         0
       ],
-      "digest": "1e70f631e7c518d88d05f2228a8ad980cdf9c8fee29e5bb2f02f147be43d898f"
+      "digest": "6fb2942de697e14b6315673ad9e3d826f26fb02d92706d56f9f80a962f9ba1ff"
     },
     "gdi_fit-2x": {
       "frames": 8,
@@ -412,7 +412,7 @@
         608,
         608
       ],
-      "digest": "044cecdd365def7b1fe126a2639b1162c780ffcbc9bc712b1b7dacd3640f3309"
+      "digest": "0d70bb88c469f2f7977c576b1e92361ab0b4d5a3466011ec267a8dfd7e3956ef"
     },
     "reload_normal": {
       "frames": 18,
@@ -587,7 +587,7 @@
         0,
         0
       ],
-      "digest": "c483c0f06ec794aac1abf9df9f2a4c945740b7299246c4dd18950b0c7eda5e4b",
+      "digest": "2a5896024b4f72b54463eed3e73fb1533892260323f3976c470ab686a4692c3b",
       "previews": [
         3062496668,
         2643919287,

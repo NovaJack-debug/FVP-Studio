@@ -82,7 +82,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 128 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 135 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [函数索引](tools/flow.py) | 追踪指定的 565 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
 | [字体列表](tests/catalog_diff.py) | 每作重放 289 条回调，比较 116 次选字和 732,608 个文字像素。另有 4 次跨启动检查。 | 模拟回调可重复验证。真实枚举在本机调用，列表不入库。 |
@@ -93,6 +93,8 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
 | [独立渲染器](presenter.md) | 模型执行自制 HCB，直接读取 BIN 与 NVSG。每种架构实测 1,182 帧，另核对 6 次位图导出。 | 隐藏窗口，仅显式启用时访问 D3D9。4K 指后缓冲。 |
+| [同帧图片和文字](mixed.md) | 每作 91 轮、11,634 条记录和 248 次文字纹理操作。每种架构另实测 84 帧 4K 和 6 张完整位图。 | 两种原版字形输入分开记录，4K 后缓冲在独立程序测量。 |
+| [一像素测试图](plate.md) | 每条路径比对 2,571,264 个测试像素，另查条纹中心绿色通道。 | 仅对原创图案逐点比对原图，文字另测。 |
 | [反复换图和重置](presenter.md#连续换图与设备重置) | 每作 1,025 帧，32 次设备重置和 64,964 条记录。 | 原版设备接口在隔离仿真中记录。独立模型在硬件上重跑，分开计数。 |
 | [读档时的纹理](save.md#读档时的纹理) | 每作 30 轮和 40 次呈现，逐字节核对 9 份测试存档和 39,669,760 字节的纹理测试区。 | 在内存中传递合成缩略图和原版同构的自制存档。 |
 | [图像到显卡](graphics.md) | 每作 55 帧，核对 9,396 条记录和 58,040,320 字节的图块。 | 双架构另各回读 28 帧和 65,536 组透明度。混色表达式只对本机及所测状态验证。 |
@@ -119,6 +121,7 @@ python -m pip install -r tools/requirements.txt
 python tools/flow.py @games
 python tests/differential.py @games
 python tests/render_diff.py @games
+python tests/mixed_diff.py @games --also-model build/fvp-model-x86.exe --system --strict
 python tests/cycle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 4
 python tests/graph_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/mask_diff.py @games --also-model build/fvp-model-x86.exe

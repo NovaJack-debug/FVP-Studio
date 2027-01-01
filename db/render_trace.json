@@ -1,16 +1,16 @@
 {
-  "version": 7,
+  "version": 8,
   "graph_updates": {
     "before": "zero-based calls index before which to apply this operation, len(calls) for a trailing edit",
-    "action": ["release", "bgr", "bgra", "tint", "parts", "thumbnail", "blank"],
+    "action": ["release", "bgr", "bgra", "tint", "parts", "thumbnail", "blank", "declared", "text_alloc", "text_clear", "text_publish"],
     "surface": "optional [width, height] of one padded texture, otherwise 256 by 256 tiles",
-    "slot": "script Graph slot",
+    "slot": "0..4095 Graph, 4096..4127 Text (subtract 4096 for script slot)",
     "revision": "load generation within the slot",
     "first": "first managed texture ID, followed in 256-square row-major tile order",
     "size": ["width", "height"],
     "patch": ["left", "top", "right_exclusive", "bottom_exclusive"],
     "sums": ["argb_sum_u32", "argb_one_based_weighted_sum_u32"],
-    "argb": "optional full image, row-major AARRGGBB hex after this edit, unpadded"
+    "argb": "optional row-major AARRGGBB hex, no padding. text_publish contains only the patch in physical texels. Other pixel payloads cover the full image"
   },
   "mask_planes": ["source_width", "source_height", "sum_u32", "one_based_weighted_sum_u32"],
   "mask_2x": ["system_memory", "width", "height", "source_width", "source_height"],

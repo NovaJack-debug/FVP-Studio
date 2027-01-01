@@ -1,0 +1,139 @@
+{
+  "tested": 2571264,
+  "paths": {
+    "scaled": {
+      "scene": [
+        1920,
+        1080
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "scene_rgb32": 1963184927,
+      "back_rgb32": 2250477355,
+      "scene_difference": null,
+      "changed": 1487873,
+      "green_range": [
+        122,
+        122
+      ],
+      "regions": {
+        "radial": {
+          "region": [
+            2048,
+            312,
+            1536,
+            1536
+          ],
+          "pixels": 2359296,
+          "changed": 1326145,
+          "exact": 1033151
+        },
+        "strip": {
+          "region": [
+            256,
+            1240,
+            1472,
+            144
+          ],
+          "pixels": 211968,
+          "changed": 161728,
+          "exact": 50240
+        }
+      },
+      "sha256": "9d42e680821df7cdc5533caad01f7b4657cae118c2b27734d324b70d15af38b5"
+    },
+    "fit": {
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "scene_rgb32": 2456849777,
+      "back_rgb32": 4153060502,
+      "scene_difference": 1472329,
+      "changed": 1375732,
+      "green_range": [
+        27,
+        218
+      ],
+      "regions": {
+        "radial": {
+          "region": [
+            2048,
+            312,
+            1536,
+            1536
+          ],
+          "pixels": 2359296,
+          "changed": 1248812,
+          "exact": 1110484
+        },
+        "strip": {
+          "region": [
+            256,
+            1240,
+            1472,
+            144
+          ],
+          "pixels": 211968,
+          "changed": 126920,
+          "exact": 85048
+        }
+      },
+      "sha256": "922c6b4848e762b96386a09d20a38975cf914cb948d78d7f205d373f6e919b0a"
+    },
+    "aligned": {
+      "scene": [
+        3840,
+        2160
+      ],
+      "back": [
+        3840,
+        2160
+      ],
+      "scene_rgb32": 2456849777,
+      "back_rgb32": 2456849777,
+      "scene_difference": 0,
+      "changed": 0,
+      "green_range": [
+        20,
+        225
+      ],
+      "regions": {
+        "radial": {
+          "region": [
+            2048,
+            312,
+            1536,
+            1536
+          ],
+          "pixels": 2359296,
+          "changed": 0,
+          "exact": 2359296
+        },
+        "strip": {
+          "region": [
+            256,
+            1240,
+            1472,
+            144
+          ],
+          "pixels": 211968,
+          "changed": 0,
+          "exact": 211968
+        }
+      },
+      "sha256": "91d7ac11c105a30864e858c7b6065dccec692e424a856a39bce3388073461f25"
+    }
+  },
+  "family": "MS PGothic",
+  "canvas": [
+    1920,
+    1080
+  ]
+}

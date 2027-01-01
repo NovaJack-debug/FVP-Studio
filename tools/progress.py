@@ -37,6 +37,9 @@ def report():
     reloads = read_json("reload")
     cycles = read_json("cycles")
     presenter = read_json("presenter")
+    mixed = read_json("mixed")
+    hardware = read_json("mixed_gpu")
+    plate = read_json("plate")
     profiles = {p["id"] for p in read_json("profiles")}
     require(profiles == set(verified["verified_profiles"]) == set(samples), "incomplete profile set")
     require(profiles == set(catalog["profiles"]) == set(pages["verified_profiles"]) and
@@ -57,6 +60,18 @@ def report():
         require(len(trial["timeline"]) == len(trial["gpu"]) == trial["per_image"]["frames"] == 8 and
                 all(row["sharp_exact"] == row["duplicate_exact"] == row["aligned_exact"] == 3840*2160
                     for row in trial["gpu"]), "incomplete UHD text comparison")
+    parts = list(mixed["cases"].values())
+    require(set(mixed["verified_profiles"]) == profiles and len(parts)==7 and
+            all(sum(t["total"][k] for t in parts) == v for k,v in mixed["per_image"].items()) and
+            all(sum(t["text"].values())==t["total"]["text_events"] and
+                len(t["timeline"])==t["total"]["sweeps"] for t in parts) and
+            all(not any(t["differing"]) for t in hardware["cases"].values()) and
+            hardware["frames"]==sum(t["frames"] for t in hardware["cases"].values()) and
+            hardware["pixels_checked"]==len(hardware["cases"])*3840*2160, "mixed render evidence")
+    require(all(t["back"] == [3840,2160] and sum(r["pixels"] for r in t["regions"].values())
+                == plate["tested"] for t in plate["paths"].values()) and
+            plate["paths"]["scaled"]["changed"] > 0 and not plate["paths"]["aligned"]["changed"],
+            "missing resolution plate evidence")
     repeat = cycles["per_image"]
     trials = presenter["tests"]
     require(profiles == set(cycles["verified_profiles"]) and
@@ -144,6 +159,8 @@ def report():
                 text_readbacks=sum(len(textures[t]["gpu"])*5 for t in ("fixture","gdi")),
                 stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
                 stream_scripts=len(streams["scripts"]), stream_calls=sum(streams["native_calls_rva"].values()),
+                mixed_checks=mixed["per_image"], mixed_frames=hardware["frames"],
+                plate_pixels=plate["tested"], plate_delta={k:t["changed"] for k,t in plate["paths"].items()},
                 cycle_checks=repeat, measured_frames=presenter["frames"],
                 uhd_frames=presenter["uhd_backs"], bmp_frames=len(presenter["screenshots"]),
                 reload_checks=reloads["per_image"],
@@ -181,6 +198,8 @@ def markdown(r):
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
         f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",
+        f"- 每作对照[图像和文字的更新顺序](mixed.md) {r['mixed_checks']['sweeps']} 轮，检查 {r['mixed_checks']['text_events']} 次文字操作和 {r['mixed_checks']['text_checked']:,} 字节的文字表面。另在两种架构各回读 {r['mixed_frames']} 帧 4K 图像。",
+        f"- [单像素实验](plate.md)每条路径各检查 {r['plate_pixels']:,} 个位置。先画 1080p 再放大有 {r['plate_delta']['scaled']:,} 处不同，双倍绘制并校正采样后有 {r['plate_delta']['aligned']} 处不同。",
         f"- 每作在 [连续换图实验](presenter.md#连续换图与设备重置) 对照 {r['cycle_checks']['frames']:,} 帧、{r['cycle_checks']['resets']} 次重置和 {r['cycle_checks']['records']:,} 条记录，共 {r['cycle_checks']['bytes']:,} 字节的图块。",
         f"- [独立渲染器](presenter.md)在 x86、x64 各回读 {r['measured_frames']:,} 帧，含 {r['uhd_frames']} 帧 4K 后缓冲和上述连续换图的显卡重放。另各导出 {r['bmp_frames']} 张完整位图核对像素。",
         f"- 每作另测 [读档时的纹理](save.md#读档时的纹理) {r['reload_checks']['sweeps']} 轮、{r['reload_checks']['presents']} 次呈现和 {r['reload_checks']['records']:,} 条记录。核对 {r['reload_checks']['checked_bytes']:,} 字节的测试表面及 {r['reload_checks']['slot_bytes']:,} 字节的存档。",

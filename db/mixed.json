@@ -1,0 +1,1198 @@
+{
+  "cases": {
+    "small": {
+      "total": {
+        "sweeps": 16,
+        "presents": 16,
+        "records": 1675,
+        "text_events": 41,
+        "text_rows": 2199,
+        "text_copies": 250668,
+        "text_writes": 1692460,
+        "text_checked": 2707456,
+        "graph_checked": 7987200,
+        "mask_checked": 1240980
+      },
+      "canvas": [
+        640,
+        480
+      ],
+      "font": null,
+      "post_table": false,
+      "save": false,
+      "timeline": [
+        {
+          "events": 6,
+          "tiles": 8,
+          "calls": 131,
+          "live": 2,
+          "resident": [
+            14,
+            9
+          ]
+        },
+        {
+          "events": 4,
+          "tiles": 6,
+          "calls": 82,
+          "live": 2,
+          "resident": [
+            14,
+            15
+          ]
+        },
+        {
+          "events": 6,
+          "tiles": 0,
+          "calls": 80,
+          "live": 2,
+          "resident": [
+            14,
+            15
+          ]
+        },
+        {
+          "events": 8,
+          "tiles": 9,
+          "calls": 119,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 2,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 6,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 4,
+          "tiles": 4,
+          "calls": 134,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 131,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 4,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        }
+      ],
+      "text": {
+        "release": 3,
+        "text_alloc": 5,
+        "text_clear": 13,
+        "text_publish": 20
+      },
+      "image": {
+        "bgr": 1,
+        "bgra": 8,
+        "clear": 9,
+        "parts": 8,
+        "release": 9,
+        "tint": 4
+      },
+      "data_digest": "0a14a1a59a885214ade2cf0334b194d2de8064e273c3dfe843c00d368aa25f63"
+    },
+    "hd": {
+      "total": {
+        "sweeps": 16,
+        "presents": 16,
+        "records": 1675,
+        "text_events": 41,
+        "text_rows": 2199,
+        "text_copies": 250668,
+        "text_writes": 1692460,
+        "text_checked": 2707456,
+        "graph_checked": 7987200,
+        "mask_checked": 8323700
+      },
+      "canvas": [
+        1920,
+        1080
+      ],
+      "font": null,
+      "post_table": false,
+      "save": false,
+      "timeline": [
+        {
+          "events": 6,
+          "tiles": 8,
+          "calls": 131,
+          "live": 2,
+          "resident": [
+            14,
+            9
+          ]
+        },
+        {
+          "events": 4,
+          "tiles": 6,
+          "calls": 82,
+          "live": 2,
+          "resident": [
+            14,
+            15
+          ]
+        },
+        {
+          "events": 6,
+          "tiles": 0,
+          "calls": 80,
+          "live": 2,
+          "resident": [
+            14,
+            15
+          ]
+        },
+        {
+          "events": 8,
+          "tiles": 9,
+          "calls": 119,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 2,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 6,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 4,
+          "tiles": 4,
+          "calls": 134,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 131,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 4,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        }
+      ],
+      "text": {
+        "release": 3,
+        "text_alloc": 5,
+        "text_clear": 13,
+        "text_publish": 20
+      },
+      "image": {
+        "bgr": 1,
+        "bgra": 8,
+        "clear": 9,
+        "parts": 8,
+        "release": 9,
+        "tint": 4
+      },
+      "data_digest": "4ebcc2f31f5f94773d22b9fb82557d94ba25f9447a689403133fe4dd3044f161"
+    },
+    "uhd": {
+      "total": {
+        "sweeps": 16,
+        "presents": 16,
+        "records": 1494,
+        "text_events": 41,
+        "text_rows": 2199,
+        "text_copies": 250668,
+        "text_writes": 1692460,
+        "text_checked": 2707456,
+        "graph_checked": 7987200,
+        "mask_checked": 33236180
+      },
+      "canvas": [
+        3840,
+        2160
+      ],
+      "font": null,
+      "post_table": true,
+      "save": false,
+      "timeline": [
+        {
+          "events": 6,
+          "tiles": 8,
+          "calls": 115,
+          "live": 2,
+          "resident": [
+            11,
+            6
+          ]
+        },
+        {
+          "events": 4,
+          "tiles": 6,
+          "calls": 71,
+          "live": 2,
+          "resident": [
+            11,
+            12
+          ]
+        },
+        {
+          "events": 6,
+          "tiles": 0,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            11,
+            12
+          ]
+        },
+        {
+          "events": 8,
+          "tiles": 9,
+          "calls": 108,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 2,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 6,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 4,
+          "tiles": 4,
+          "calls": 123,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 120,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 4,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 58,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 58,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 58,
+          "live": 2,
+          "resident": [
+            19,
+            12
+          ]
+        }
+      ],
+      "text": {
+        "release": 3,
+        "text_alloc": 5,
+        "text_clear": 13,
+        "text_publish": 20
+      },
+      "image": {
+        "bgr": 1,
+        "bgra": 8,
+        "clear": 9,
+        "parts": 8,
+        "release": 9,
+        "tint": 4
+      },
+      "data_digest": "6bfd3cbda66705fa6dc58b22ad9afec96417665cb5629baa2309df033ff623a2"
+    },
+    "load": {
+      "total": {
+        "sweeps": 9,
+        "presents": 17,
+        "records": 1833,
+        "text_events": 28,
+        "text_rows": 1497,
+        "text_copies": 128128,
+        "text_writes": 1078400,
+        "text_checked": 1522944,
+        "graph_checked": 5857280,
+        "mask_checked": 0
+      },
+      "canvas": [
+        1920,
+        1080
+      ],
+      "font": null,
+      "post_table": false,
+      "save": true,
+      "timeline": [
+        {
+          "events": 6,
+          "tiles": 8,
+          "calls": 131,
+          "live": 2,
+          "resident": [
+            14,
+            9
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 144,
+          "live": 2,
+          "resident": [
+            14,
+            9
+          ]
+        },
+        {
+          "events": 18,
+          "tiles": 19,
+          "calls": 924,
+          "live": 2,
+          "resident": [
+            26,
+            27
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            26,
+            27
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            26,
+            27
+          ]
+        },
+        {
+          "events": 2,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            26,
+            27
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            26,
+            27
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            26,
+            27
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            26,
+            27
+          ]
+        }
+      ],
+      "text": {
+        "release": 4,
+        "text_alloc": 6,
+        "text_clear": 7,
+        "text_publish": 11
+      },
+      "image": {
+        "bgr": 1,
+        "bgra": 8,
+        "clear": 9,
+        "release": 9,
+        "tint": 4
+      },
+      "data_digest": "b8bbab861ef02514148c0605c4d33134e49abf4414eca0e68114f394b5c61efb"
+    },
+    "load_direct": {
+      "total": {
+        "sweeps": 9,
+        "presents": 17,
+        "records": 1641,
+        "text_events": 28,
+        "text_rows": 1497,
+        "text_copies": 128128,
+        "text_writes": 1078400,
+        "text_checked": 1522944,
+        "graph_checked": 5857280,
+        "mask_checked": 0
+      },
+      "canvas": [
+        3840,
+        2160
+      ],
+      "font": null,
+      "post_table": true,
+      "save": true,
+      "timeline": [
+        {
+          "events": 6,
+          "tiles": 8,
+          "calls": 115,
+          "live": 2,
+          "resident": [
+            11,
+            6
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 133,
+          "live": 2,
+          "resident": [
+            11,
+            6
+          ]
+        },
+        {
+          "events": 18,
+          "tiles": 19,
+          "calls": 825,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 2,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 58,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        }
+      ],
+      "text": {
+        "release": 4,
+        "text_alloc": 6,
+        "text_clear": 7,
+        "text_publish": 11
+      },
+      "image": {
+        "bgr": 1,
+        "bgra": 8,
+        "clear": 9,
+        "release": 9,
+        "tint": 4
+      },
+      "data_digest": "37e698d0f086b6e7ae973ddfe9bbf9b8f9183da8d08e5ecb26e281739e33beef"
+    },
+    "gdi_hd": {
+      "total": {
+        "sweeps": 16,
+        "presents": 16,
+        "records": 1675,
+        "text_events": 41,
+        "text_rows": 2199,
+        "text_copies": 248556,
+        "text_writes": 1690348,
+        "text_checked": 2707456,
+        "graph_checked": 7987200,
+        "mask_checked": 8323700
+      },
+      "canvas": [
+        1920,
+        1080
+      ],
+      "font": "MS PGothic",
+      "post_table": false,
+      "save": false,
+      "timeline": [
+        {
+          "events": 6,
+          "tiles": 8,
+          "calls": 131,
+          "live": 2,
+          "resident": [
+            14,
+            9
+          ]
+        },
+        {
+          "events": 4,
+          "tiles": 6,
+          "calls": 82,
+          "live": 2,
+          "resident": [
+            14,
+            15
+          ]
+        },
+        {
+          "events": 6,
+          "tiles": 0,
+          "calls": 80,
+          "live": 2,
+          "resident": [
+            14,
+            15
+          ]
+        },
+        {
+          "events": 8,
+          "tiles": 9,
+          "calls": 119,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 2,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 6,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 4,
+          "tiles": 4,
+          "calls": 134,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 131,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 4,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 113,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 69,
+          "live": 2,
+          "resident": [
+            22,
+            15
+          ]
+        }
+      ],
+      "text": {
+        "release": 3,
+        "text_alloc": 5,
+        "text_clear": 13,
+        "text_publish": 20
+      },
+      "image": {
+        "bgr": 1,
+        "bgra": 8,
+        "clear": 9,
+        "parts": 8,
+        "release": 9,
+        "tint": 4
+      },
+      "data_digest": "353c68b8ea42a9a1985cb9d2465b1ab49c1fd1a30d6b090362c8f894a14e1d75"
+    },
+    "gdi_load": {
+      "total": {
+        "sweeps": 9,
+        "presents": 17,
+        "records": 1641,
+        "text_events": 28,
+        "text_rows": 1497,
+        "text_copies": 126740,
+        "text_writes": 1077012,
+        "text_checked": 1522944,
+        "graph_checked": 5857280,
+        "mask_checked": 0
+      },
+      "canvas": [
+        3840,
+        2160
+      ],
+      "font": "MS PGothic",
+      "post_table": true,
+      "save": true,
+      "timeline": [
+        {
+          "events": 6,
+          "tiles": 8,
+          "calls": 115,
+          "live": 2,
+          "resident": [
+            11,
+            6
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 133,
+          "live": 2,
+          "resident": [
+            11,
+            6
+          ]
+        },
+        {
+          "events": 18,
+          "tiles": 19,
+          "calls": 825,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 2,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 1,
+          "tiles": 0,
+          "calls": 102,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        },
+        {
+          "events": 0,
+          "tiles": 4,
+          "calls": 58,
+          "live": 2,
+          "resident": [
+            23,
+            24
+          ]
+        }
+      ],
+      "text": {
+        "release": 4,
+        "text_alloc": 6,
+        "text_clear": 7,
+        "text_publish": 11
+      },
+      "image": {
+        "bgr": 1,
+        "bgra": 8,
+        "clear": 9,
+        "release": 9,
+        "tint": 4
+      },
+      "data_digest": "bcc0f469b41cf6001e9123bc0c22813a5704009aba5edebf0eb365c3e5fee564"
+    }
+  },
+  "per_image": {
+    "sweeps": 91,
+    "presents": 115,
+    "records": 11634,
+    "text_events": 248,
+    "text_rows": 13287,
+    "text_copies": 1383556,
+    "text_writes": 10001540,
+    "text_checked": 15398656,
+    "graph_checked": 49520640,
+    "mask_checked": 51124560
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

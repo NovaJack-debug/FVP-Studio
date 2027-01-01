@@ -8,7 +8,8 @@
 namespace fvp {
 // The original allocates Graph objects during script dispatch. A second
 // GraphLoad can release the first texture before a draw ever references it.
-enum class GraphAction { Release, Bgr, Bgra, Tint, Parts, Thumbnail, Blank };
+enum class GraphAction { Release, Bgr, Bgra, Tint, Parts, Thumbnail, Blank,
+                         TextAllocate, TextClear, TextPublish, Declared };
 enum class GraphCapture { Off, Layout, Summary, Pixels };
 using GraphPixels = std::vector<std::uint32_t>;
 
@@ -22,8 +23,10 @@ struct GraphUpdate {
     using Region = std::array<int,4>;
     Region patch{};
     bool single = false;
+    bool text() const { return slot >= 4096 && slot < 4128; }
+    bool partial() const { return action == GraphAction::Parts || action == GraphAction::TextPublish; }
     Region rect() const {
-        return action == GraphAction::Parts ? patch : Region{0, 0, size.width, size.height};
+        return partial() ? patch : Region{0, 0, size.width, size.height};
     }
     void record(GraphCapture mode, const GraphPixels& source) {
         if (mode == GraphCapture::Pixels) pixels = std::make_shared<GraphPixels>(source);
@@ -37,7 +40,8 @@ struct GraphUpdate {
     }
     bool load() const {
         return action == GraphAction::Bgr || action == GraphAction::Bgra ||
-               action == GraphAction::Thumbnail || action == GraphAction::Blank;
+               action == GraphAction::Thumbnail || action == GraphAction::Blank ||
+               action == GraphAction::TextAllocate || action == GraphAction::Declared;
     }
     const char* name() const {
         switch (action) {
@@ -48,6 +52,10 @@ struct GraphUpdate {
         case GraphAction::Parts: return "parts";
         case GraphAction::Thumbnail: return "thumbnail";
         case GraphAction::Blank: return "blank";
+        case GraphAction::TextAllocate: return "text_alloc";
+        case GraphAction::TextClear: return "text_clear";
+        case GraphAction::TextPublish: return "text_publish";
+        case GraphAction::Declared: return "declared";
         }
         throw std::runtime_error("unknown Graph operation");
     }
@@ -89,18 +97,26 @@ struct TextureUpdate {
         const auto [w,h] = image.size;
         const int tx = surface.width, ty = surface.height;
         check(tx > 0 && ty > 0 && tx <= 4096 && ty <= 4096 &&
-              image.pixels && image.pixels->size() == std::size_t(w)*h && dst &&
+              dst &&
               pitch >= unsigned(tx)*4 && capacity/pitch >= unsigned(ty) &&
               tile.x >= 0 && tile.y >= 0 && tile.x <= tile.left && tile.y <= tile.top &&
               tile.right <= std::min(tile.x+tx,w) && tile.bottom <= std::min(tile.y+ty,h),
               "invalid managed surface");
-        if (image.load())
+        if (image.load() || image.action == GraphAction::TextClear)
             for (int y = 0; y < ty; ++y)
                 std::fill_n(dst+std::size_t(y)*pitch, tx*4, Byte{});
+        if (image.action == GraphAction::TextAllocate || image.action == GraphAction::TextClear) return;
+        const bool tight = image.action == GraphAction::TextPublish;
+        const int width = tight ? tile.right-tile.left : w;
+        const int height = tight ? tile.bottom-tile.top : h;
+        check(width > 0 && height > 0 && image.pixels &&
+              image.pixels->size() == std::size_t(width)*height, "missing texture pixels");
         for (int y = tile.top; y < tile.bottom; ++y) {
             auto* row = dst + std::size_t(y-tile.y)*pitch + (tile.left-tile.x)*4;
             for (int x = tile.left; x < tile.right; ++x) {
-                const auto color = (*image.pixels)[std::size_t(y)*w+x];
+                const auto offset = tight ? std::size_t(y-tile.top)*width+(x-tile.left)
+                                          : std::size_t(y)*w+x;
+                const auto color = (*image.pixels)[offset];
                 for (int shift = 0; shift < 32; shift += 8) *row++ = Byte(color>>shift);
             }
         }

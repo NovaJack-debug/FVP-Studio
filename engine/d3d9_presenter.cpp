@@ -4,7 +4,6 @@
 #include "presenter.hpp"
 #include "surface_view.hpp"
 #include "vm.hpp"
-#include "text_layer.hpp"
 #include <map>
 
 namespace fvp::render {
@@ -72,7 +71,6 @@ class D3d9Presenter final : public Presenter {
     Com<IDirect3DSurface9> back, staging;
     std::map<U32,Resource> items;
     std::uint64_t used = 0, peak = 0;
-    std::array<U32,32> text{};
     U32 thumb = 0, movie = 0;
     unsigned resets = 0;
     Size output{};
@@ -164,7 +162,9 @@ class D3d9Presenter final : public Presenter {
     }
 
     void change(const TextureUpdate& edit) {
-        ++current.updates;
+        if (edit.image.text()) {
+            if (edit.image.action != GraphAction::Release) ++current.uploads;
+        } else ++current.updates;
         edit.eachTile([&](const TextureUpdate::Tile& tile) {
             auto& t = items.at(tile.id);
             check(t.pool == D3DPOOL_MANAGED && equal(t.size,edit.surface), "graph texture shape");
@@ -174,31 +174,6 @@ class D3d9Presenter final : public Presenter {
             write.finish();
         });
     }
-    void textLayers(const Plan& plan, Host& host, bool hd) {
-        for (unsigned slot = 0; slot < text.size(); ++slot) {
-            const U32 id = plan.textHandles[slot];
-            if (text[slot] && text[slot] != id) drop(text[slot]);
-            text[slot] = id;
-            if (!id) continue;
-            auto& t = items.at(id);
-            const auto& buffer = host.typeset.buffers[slot];
-            const glyph::LayerView layer(buffer);
-            const int scale = hd ? 2 : 1;
-            check(t.pool == D3DPOOL_MANAGED && layer.width*scale <= t.size.width &&
-                  layer.height*scale <= t.size.height, "text does not fit its texture");
-            Lock write(t.surf.p,0);
-            const auto pitch = write.pitch();
-            check(pitch >= unsigned(4*t.size.width), "short text pitch");
-            for (int y=0; y<t.size.height; ++y) {
-                auto* row = reinterpret_cast<U32*>(write.data()+std::size_t(y)*pitch);
-                for (int x=0; x<t.size.width; ++x)
-                    row[x] = layer.sample(2*x/scale,2*y/scale,hd);
-            }
-            write.finish();
-            ++current.uploads;
-        }
-    }
-
     void moviePixels(const Command& c) {
         const auto [id,w,h,stride,sum] = c.args;
         auto& t = items.at(id);
@@ -277,7 +252,8 @@ public:
     void submit(const Plan& plan, Host& host, unsigned sweep, bool hd, const LoadFrame* load) override {
         if (done()) return;
         check(plan.mode != 2, "exclusive fullscreen is unavailable for a hidden renderer");
-        current = {};
+        // A reload without an incoming fade submits edits after Present.
+        // Keep them in the next presentation's interval, including clears.
         std::size_t update = 0;
         bool presentedHere = false;
         Size view{}, lastDraw{};
@@ -298,7 +274,12 @@ public:
             case Op::Alloc: case Op::MovieTexture: allocate(c); break;
             case Op::MoviePixels: moviePixels(c); break;
             case Op::Begin:
-                textLayers(plan,host,hd);
+                for (auto id : plan.textHandles) {
+                    if (!id) continue;
+                    const auto& t = items.at(id);
+                    check(t.pool == D3DPOOL_MANAGED && t.size.width <= (hd ? 2048 : 1024) &&
+                          t.size.height <= (hd ? 2048 : 1024), "unexpected text size");
+                }
                 ok(dev->BeginScene(), "BeginScene");
                 inside = true;
                 break;
@@ -343,7 +324,10 @@ public:
         check(!inside && update == plan.graphUpdates.size() && current.masks == plan.masks.size(),
               "incomplete presentation or resource upload");
         discard(plan.scene,plan.history,plan.auxiliary);
-        if (presentedHere && metrics()) report(plan,sweep,load);
+        if (presentedHere) {
+            if (metrics()) report(plan,sweep,load);
+            current = {};
+        }
     }
 };
 } // namespace

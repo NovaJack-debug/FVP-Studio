@@ -54,9 +54,10 @@
 * `TextSize` 两项分开检查。正文 12 到 64，注音 8 到 32。示例先写 42、18，再写 84、36，原版保留第一组。给超界值时不会自动改成 64、32。
 * `TextBuff` 会给负值或非整数分量使用 8，内部缓冲建立函数对任一边大于 1024 的情况进入错误分支。零尺寸通过这处比较，能否成功创建纹理仍取决于后续设备逻辑。
 * 部分已读判断以字面量的文件偏移为键。把同一偏移传给 `TextPrint` 两次，第一次返回 true，第二次为 nil。重复文字位于不同偏移时分别计数。生成新 HCB 时，这也影响既有已读记录的对应关系。
+* [同帧更新](mixed.md)保留 `TextBuff` 当下的申请与两次清空。文字和普通图片的更新按脚本调用交错。输出的 `slot` 从 4096 到 4127 表示文字槽 0 到 31。
 * [纹理更新](engine/graph_updates.hpp)与遮罩、缩略图共用一个按脚本调用顺序排列的队列。`sequence --graph-updates` 可查看槽位、代次与修改范围。[换图实验](graphics.md)也覆盖 `PrimSetTile` 编号 −1 从系统变量取色的路径。
 * [mask.hpp](engine/mask.hpp)装载 NVSG 类型 3。脚本触发的遮罩和缩略图在同一个队列里按调用顺序读回。[转场验证](masks.md)包括双次捕获和两次转场之间拍摄存档缩略图。
-* [glyph.hpp](engine/glyph.hpp)重写了掩模降采样和逻辑像素混色。两段函数分别独立对照。文字图层可以按已有纹理的几何信息提交。[文字排版](text.md)已覆盖注音、外字、换行及分帧显示，Windows 可选用 [GDI](engine/system_font.cpp)。[可见文字层](engine/text_layer.hpp)按实际上传的列更新，[双倍适配](engine/hd_scene.hpp)只修改生成后的绘制命令。
+* [glyph.hpp](engine/glyph.hpp)重写了掩模降采样和逻辑像素混色。两段函数分别独立对照。文字图层可以按已有纹理的几何信息提交。[文字排版](text.md)已覆盖注音、外字、换行及分帧显示，Windows 可选用 [GDI](engine/system_font.cpp)。[可见文字层](engine/text_layer.hpp)按实际上传的列更新，[双倍适配](engine/hd_scene.hpp)调整场景、文字纹理尺寸与更新矩形，保留逻辑坐标。
 
 ## 如何复用数据库
 

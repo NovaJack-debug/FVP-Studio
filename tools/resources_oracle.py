@@ -22,23 +22,24 @@ ALLOC = (0x442177, 0x442183, 0x40508A, 0x43409D, 0x4340AF)
 
 
 class ResourceProbe:
-    def __init__(self, r, mounts, limit=0x100000):
+    def __init__(self, r, mounts, limit=0x100000, scratch=SCRATCH):
         require(0 < limit <= 0x800000, "bounded fixture limit")
         self.limit = limit
         self.capacity = max(0x800000, 2*limit+0x200000)
         self.r, self.last, self.source = r, None, None
         self.restoring = None
         self.files, self.handles, self.heap = {}, {}, {}
-        self.head = SCRATCH + 0x100
+        self.scratch = scratch
+        self.head = scratch + 0x100
         for option, alias, data in mounts:
             key = alias.lower().encode("ascii")
             kind = ("--loose", "--bin", "--fallback-bin").index(option)
             path = (b"root/" + key, b"root/" + key + b".bin", b"q:/" + key + b".bin")[kind]
             require(path not in self.files and 0 < len(data) <= self.limit, "test mount")
             self.files[path] = (kind, data)
-        r.cpu.mem_map(SCRATCH, self.capacity, RW)
-        r.cpu.mem_write(SCRATCH, b"root\0")
-        r.pack(MANAGER + 0x6A7E60, "<I", SCRATCH)
+        r.cpu.mem_map(scratch, self.capacity, RW)
+        r.cpu.mem_write(scratch, b"root\0")
+        r.pack(MANAGER + 0x6A7E60, "<I", scratch)
         r.pack(MANAGER + 0x6A7E78, "<I", 0x45E59C)
         r.pack(STORE + 0x118C, "<B", ord("Q"))
         for site in (COPY + APPEND + COMPARE + FORMAT + OPEN + READ + CLOSE + GET_HEAP + FREE
@@ -125,7 +126,7 @@ class ResourceProbe:
                 require(a == 1234 and not b, "allocation heap")
                 drop = 3 if pc == 0x43409D else 4
             n = (a, 0, 0, c, d)[drop]
-            require(0 < n <= self.limit and self.head+n <= SCRATCH+self.capacity, "probe heap limit")
+            require(0 < n <= self.limit and self.head+n <= self.scratch+self.capacity, "probe heap limit")
             result = self.head
             self.heap[result] = n
             self.head += (n+15) & ~15

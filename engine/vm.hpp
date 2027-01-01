@@ -69,7 +69,11 @@ struct Vm {
             state.apply(host);
             for (int i = 0; i < 32; ++i) {
                 auto& slot = host.display.text[i];
-                if (slot.allocated) host.typeset.repaint(i, slot, host.gaiji, textSpeed(slot), forceText());
+                // 0x43387D restores the embedded Graph before each repaint.
+                // Empty saved slots instead release the current texture at 0x433C08.
+                host.display.queueText(slot.allocated ? GraphAction::TextAllocate : GraphAction::Release, i);
+                if (slot.allocated)
+                    host.typeset.repaint(i, host.display, host.gaiji, textSpeed(slot), forceText());
             }
             if (timing.enabled()) timing.play(true, host.input, host.sound, mixerTicks, draw);
         }
@@ -79,7 +83,7 @@ struct Vm {
         layout.beginEvents();
         for (int i = 0; i < 32; ++i) {
             auto& slot = host.display.text[i];
-            int owner = layout.advance(i, slot, textSpeed(slot), ticks, host.input, forceText());
+            int owner = layout.advance(i, host.display, textSpeed(slot), ticks, host.input, forceText());
             if (owner >= 0) threads.at(unsigned(owner)).state &= ~Thread::Printing;
         }
         // DrawPrimitive, RVA 0x38BE1, reads these again at draw time.
@@ -157,17 +161,17 @@ struct Vm {
             layout.beginEvents();
             for (int i = 0; i < 32; ++i) {
                 auto& slot = host.display.text[i];
-                if (slot.allocated) layout.repaint(i, slot, host.gaiji, textSpeed(slot), forceText());
+                if (slot.allocated) layout.repaint(i, host.display, host.gaiji, textSpeed(slot), forceText());
             }
         } else if ((fn.api == Api::TextBuff || fn.api == Api::TextClear || fn.api == Api::TextPrint)
                    && within(a[0], 0, 31)) {
             const int id = a[0].integer();
             auto& slot = host.display.text[id];
             if (fn.api != Api::TextPrint) {
-                if (slot.allocated) layout.clear(id, slot, true);
+                if (slot.allocated) layout.clear(id, host.display, true);
             } else if (a[1].text()) {
                 layout.beginEvents();
-                layout.print(id, slot, host.gaiji, values.text(a[1]), int(current),
+                layout.print(id, host.display, host.gaiji, values.text(a[1]), int(current),
                              textSpeed(slot), forceText());
                 if (slot.pending) {
                     t.yielded = true;

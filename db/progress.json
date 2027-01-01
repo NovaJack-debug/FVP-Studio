@@ -33,7 +33,7 @@
       "name": "文字",
       "weight": 10,
       "assessment": 90,
-      "done": "字体枚举、双字节分组、正文与注音选字、五种 GDI 字体、外字与描边、逐列上传、重绘和双倍采样",
+      "done": "字体枚举、双字节分组、正文与注音选字、五种 GDI 字体、外字与描边、按更新矩形上传、同帧换图和文字框重建、读档重绘与双倍采样",
       "todo": "长段落、缺字回退、复杂标记、跨设备显示与更多区域环境"
     },
     {
@@ -187,6 +187,25 @@
   },
   "stream_scripts": 3,
   "stream_calls": 4625,
+  "mixed_checks": {
+    "sweeps": 91,
+    "presents": 115,
+    "records": 11634,
+    "text_events": 248,
+    "text_rows": 13287,
+    "text_copies": 1383556,
+    "text_writes": 10001540,
+    "text_checked": 15398656,
+    "graph_checked": 49520640,
+    "mask_checked": 51124560
+  },
+  "mixed_frames": 84,
+  "plate_pixels": 2571264,
+  "plate_delta": {
+    "scaled": 1487873,
+    "fit": 1375732,
+    "aligned": 0
+  },
   "cycle_checks": {
     "frames": 1025,
     "records": 64964,
