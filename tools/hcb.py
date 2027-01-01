@@ -41,6 +41,27 @@ class Header:
     calls: list
     call_table: int
     tail: int
+    declarations: dict
+
+
+def declaration_table(data, pos):
+    """Retain declaration offsets and raw fields without exporting script strings."""
+    require(pos + 2 <= len(data), "missing HCB extension count")
+    n = struct.unpack_from("<h", data, pos)[0]
+    require(n >= 0, "negative HCB extension count")
+    pos += 2
+    records, first = [], {}
+    for i in range(n):
+        require(pos + 6 <= len(data), "truncated HCB extension")
+        word, tag = struct.unpack_from("<Ib", data, pos)
+        end = literal_end(data, pos+5, len(data))
+        name = bytes(data[pos+6:end-1])
+        require(name and b"\0" not in name, "bad HCB extension name")
+        first.setdefault(name,i)
+        records.append([pos+6,len(name),tag,word])
+        pos = end
+    require(pos == len(data), "unrecognized HCB extension suffix")
+    return dict(records=records,order=[first[name] for name in sorted(first)])
 
 
 def header(data):
@@ -63,7 +84,7 @@ def header(data):
         require(name and name.isascii() and b"\0" not in name, "invalid syscall name")
         calls.append(dict(id=i, name=name.decode("ascii"), arity=data[pos]))
         pos = stop
-    return Header(end, entry, ng, nv, mode, reserved, calls, start, pos)
+    return Header(end, entry, ng, nv, mode, reserved, calls, start, pos, declaration_table(data,pos))
 
 
 def bind(calls, registry):
@@ -135,6 +156,8 @@ def analyse(data, registry=None, graph=False):
                   instructions=sum(opcounts), opcodes=dict(zip(NAMES, opcounts)),
                   declared=len(link), referenced=sum(n > 0 for n in counts.values()),
                   syscall_sites=dict(sorted(counts.items())), tail_bytes=len(data) - h.tail)
+    if h.declarations["records"]:
+        result["declarations"] = h.declarations
     if graph:
         result["direct_call_graph"] = edges
     return result

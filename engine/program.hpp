@@ -55,6 +55,16 @@ struct Program {
     std::vector<bool> boundary;
     unsigned instructionCount = 0, functionCount = 0;
     Address tail = 0;
+    // 0x439110 reads a second, separately stored name table. Keep the
+    // 32-bit word opaque until a consumer of that field is identified.
+    struct Declaration {
+        Address nameAt;
+        unsigned bytes;
+        int tag;
+        std::uint32_t word;
+    };
+    std::vector<Declaration> declarations;
+    std::vector<unsigned> nameOrder;
 
     explicit Program(std::vector<Byte> data) : bytes(std::move(data)) {
         check(bytes.size() >= 17 && bytes.size() <= (64u << 20), "unsupported HCB size");
@@ -78,6 +88,7 @@ struct Program {
             imports.push_back(&resolve(name, argc));
         }
         tail = p;
+        readDeclarations();
         validateCode();
     }
 
@@ -115,11 +126,38 @@ struct Program {
         check(id < imports.size(), "syscall ID outside script declarations");
         return *imports[id];
     }
-    bool emptyExtension() const {
-        return tail + 2 == bytes.size() && u16(tail) == 0;
+    std::string_view declarationName(unsigned i) const {
+        const auto& d = declarations.at(i);
+        return {reinterpret_cast<const char*>(&bytes.at(d.nameAt)), d.bytes};
     }
 
 private:
+    void readDeclarations() {
+        check(tail + 2 <= bytes.size(), "missing HCB extension count");
+        const int n = signed16(u16(tail));
+        check(n >= 0, "negative HCB extension count");
+        Address p = tail + 2;
+        for (int i = 0; i < n; ++i) {
+            check(p + 6 <= bytes.size(), "truncated HCB extension");
+            const auto word = u32(p);
+            const int tag = signed8(bytes[p + 4]);
+            const auto nameAt = p + 6;
+            p += 5;
+            const auto name = readString(p, Address(bytes.size()));
+            check(!name.empty() && name.find('\0') == name.npos, "bad HCB extension name");
+            declarations.push_back({nameAt, unsigned(name.size()), tag, word});
+            nameOrder.push_back(unsigned(i));
+        }
+        check(p == bytes.size(), "unrecognized HCB extension suffix");
+        // Model exact-byte names. lstrcmpA can have different collation
+        // rules outside the synthetic ASCII names checked by the oracle.
+        std::stable_sort(nameOrder.begin(), nameOrder.end(), [&](unsigned a, unsigned b) {
+            return declarationName(a) < declarationName(b);
+        });
+        nameOrder.erase(std::unique(nameOrder.begin(),nameOrder.end(),[&](unsigned a,unsigned b) {
+            return declarationName(a) == declarationName(b);
+        }),nameOrder.end());
+    }
     void validateCode() {
         boundary.assign(end, false);
         for (Address p = 4; p < end; p = next(p)) {

@@ -164,6 +164,8 @@ class Reference:
             cpu.reg_write(EIP, pc + size)
 
         def reserve(cpu, pc, size, _):
+            if cpu.reg_read(ECX) == ENGINE+0x6A66F8 and getattr(self,"declaration_probe",False):
+                return  # execute the original reserve routine
             require(cpu.reg_read(ECX) == LINKS, "unexpected reserve target")
             cpu.reg_write(ESP, cpu.reg_read(ESP) + 4)
             cpu.reg_write(EIP, pc + size)
@@ -344,7 +346,8 @@ class Reference:
 
     def load_fixture(self, fixture, h):
         """Run the metadata loader after file I/O and before the normal epilogue."""
-        require(len(fixture) < 0x8000 and fixture[h.tail:] == b"\0\0", "probe format")
+        require(len(fixture) < 0x8000 and
+                (fixture[h.tail:] == b"\0\0" or getattr(self,"declaration_probe",False)), "probe format")
         self.cpu.mem_write(HCB, fixture)
         self.pack(MANAGER + 0x6A7E68, "<I", 0x481364)
         self.pack(READER + 8, "<I", 0)

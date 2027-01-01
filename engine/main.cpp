@@ -62,7 +62,19 @@ static void inspect(const Program& p) {
         std::cout << (i ? "," : "") << "{\"id\":" << i << ",\"name\":\"" << call.name
                   << "\",\"arity\":" << call.arity << ",\"handler_rva\":" << call.rva << '}';
     }
-    std::cout << "]}\n";
+    if (!p.declarations.empty()) {
+        std::cout << "],\"declarations\":{\"records\":[";
+        for (std::size_t i = 0; i < p.declarations.size(); ++i) {
+            const auto& d = p.declarations[i];
+            std::cout << (i ? ",[" : "[") << d.nameAt << ',' << d.bytes << ','
+                      << d.tag << ',' << d.word << ']';
+        }
+        std::cout << "],\"order\":[";
+        for (std::size_t i = 0; i < p.nameOrder.size(); ++i)
+            std::cout << (i ? "," : "") << p.nameOrder[i];
+        std::cout << "]}";
+    } else std::cout << ']';
+    std::cout << "}\n";
 }
 
 static std::vector<Byte> parseMaskBytes(const std::string& digits, int w, int h) {

@@ -2064,6 +2064,9 @@ if __name__ == "__main__":
     output = ROOT / "build" / "demo.hcb"
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(demo())
+    import declaration_cases
+    (output.parent / "names.hcb").write_bytes(
+        declaration_cases.fixture(declaration_cases.cases()["order"]))
     (output.parent / "window-loop.hcb").write_bytes(window_loop())
     (output.parent / "font-stage.hcb").write_bytes(font_stage())
     import catalog_cases

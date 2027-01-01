@@ -115,7 +115,7 @@
       {"offset":6973140,"type":"u32","name":"entry","note":"脚本绝对偏移","evidence_rva":233331},
       {"offset":6973144,"type":"PointerList","name":"registry","note":"按名搜索","evidence_rva":233688},
       {"offset":6973160,"type":"PointerList","name":"imports","note":"按 HCB 顺序索引","evidence_rva":233729},
-      {"offset":6973176,"type":"unknown","name":"extra","note":"扩展记录，七个样本均为零项","evidence_rva":233763}
+      {"offset":6973176,"type":"PointerList","name":"extra","note":"按名称查找的 Declaration 指针表。七作原脚本均为零项","evidence_rva":233763}
     ]
   },
   {
@@ -159,12 +159,20 @@
     ]
   },
   {
-    "name": "PointerList", "size": 16, "description": "注册表及导入表使用的指针容器。",
+    "name": "PointerList", "size": 16, "description": "注册表、导入表与追加名称表共用的指针容器。",
     "fields": [
       {"offset":0,"type":"i32","name":"capacity","note":"容量","evidence_rva":213641},
       {"offset":4,"type":"i32","name":"count","note":"已用数量","evidence_rva":213669},
-      {"offset":8,"type":"Native**","name":"items","note":"描述记录指针数组","evidence_rva":213663},
+      {"offset":8,"type":"void**","name":"items","note":"描述记录指针数组","evidence_rva":213663},
       {"offset":12,"type":"i32","name":"growth","note":"扩容步长","evidence_rva":213647}
+    ]
+  },
+  {
+    "name": "Declaration", "size": 12, "description": "HCB 末尾的追加名称记录，字段的业务用途尚未确定。",
+    "fields": [
+      {"offset":0,"type":"char*","name":"name","note":"指向 HCB 中的首个名称字节","evidence_rva":233841},
+      {"offset":4,"type":"i32","name":"tag","note":"从一个有符号字节扩展","evidence_rva":233833},
+      {"offset":8,"type":"u32","name":"word","note":"保留文件中的 32 位原值","evidence_rva":233843}
     ]
   },
   {

@@ -22,6 +22,7 @@ def counts(done, total):
 
 def report():
     verified = read_json("verification")
+    names_report = read_json("declarations")
     samples = read_json("samples")
     slots = read_json("slots")
     render = read_json("renderer")
@@ -104,6 +105,9 @@ def report():
             len(masks["gpu"]["timeline"]) * len(masks["gpu"]["paths"]) == masks["gpu"]["frames"] and
             all(row["direct_exact"] == row["aligned_exact"] == 3840*2160
                 for row in masks["gpu"]["timeline"]), "incomplete mask comparisons")
+    require(set(names_report["verified_profiles"]) == profiles and
+            all(sum(row[k] for row in names_report["cases"].values())==value
+                for k,value in names_report["per_image"].items()), "incomplete name tables")
     screen = player["tests"]["slider"]
     require(set(slider["verified_profiles"]) == profiles and
             sum(t["records"] for t in slider["timeline"]) == slider["records"] and
@@ -161,6 +165,7 @@ def report():
     return dict(estimated_completion=estimate, scope=scope, opcodes=len(verified["opcode_steps"]),
                 registered=len(names), api=counts(len(known), len(names)),
                 sites=counts(sum(sites[n] for n in known), sum(sites.values())),
+                name_tables=names_report["per_image"],name_cases=len(names_report["cases"]),
                 functions=len(read_json("functions")), layouts=len(read_json("structures")),
                 profiles=by_game, steps=verified["steps_per_image"] * len(profiles),
                 slot_files=len(slots["tests"]), slot_bytes=slots["bytes_per_image"],
@@ -207,6 +212,7 @@ def markdown(r):
         f"- 七个构建均核对了 {r['opcodes']} 条 VM 指令及 {r['registered']} 个原生注册名。共逐步对照 {r['steps']:,} 步。",
         f"- 已有行为测试的调用名为 **{ratio(r['api'])}**。包含 4 个共享空实现的名称。",
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
+        f"- [追加名称表](declarations.md)每作 {r['name_cases']} 组，读取 {r['name_tables']['declared']} 条，核对 {r['name_tables']['steps']} 步脚本。已查明存储和查重顺序，记录的具体用途待查。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",
         f"- 每作用 [{r['font_families']} 种 GDI 字体](text.md#系统字体与纹理上传)比较 {r['font_checks']['glyphs']} 组字形与 {r['font_checks']['scripts']} 段原创输入，逐点检查 {r['font_checks']['surface_pixels']:,} 个文本框像素。",
         f"- 每作另核对 [{r['catalog_checks']['callbacks']} 条字体回调](text.md#字体列表与重绘)、{r['catalog_checks']['selections']} 次字体选择和 {r['catalog_checks']['pixels']:,} 个文字像素。两套输入共 {r['catalog_checks']['steps']} 步。",
@@ -215,8 +221,6 @@ def markdown(r):
         f"- [可交互窗口](player.md)的脚本在七个 EXE 各核对 {r['slider_records']:,} 条记录。双架构各在隐藏 Win32 窗口投递 {r['live']['messages']} 条消息、呈现 {r['live']['frames']} 帧，另测 {r['live_clock']} 帧实时时钟。四个分隔位置比对 {r['slider_pixels']:,} 个像素。",
         f"- [读档与消息循环](idle.md)每作 {r['idle_cases']} 组、{r['idle_checks']['steps']} 轮，在同一调用栈内验证 {r['idle_checks']['writes']} 次写入、{r['idle_checks']['loads']} 次恢复和 {r['idle_checks']['presents']} 次画面提交。",
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
-        f"- [可交互窗口](player.md)的脚本在七个 EXE 各核对 {r['slider_records']:,} 条记录。双架构各在隐藏 Win32 窗口投递 {r['live']['messages']} 条消息、呈现 {r['live']['frames']} 帧，另测 {r['live_clock']} 帧实时时钟。四个分隔位置比对 {r['slider_pixels']:,} 个像素。",
-        f"- [读档与消息循环](idle.md)每作 {r['idle_cases']} 组、{r['idle_checks']['steps']} 轮，在同一调用栈内验证 {r['idle_checks']['writes']} 次写入、{r['idle_checks']['loads']} 次恢复和 {r['idle_checks']['presents']} 次画面提交。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
         f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",
         f"- 每作对照[图像和文字的更新顺序](mixed.md) {r['mixed_checks']['sweeps']} 轮，检查 {r['mixed_checks']['text_events']} 次文字操作和 {r['mixed_checks']['text_checked']:,} 字节的文字表面。另在两种架构各回读 {r['mixed_frames']} 帧 4K 图像。",

@@ -1,0 +1,141 @@
+{
+  "cases": {
+    "empty": {
+      "declared": 0,
+      "unique": 0,
+      "steps": 14,
+      "digest": "01b0f8f6609f8b64e2366cd4309c96e179dd2e7b9315c1a28ae8733fb703c880",
+      "execution": "516d68740490af592effee8af19dfa3213f42bd6754cdabb680e702153ccb0aa"
+    },
+    "one": {
+      "declared": 1,
+      "unique": 1,
+      "steps": 14,
+      "digest": "16476138dd183232b60802b4b9f4e6460cb25f870724d4f81b6a2761938e3b76",
+      "execution": "516d68740490af592effee8af19dfa3213f42bd6754cdabb680e702153ccb0aa"
+    },
+    "order": {
+      "declared": 4,
+      "unique": 4,
+      "steps": 14,
+      "digest": "dedbf48386d998bde05154faedbcefb83e03763a5904fd56c237fa7ebe110dc3",
+      "execution": "516d68740490af592effee8af19dfa3213f42bd6754cdabb680e702153ccb0aa"
+    },
+    "same": {
+      "declared": 4,
+      "unique": 2,
+      "steps": 14,
+      "digest": "722b5a96174cada98db76569f7c7e87fa3dc0528544d0c14cba9c7d1500a9160",
+      "execution": "516d68740490af592effee8af19dfa3213f42bd6754cdabb680e702153ccb0aa"
+    },
+    "native": {
+      "declared": 3,
+      "unique": 3,
+      "steps": 14,
+      "digest": "78b838e224c05c30106f549b0bbe2dde17642eaaf2f37e7797869c59c593ac1e",
+      "execution": "516d68740490af592effee8af19dfa3213f42bd6754cdabb680e702153ccb0aa"
+    },
+    "full": {
+      "declared": 32,
+      "unique": 32,
+      "steps": 14,
+      "digest": "b04af0d6e2512591409b091238474b5e0dc213bef05d18c238d49666370271a0",
+      "execution": "516d68740490af592effee8af19dfa3213f42bd6754cdabb680e702153ccb0aa"
+    },
+    "insert": {
+      "declared": 33,
+      "unique": 33,
+      "steps": 14,
+      "digest": "8883d2231133cd86e33bfd7ba70d507fbef88c844783540955805b1f77ae13fc",
+      "execution": "516d68740490af592effee8af19dfa3213f42bd6754cdabb680e702153ccb0aa"
+    },
+    "grow": {
+      "declared": 65,
+      "unique": 65,
+      "steps": 14,
+      "digest": "506a0515aaab64cdb21e6d689cc5c864f4fbd4af93266687411221ab5eafa905",
+      "execution": "516d68740490af592effee8af19dfa3213f42bd6754cdabb680e702153ccb0aa"
+    }
+  },
+  "per_image": {
+    "declared": 142,
+    "unique": 140,
+    "steps": 112
+  },
+  "checks": {
+    "empty": {
+      "capacities": [],
+      "shifted": 0,
+      "copied": 0,
+      "released": 0
+    },
+    "one": {
+      "capacities": [
+        32
+      ],
+      "shifted": 0,
+      "copied": 0,
+      "released": 1
+    },
+    "order": {
+      "capacities": [
+        32
+      ],
+      "shifted": 16,
+      "copied": 0,
+      "released": 4
+    },
+    "same": {
+      "capacities": [
+        32
+      ],
+      "shifted": 4,
+      "copied": 0,
+      "released": 2
+    },
+    "native": {
+      "capacities": [
+        32
+      ],
+      "shifted": 8,
+      "copied": 0,
+      "released": 3
+    },
+    "full": {
+      "capacities": [
+        32
+      ],
+      "shifted": 0,
+      "copied": 0,
+      "released": 32
+    },
+    "insert": {
+      "capacities": [
+        32,
+        64
+      ],
+      "shifted": 2112,
+      "copied": 128,
+      "released": 33
+    },
+    "grow": {
+      "capacities": [
+        32,
+        64,
+        96
+      ],
+      "shifted": 3300,
+      "copied": 384,
+      "released": 65
+    }
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

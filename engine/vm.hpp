@@ -20,7 +20,6 @@ struct Vm {
 
     explicit Vm(const Program& program)
         : code(program), values(program), globals(program.globals + program.transient) {
-        check(code.emptyExtension(), "only empty HCB extension lists are modelled");
         start(0, program.entry);
     }
     Thread& active() { return threads[current]; }

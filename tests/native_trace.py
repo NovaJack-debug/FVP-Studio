@@ -121,10 +121,11 @@ def end_step(r, thread, h, row):
 
 
 def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=None, schedule=False,
-                 confirm=False, mounts=None, movies=None, slot_check=None, startup=None, stream=None):
+                 confirm=False, mounts=None, movies=None, slot_check=None, startup=None, stream=None,
+                 reference=Reference):
     """Internal tests pass original synthetic programs from fixtures.py only."""
     h = header(fixture)
-    r = Reference(image)
+    r = reference(image)
     r.display(h.mode, available)
     r.load_fixture(fixture, h)
     r.init_layers()

@@ -694,9 +694,9 @@ struct EnginePrefix {
     std::uint32_t entry; // +0x6a66d4
     PointerList registry; // +0x6a66d8
     PointerList imports; // +0x6a66e8
-    // 0x6a66f8: extra (unknown size)
+    PointerList extra; // +0x6a66f8
 };
-static_assert(sizeof(EnginePrefix) == 0x6a66f8);
+static_assert(sizeof(EnginePrefix) == 0x6a6708);
 static_assert(offsetof(EnginePrefix, snapshot) == 0x0);
 static_assert(offsetof(EnginePrefix, capacity) == 0x4);
 static_assert(offsetof(EnginePrefix, cursor) == 0x8);
@@ -765,6 +765,7 @@ static_assert(offsetof(EnginePrefix, currentThread) == 0x6a66d0);
 static_assert(offsetof(EnginePrefix, entry) == 0x6a66d4);
 static_assert(offsetof(EnginePrefix, registry) == 0x6a66d8);
 static_assert(offsetof(EnginePrefix, imports) == 0x6a66e8);
+static_assert(offsetof(EnginePrefix, extra) == 0x6a66f8);
 
 struct FileBuffer {
     ptr32 data; // +0x0
@@ -846,7 +847,7 @@ struct ManagerPrefix {
     std::uint8_t controlMask; // +0x458
     std::uint8_t gap_459[0x3];
     EnginePrefix engine; // +0x45c
-    std::uint8_t gap_6A6B54[0x40];
+    std::uint8_t gap_6A6B64[0x30];
     std::uint8_t exitRequested; // +0x6a6b94
     std::uint8_t gap_6A6B95[0x3];
     ResourcesPrefix resources; // +0x6a6b98
@@ -915,6 +916,16 @@ static_assert(offsetof(Frame, argc) == 0x0);
 static_assert(offsetof(Frame, locals) == 0x1);
 static_assert(offsetof(Frame, previousBP) == 0x2);
 static_assert(offsetof(Frame, returnPC) == 0x4);
+
+struct Declaration {
+    ptr32 name; // +0x0
+    std::int32_t tag; // +0x4
+    std::uint32_t word; // +0x8
+};
+static_assert(sizeof(Declaration) == 0xc);
+static_assert(offsetof(Declaration, name) == 0x0);
+static_assert(offsetof(Declaration, tag) == 0x4);
+static_assert(offsetof(Declaration, word) == 0x8);
 
 struct Native {
     ptr32 name; // +0x0

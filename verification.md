@@ -82,9 +82,10 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 148 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 152 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
-| [函数索引](tools/flow.py) | 追踪指定的 565 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [追加名称表](tests/declaration_diff.py) | 每作 8 组、142 条记录，对照名称查重、32 项扩容、释放顺序和实际脚本执行。 | 自制非空表，原作七份表均为空。 |
+| [函数索引](tools/flow.py) | 追踪指定的 570 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
 | [字体列表](tests/catalog_diff.py) | 每作重放 289 条回调，比较 116 次选字和 732,608 个文字像素。另有 4 次跨启动检查。 | 模拟回调可重复验证。真实枚举在本机调用，列表不入库。 |
 | [前导字节](tests/codepage_diff.py) | 每作实跑初始化与判定，七种代码页下核对 1,792 个标志及 354 次脚本判定。 | 系统代码页为测试输入，大小写转换走 ASCII 回退。 |
 | [系统字体](tests/font_diff.py) | 每作 90 组字形、15 段原创 HCB。先比较尺寸和分类掩模，再比较字形及完整文本框。 | 两个实现从本机 GDI 取得原始数据，可能因系统和字体版本而异。 |
@@ -131,6 +132,7 @@ python tests/mask_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/slot_diff.py @games
 python tests/reload_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/settings_diff.py @games
+python tests/declaration_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/window_diff.py @games
 python tests/idle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 2
 python tests/slider_diff.py @games --also-model build/fvp-model-x86.exe

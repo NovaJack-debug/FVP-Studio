@@ -21,6 +21,7 @@ import slot_cases
 import settings_cases
 import window_cases
 import idle_cases
+import declaration_cases as names
 import stream_cases
 import fixtures
 import font_cases
@@ -565,6 +566,54 @@ class OfflineTests(unittest.TestCase):
         bad = bytearray(demo())
         struct.pack_into("<I", bad, header(bad).end, 5)
         trace(MODEL, bad, expected_error="invalid entry")
+
+
+class DeclarationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.inputs = names.cases()
+        cls.observed = names.observations(MODEL)
+        cls.report = read_json("declarations")
+
+    def test_records(self):
+        self.assertEqual(names.summary(self.observed),self.report["cases"])
+        self.assertEqual(self.report["verified_profiles"],read_json("verification")["verified_profiles"])
+        for key,inputs in self.inputs.items():
+            raw = names.fixture(inputs)
+            parsed = header(raw).declarations
+            self.assertEqual(parsed,self.observed[key]["info"])
+            if inputs:
+                self.assertEqual(analyse(raw)["declarations"],parsed)
+            for pair,data in zip(inputs,parsed["records"],strict=True):
+                at,length,tag,word = data
+                self.assertEqual((word,tag,raw[at:at+length].decode("ascii")),pair)
+
+    def test_duplicates_and_order(self):
+        self.assertEqual(self.observed["order"]["info"]["order"],[2,1,3,0])
+        self.assertEqual(self.observed["same"]["info"]["order"],[2,0])
+        self.assertEqual(self.observed["insert"]["info"]["order"],list(reversed(range(33))))
+        self.assertEqual(self.report["checks"]["grow"]["capacities"],[32,64,96])
+        self.assertEqual(self.report["checks"]["grow"]["copied"],(32+64)*4)
+        for key,info in self.report["checks"].items():
+            self.assertEqual(info["released"],self.report["cases"][key]["unique"])
+
+    def test_independent_of_syscalls(self):
+        first = self.observed["empty"]["trace"]
+        self.assertEqual(first[-1]["globals"][1],[2,20])
+        for record in self.observed.values():
+            self.assertEqual(record["trace"],first)
+        raw = names.fixture(self.inputs["native"])
+        self.assertEqual([e["name"] for e in header(raw).calls],["WindowMode"])
+        self.assertEqual([v[2:] for v in header(raw).declarations["records"]],
+                         [[0,0],[-128,4],[127,4294967295]])
+
+    def test_table_boundaries(self):
+        body = names.fixture([])[:-2]
+        for suffix in (b"",b"\0",b"\xff\xff",b"\x01\x00",b"\0\0!",b"\1"+b"\0"*7,
+                       b"\1"+b"\0"*6+b"\x04a\0b\0"):
+            with self.assertRaises(ValueError):
+                header(body+suffix)
+            trace(MODEL,body+suffix,expected_error="extension")
 
 
 class SlotTests(unittest.TestCase):
