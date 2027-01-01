@@ -272,6 +272,7 @@ struct Probe {
     const TextureFactory& factory;
     IDirect3D9* d3d;
     Com<IDirect3DDevice9> dev;
+    bool insideScene = false;
     std::array<Texture, 272> items{};
     std::array<bool, 272> devicePool{};
     unsigned resets = 0;
@@ -519,15 +520,15 @@ struct Probe {
         case Op::Alloc: allocate(c); break;
         case Op::MovieTexture: movieCard(c); break;
         case Op::MoviePixels: throw std::runtime_error("miniature software-only movie test");
-        case Op::Begin: ok(dev->BeginScene(), "BeginScene"); break;
-        case Op::End: ok(dev->EndScene(), "EndScene"); inspect(); break;
+        case Op::Begin: ok(dev->BeginScene(), "BeginScene"); insideScene = true; break;
+        case Op::End: ok(dev->EndScene(), "EndScene"); insideScene = false; inspect(); break;
         case Op::Target:
             ok(dev->SetRenderTarget(0, surface(a[0])), "SetRenderTarget");
             break;
         case Op::Texture: ok(dev->SetTexture(0, items.at(a[0]).tex.p), "SetTexture"); break;
         case Op::View: case Op::Clear: case Op::Render: case Op::Sampler:
         case Op::Stage: case Op::Fvf: case Op::Draw: case Op::Solid:
-            pipeline(dev.p,c);
+            pipeline(dev.p,c,insideScene);
             if (c.op == Op::View) ++views;
             if (c.op == Op::Solid || c.op == Op::Draw) ++quads;
             break;
@@ -598,6 +599,7 @@ struct Probe {
                 lock(destination.p, false, samples);
             } else if (c.op == Op::End) {
                 ok(dev->EndScene(), "calibration EndScene");
+                insideScene = false;
             } else {
                 if (c.op == Op::Begin) lock(surface(PixelCenter::source), true, samples);
                 if (c.op == Op::Draw && move) {

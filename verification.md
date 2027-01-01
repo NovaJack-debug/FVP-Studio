@@ -82,7 +82,8 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 179 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [文字纹理尺寸](tests/text_extent.cpp) | CTest 单独核对仅有绑定、显式申请、同帧替换和沿用旧纹理四种情况。 | 不需要显卡或字体。 |
+| [离线回归](tests/test_model.py) | 188 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
@@ -94,6 +95,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [文字上传与高清输出](tests/text_stage_diff.py) | 原版逐行上传、重绘和清空。另对照双倍采样及 [80 帧窗口回读](experiments.md#文字显卡对照)。 | 原版与研究扩展分开计算。显卡使用固定脚本，未重放商业剧情。 |
 | [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
 | [分隔线实验](tests/slider_diff.py) | 同一份交互 HCB 在七个 EXE 各 45 轮、15,749 条记录，检查图块和文字表面。 | 大图用 120 秒的单轮时限，并核对原始返回点。 |
+| [窗口启动与退出](tests/session_diff.py) | 原版每作 14 次启动、69 轮，比较窗口重置、色块、首帧存档、退出后的系统数据。 | [显卡回放](tests/session_gpu.py)每个架构另外回读 11 张 4K 截图。 |
 | [Win32 播放](tests/player_gpu.py) | 双架构各 110 帧回放、26 帧实时时钟，六次 4K 截图。 | 消息只发给本进程的隐藏窗口，不改变桌面模式。 |
 | [读档和窗口联动](tests/idle_diff.py) | 每作 13 组、158 轮，交错消息、图片重载、文字上传、存读档与设备重置。 | 使用自制脚本和内存存档，过场和写入系统文件单独复核。 |
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
@@ -136,6 +138,7 @@ python tests/slot_diff.py @games
 python tests/reload_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/settings_diff.py @games
 python tests/cell_diff.py @games --also-model build/fvp-model-x86.exe
+python tests/session_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/declaration_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/pool_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/thread_diff.py @games --also-model build/fvp-model-x86.exe

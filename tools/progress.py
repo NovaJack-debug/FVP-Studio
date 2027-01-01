@@ -33,6 +33,7 @@ def report():
     window = read_json("window")
     idle = read_json("idle")
     player,slider = read_json("player"),read_json("slider")
+    sessions, session_gpu = read_json("sessions"),read_json("session_gpu")
     streams = read_json("streams")
     fonts = read_json("fonts")
     catalog = read_json("catalog")
@@ -130,6 +131,15 @@ def report():
                                        sweeps=sum(t["frames"] for t in pool_samples),
                                        files=len(pool_files), bytes=sum(f["bytes"] for f in pool_files)),
             "incomplete pool traces")
+    runs, gpu = sessions["cases"],session_gpu["cases"]
+    summary, totals = sessions["per_image"],session_gpu["total"]
+    require(set(sessions["verified_profiles"])==profiles and runs.keys()==gpu.keys() and
+            summary["boots"]==len(runs) and
+            all(summary[k]==sum(row[k] for row in runs.values()) for k in summary if k!="boots") and
+            all(totals[k]==sum(row[k] for row in gpu.values()) for k in totals if k not in ("pixels","captures")) and
+            all(row[k]==gpu[name][k] for name,row in runs.items() for k in ("bytes","steps","frames","sweeps")) and
+            totals["captures"]==sum(len(row["pixels"]) for row in gpu.values()) and
+            totals["pixels"]==totals["captures"]*3840*2160, "incomplete window sessions")
     screen = player["tests"]["slider"]
     require(set(slider["verified_profiles"]) == profiles and
             sum(t["records"] for t in slider["timeline"]) == slider["records"] and
@@ -208,6 +218,7 @@ def report():
                 settings_files=settings["files_per_image"], settings_bytes=settings["bytes_per_image"],
                 settings_starts=settings["boot_tests"],system_cells=detail,system_sites=direct,
                 live=player["total"], live_clock=player["clock"]["frames"],
+                sessions=summary,session_gpu=totals,
                 slider_records=slider["records"], slider_pixels=screen["compared"],
                 idle_cases=len(idle["cases"]), idle_checks=idle["per_image"],
                 window_cases=len(window["cases"]), window_checks=window["per_image"],
@@ -256,6 +267,7 @@ def markdown(r):
         f"- 每作另核对 [{r['catalog_checks']['callbacks']} 条字体回调](text.md#字体列表与重绘)、{r['catalog_checks']['selections']} 次字体选择和 {r['catalog_checks']['pixels']:,} 个文字像素。两套输入共 {r['catalog_checks']['steps']} 步。",
         f"- 在原版运行库中逐项比较 [{r['page_checks']['pages']} 种代码页输入](text.md#代码页与双字节字符)的 {r['page_checks']['flags']:,} 个前导标志。每作再通过脚本验证 {r['page_checks']['checks']} 次判定。",
         f"- 两组八帧文字实验各核对 {r['texture_checks']['snapshots']} 个快照和 {r['texture_clips']} 组裁剪。另由研究程序在 x86、x64 分别回读 [{r['text_readbacks']} 帧 D3D9 输出](text.md#旧坐标与高清输出)。",
+        f"- [窗口启动与读档](sessions.md)每作重放 {r['sessions']['boots']} 次启动、{r['sessions']['steps']} 轮消息和 {r['sessions']['frames']} 次呈现，逐字节核对 {r['sessions']['files']} 份系统文件。独立播放器每架构核对 {r['session_gpu']['captures']} 张 4K 截图的 {r['session_gpu']['pixels']:,} 个像素。",
         f"- [可交互窗口](player.md)的脚本在七个 EXE 各核对 {r['slider_records']:,} 条记录。双架构各在隐藏 Win32 窗口投递 {r['live']['messages']} 条消息、呈现 {r['live']['frames']} 帧，另测 {r['live_clock']} 帧实时时钟。四个分隔位置比对 {r['slider_pixels']:,} 个像素。",
         f"- [读档与消息循环](idle.md)每作 {r['idle_cases']} 组、{r['idle_checks']['steps']} 轮，在同一调用栈内验证 {r['idle_checks']['writes']} 次写入、{r['idle_checks']['loads']} 次恢复和 {r['idle_checks']['presents']} 次画面提交。",
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",

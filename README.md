@@ -54,6 +54,7 @@
 | 看原剧本如何安排 CG | [投影参数](db/cg_path.json) · [七作图头](db/images.json) · [原创测试卡](tests/pattern.py) |
 | 看脚本如何从调用进入原版处理函数 | [单步解释器](engine/context.hpp) · [调度器](engine/vm.hpp) · [原创示例](tests/demo.fvas) · [执行轨迹格式](db/trace.json) |
 | 从菜单追到读档后的线程恢复 | [存读档](save.md) · [31 段布局](db/save_layout.json) · [虚拟槽位](engine/save.hpp) · [原版对照](tools/save_oracle.py) |
+| 逐帧比较存档、换色、读档和重绘 | [启动与读档](sessions.md) · [原版窗口对照](tests/session_diff.py) · [4K 全帧核验](tests/session_gpu.py) |
 | 查询系统变量在 EXE 和 HCB 中的用途，比较重启前后的对象编号 | [位置和示例](cells.md) · [静态查询](tools/system_access.py) · [七作对照](db/system_cells.json) |
 | 比较普通读档与重启后的变量、字体、窗口模式 | [系统文件与启动顺序](settings.md) · [C++ 模型](engine/settings.hpp) · [原版对照](tools/settings_oracle.py) · [七作数据](db/settings.json) |
 | 比较模型与原版生成的存档 | [二进制字段](engine/slot_file.hpp) · [编码和解码](engine/slot_vm.hpp) · [资源恢复](engine/slot_state.hpp) · [对照结果](db/slots.json) |

@@ -91,6 +91,7 @@ struct Plan {
     U32 scene = 0, history = 0, auxiliary = 0, firstImage = 0;
     std::array<U32,32> textHandles{}; // per-frame texture ids, including reused slots
     void doubleText() {
+        auto implicit = textHandles;
         // Include temporary allocations superseded before the first draw.
         for (auto& edit : graphUpdates) {
             auto& g = edit.image;
@@ -110,7 +111,21 @@ struct Plan {
                       "unexpected text allocation");
                 a[1] *= 2;
                 a[2] *= 2;
+                auto& active = implicit.at(unsigned(g.slot - 4096));
+                if (active == edit.first) active = 0;
             }
+        }
+        // The layout-only path can supply a binding with no upload edits.
+        // Allocate it at the doubled extent too, exactly once. A reused
+        // handle has no Alloc here and must retain its previous surface.
+        if (std::none_of(implicit.begin(),implicit.end(),[](U32 id){ return id!=0; })) return;
+        for (auto& cmd : calls) {
+            auto& a = cmd.args;
+            if (cmd.op != Op::Alloc || a[4] != 1 || !a[0] ||
+                std::find(implicit.begin(),implicit.end(),a[0]) == implicit.end()) continue;
+            check(a[1] <= 1024 && a[2] <= 1024, "oversized implicit text texture");
+            a[1] *= 2;
+            a[2] *= 2;
         }
     }
 };

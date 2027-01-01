@@ -53,7 +53,7 @@ struct Texture {
 };
 
 // The trace producer already applied overlay, camera and scaling transforms.
-inline void pipeline(IDirect3DDevice9* dev, const Command& c) {
+inline void pipeline(IDirect3DDevice9* dev, const Command& c, bool insideScene) {
     const auto& a = c.args;
     switch (c.op) {
         case Op::View: {
@@ -73,10 +73,17 @@ inline void pipeline(IDirect3DDevice9* dev, const Command& c) {
             ok(dev->SetTextureStageState(a[0], D3DTEXTURESTAGESTATETYPE(a[1]), a[2]),
                "SetTextureStageState"); break;
         case Op::Fvf: ok(dev->SetFVF(a[0]), "SetFVF"); break;
-        case Op::Draw:
-            ok(dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, c.vertices.data(), sizeof(Vertex)),
-               "DrawPrimitiveUP");
+        case Op::Draw: {
+            // SaveCreate runs its preview passes before the scene's BeginScene.
+            // On a fresh device this HAL rejects the first unpaired draw. Keep
+            // the extra pairs in the host only, outside the reference trace.
+            if (!insideScene) ok(dev->BeginScene(), "BeginScene preview");
+            const auto result = dev->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2,
+                                                     c.vertices.data(), sizeof(Vertex));
+            if (!insideScene) ok(dev->EndScene(), "EndScene preview");
+            ok(result, "DrawPrimitiveUP");
             break;
+        }
         case Op::Solid: {
             struct Flat { float x, y, z, rhw; U32 diffuse; };
             static_assert(sizeof(Flat) == 20);

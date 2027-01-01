@@ -321,15 +321,15 @@ public:
     WinPlayer(const Program& code, PlayerOptions flags) : option(flags) {
         SetProcessDPIAware();
         windows.open(option);
-        gpu = render::makeHostedD3d9(windows.child,option.capture,option.hidden());
+        gpu = render::makeHostedD3d9(windows.child,option.capture,option.hidden() && !option.binarySettings);
         loop = std::make_unique<WindowPump>(code,option.canvas,windows.monitor,false,this);
         host().typeset.hd = option.hd;
-        if (option.fit) {
-            auto& d = loop->device;
-            d.screen.request = 1;
-            check(d.reset(0),"initial fitted mode");
-            loop->resetComplete();
-        }
+    }
+    void begin(const WindowPump::Startup& startup) override {
+        loop->begin(startup,option.fit);
+    }
+    const slot::Bytes& finish(bool lastSave) override {
+        return loop->finish(lastSave);
     }
     Host& host() override { return loop->vm.host; }
     bool replay(const Step& s) override {
@@ -337,7 +337,7 @@ public:
         check(!s.reset && !s.present && (!s.test || s.test == render::DeviceCycle::lost ||
               s.test == render::DeviceCycle::needsReset), "replay requires a working HAL");
         step(windows.route(s));
-        if (!option.capture) trace();
+        if (!option.capture && !option.binarySettings) trace();
         return !gpu->done();
     }
     void run() override {

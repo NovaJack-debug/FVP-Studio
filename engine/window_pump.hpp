@@ -63,6 +63,36 @@ struct WindowPump {
         vm.host.display.presentation = device.screen;
         vm.host.input.client = canvas;
     }
+    // Inject only the caller's system data. Set fonts before boot. The original
+    // window starts at mode 0, then 0x4444B6 copies the saved request before
+    // 0x4444C4 applies it, prior to the first pass through the message loop.
+    struct Startup {
+        bool fresh = false, previous = false, exporting = false, lastSave = false;
+        slot::Bytes file;
+        bool enabled() const { return fresh || previous || exporting; }
+    };
+    void begin(const Startup& init, bool fit = false) {
+        check(!init.lastSave || init.exporting, "--last-save requires --settings-export");
+        if (init.enabled()) vm.startSettings(init.previous ? &init.file : nullptr);
+        auto& display = vm.host.display;
+        device.screen = display.presentation;
+        startup = device.screen.request;
+        if (fit) display.presentation.request = device.screen.request = 1;
+        if (device.screen.request != device.active) {
+            check(device.reset(0), "initial window mode");
+            resetComplete();
+        }
+        vm.host.input.client = device.window.output;
+    }
+    const slot::Bytes& finish(bool lastSave) {
+        if (vm.settingsEnabled && !lastSave) {
+            // A message can change the request between the last sweep and quit.
+            vm.host.display.presentation = device.screen;
+            vm.writeSettings();
+        }
+        check(!lastSave || !vm.systemFile.empty(), "no successful save in sequence");
+        return vm.systemFile;
+    }
     void resetComplete() {
         vm.host.display.dissolve.kind = 0;
         if (bridge) bridge->reset(device, vm.host);

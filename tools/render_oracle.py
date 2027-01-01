@@ -173,6 +173,10 @@ class RenderReference(Reference):
         p = self.read(ptr, "<14I")
         require(p[3:8] == (1, 0, 0, 3, CHILD) and p[9:] == (0, 80, 0, 0, 0),
                 f"unexpected presentation parameters {p}")
+        # A thumbnail can ask for the viewport before the first scene has
+        # set one. Use the newly created or successfully reset back buffer.
+        if name != "reset" or not getattr(self, "hr", 0):
+            self.view = (0,0,p[0],p[1],0.,1.)
         self.event(name, *p[:3], p[8])
 
     def observe_call(self, address, sender, offset):

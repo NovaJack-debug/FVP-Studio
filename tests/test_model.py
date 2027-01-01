@@ -22,6 +22,7 @@ import settings_cases
 import cell_cases as cells
 import system_access
 import window_cases
+import session_cases as sessions
 import idle_cases
 import declaration_cases as names
 import pool_cases as pools
@@ -1262,6 +1263,99 @@ class IdleTests(unittest.TestCase):
             for term in ("0 2","-1 0","1 -1","2 0","1"):
                 run(MODEL,["pump",path,"640x480","960x720"],"expected time",
                     stdin=("idle 1 0 0 time "+term).encode())
+
+
+class SessionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.runs = sessions.trials(MODEL)
+        cls.report = sessions.report(cls.runs)
+
+    def test_original_sessions(self):
+        results = read_json("sessions")
+        for key,values in self.report.items():
+            self.assertEqual(values, results[key],key)
+        self.assertEqual(results["verified_profiles"],read_json("verification")["verified_profiles"])
+
+    def test_mode_switch_before_first_sweep(self):
+        fit = self.runs["focus_fit"]
+        self.assertEqual(fit.initial["startup"],dict(mode=1,option=1,exit=1,cursor=1,font=2,
+                                                     thumbnail=[96,72]))
+        self.assertEqual(fit.initial["calls"][0],["window",0,80,2560,1440])
+        self.assertEqual(fit.initial["calls"][7],["reset",2560,1440,0,1])
+        self.assertEqual(fit.rows[0]["modes"][:4],[1,1,1,1])
+        self.assertEqual(fit.rows[0]["targets"],[6,7,8])
+        window = self.runs["focus_window"]
+        self.assertEqual(window.initial["calls"],[])
+        self.assertEqual(window.rows[0]["targets"],[3,4,5])
+
+    def test_system_color_integer_and_byte(self):
+        def first(name):
+            return self.report["cases"]["focus_"+name]["colors"][0]
+        self.assertEqual(first("fit"),0xff2ac484)
+        self.assertEqual(first("allow"),first("fit"))
+        self.assertEqual(first("typed"),0xff000000)
+
+    def test_background_gate(self):
+        for name,allowed in (("fit",0),("window",0),("allow",1),("typed",0)):
+            rows = self.runs["focus_"+name].rows
+            self.assertEqual(rows[3]["state"][4],allowed)
+            self.assertEqual(rows[3]["variables"][0],[2,1+allowed])
+            self.assertEqual(rows[5]["state"][4],1)
+            self.assertEqual(rows[3]["modes"][:3],[0,0,0])
+
+    def test_quit_between_request_and_reset(self):
+        pending = self.runs["pending"]
+        self.assertEqual(pending.rows[-1]["modes"][:4],[1,0,1,1])
+        self.assertEqual(pending.closed[256],0)
+        self.assertEqual(self.runs["accepted"].closed[256],1)
+        self.assertEqual(self.runs["exit"].rows[-1]["state"][-1],2)
+
+    def test_save_before_first_draw(self):
+        trial = self.runs["reload"]
+        names = [c[0] for c in trial.rows[0]["calls"]]
+        self.assertLess(names.index("read"),names.index("begin"))
+        self.assertEqual(trial.rows[2]["checkpoint"][:3],[1,1,1])
+        self.assertEqual(trial.saved[44],42)
+        self.assertEqual(trial.closed[44],224)
+        self.assertEqual(self.runs["next"].previous,trial.closed)
+
+    def test_slot_restores_position_only(self):
+        def tile(row):
+            return [c for c in row["calls"] if c[0]=="solid"][-1][1]
+        rows = self.runs["reload"].rows
+        x,y,_,_,color = tile(rows[0])
+        self.assertEqual((x,y,color),(215.5,131.5,0xff2ac484))
+        self.assertEqual(tile(rows[2])[:2],[23.5,39.5])
+        self.assertEqual(tile(rows[3])[:2],[x,y])
+        self.assertEqual(tile(rows[3])[-1],0xffe05930)
+
+    def test_offline_hardware_summary(self):
+        gpu = read_json("session_gpu")
+        count = gpu["total"]
+        self.assertEqual(set(gpu["cases"]),set(self.runs))
+        for key in ("bytes","steps","sweeps","frames"):
+            self.assertEqual(count[key],self.report["per_image"][key])
+        self.assertEqual(count["pixels"],count["captures"]*3840*2160)
+        reads = gpu["cases"]
+        self.assertEqual(reads["reload"]["pixels"]["1"],reads["native"]["pixels"]["1"])
+        self.assertEqual(reads["reload"]["pixels"]["4"],reads["next"]["pixels"]["1"])
+
+    def test_window_settings_validation(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"scene.hcb"
+            path.write_bytes(sessions.scene())
+            invalid = Path(tmp)/"truncated.bin"
+            invalid.write_bytes(self.runs["fit"].closed[:-20])
+            for options,msg in ((["--fresh","--settings",invalid],"one startup"),
+                                (["--settings",invalid],"truncated"),
+                                (["--settings"],"missing settings"),
+                                (["--last-save"],"requires"),
+                                (["--settings-export","--last-save"],"no successful")):
+                run(MODEL,["pump",path,"1920x1080","2560x1600",*options],
+                    expected_error=msg,stdin=b"quit\n")
+            run(MODEL,["play",path,"--replay=2560x1600","--settings-export","--bmp=1"],
+                expected_error="BMP or settings",stdin=b"quit\n")
 
 
 class PlayerTests(unittest.TestCase):

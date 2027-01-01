@@ -24,7 +24,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'threads', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -32,6 +32,16 @@ frame.onload = () => {
                           'render/movie_rounded', 'display']) page(slug);
       results.push(width);
     }
+    page("sessions");
+    check(get("ssStatus").innerText.includes("只重绘") && get("ssCaption").innerText.includes("5、6"),"restored frame");
+    const timeline = get("ssFrames").querySelectorAll("button");
+    check(timeline.length===6,"session length");
+    timeline[0].click();
+    check(get("ssState").innerText.includes("#2AC484") && get("ssState").innerText.includes("216，132"),"saved tile");
+    timeline[2].click();
+    check(get("ssState").innerText.includes("#E05930") && get("ssState").innerText.includes("24，40"),"pending load");
+    timeline[5].click();
+    check(get("ssState").innerText.includes("216，132") && get("ssTitle").innerText.includes("继续执行"),"restored position");
     page("threads");
     const ordered = [...get("dispatchRows").querySelectorAll("button")].map(b=>b.dataset.task).join(",");
     check(ordered==="0,9,31,0,2,0", "thread dispatch order");

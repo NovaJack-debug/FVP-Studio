@@ -1169,6 +1169,27 @@ static WindowPump::Step windowStep(std::string line) {
     return step;
 }
 
+static void windowEvent(const render::DeviceCycle::Event& op) {
+    std::cout << "[\"" << op.name << '"';
+    for (auto arg : op.args) std::cout << ',' << arg;
+    std::cout << ']';
+}
+
+static void windowStartup(const WindowPump& loop) {
+    const auto& h = loop.vm.host;
+    const auto& d = loop.device;
+    std::cout << "{\"startup\":{\"mode\":" << loop.startup << ",\"option\":" << d.screen.option80
+              << ",\"exit\":" << h.exitPrompt << ",\"cursor\":" << h.input.shape
+              << ",\"font\":" << h.display.selectedFont << ",\"thumbnail\":";
+    numbers(h.display.thumbnail.width,h.display.thumbnail.height);
+    std::cout << "},\"calls\":[";
+    for (std::size_t i=0; i<d.calls.size(); ++i) {
+        if (i) std::cout << ',';
+        windowEvent(d.calls[i]);
+    }
+    std::cout << "]}\n";
+}
+
 static void windowSnapshot(const WindowPump& loop) {
     const auto& d = loop.device;
     const auto& w = d.window;
@@ -1217,10 +1238,7 @@ static void windowSnapshot(const WindowPump& loop) {
         }
         if (i == d.calls.size()) break;
         separator();
-        const auto& op = d.calls[i];
-        std::cout << "[\"" << op.name << '"';
-        for (auto arg : op.args) std::cout << ',' << arg;
-        std::cout << ']';
+        windowEvent(d.calls[i]);
     }
     if (h.display.graphCapture != GraphCapture::Layout) {
         std::cout << "],\"checkpoint\":[";
@@ -1232,19 +1250,23 @@ static void windowSnapshot(const WindowPump& loop) {
 }
 
 static void pump(const Program& code, Size canvas, Size monitor, bool hold, Resources resources,
-                 GraphCapture capture) {
+                 GraphCapture capture, const WindowPump::Startup& init) {
     auto loop = std::make_unique<WindowPump>(code, canvas, monitor, hold);
     loop->vm.host.resources = std::move(resources);
     loop->vm.host.display.graphCapture = capture;
+    loop->begin(init);
+    if (init.enabled() && !init.exporting) windowStartup(*loop);
     unsigned samples = 0;
     while (std::cin >> std::ws && !std::cin.eof()) {
         check(++samples <= 4096, "window sample limit");
         std::string line;
         std::getline(std::cin, line);
         loop->step(windowStep(line));
-        windowSnapshot(*loop);
+        if (!init.exporting) windowSnapshot(*loop);
     }
     check(samples, "empty window probe");
+    const auto& system = loop->finish(init.lastSave);
+    if (init.exporting) emitBinary(system);
 }
 
 #ifdef _WIN32
@@ -1340,6 +1362,21 @@ int main(int argc, char** argv) {
             bank.emplace(id, std::move(card));
             return true;
         };
+        WindowPump::Startup startup;
+        auto startupArg = [&](int& i, const std::string& opt) {
+            if (opt == "--settings" || opt == "--fresh") {
+                check(!startup.previous && !startup.fresh, "expected one startup option");
+                startup.previous = opt == "--settings";
+                startup.fresh = !startup.previous;
+                if (startup.previous) {
+                    check(++i < argc, "missing settings file");
+                    startup.file = load(fs::path(argv[i]), 2 << 20);
+                }
+            } else if (opt == "--settings-export") startup.exporting = true;
+            else if (opt == "--last-save") startup.lastSave = true;
+            else return false;
+            return true;
+        };
         if (command == "play" && argc >= 3) {
             Program code(load(fs::path(argv[2])));
             PlayerOptions player;
@@ -1368,9 +1405,11 @@ int main(int argc, char** argv) {
                 } else if (opt.substr(0,5) == "font=") {
                     check(family.empty() && opt.size() > 5,"expected one font family");
                     family = opt.substr(5);
-                } else check(opt != "--nvsg" && opt != "--movie-events" && addOptions(i),
+                } else check(startupArg(i,opt) || (opt != "--nvsg" && opt != "--movie-events" && addOptions(i)),
                               "expected a display option, font or resource mount");
             }
+            player.binarySettings = startup.exporting;
+            check(!player.binarySettings || !player.capture, "choose BMP or settings output");
             check(!player.capture || player.hidden(),"--bmp needs --replay or --hidden");
             check(!player.hd || render::equal(player.canvas,{1920,1080}),"align-2x needs 1080p script");
             check(family.empty() || !textOptions.supplied,"choose a single font source");
@@ -1379,6 +1418,7 @@ int main(int argc, char** argv) {
             h.resources = std::move(resources);
             if (!family.empty()) h.typeset.font = glyph::systemFont(family);
             textOptions.apply(h);
+            runtime->begin(startup);
             if (player.scripted()) {
                 unsigned count = 0;
                 while (std::cin >> std::ws && !std::cin.eof()) {
@@ -1389,7 +1429,9 @@ int main(int argc, char** argv) {
                 }
                 check(count,"empty window replay");
             } else runtime->run();
-            if (player.capture) emitBinary(runtime->picture());
+            const auto& saved = runtime->finish(startup.lastSave);
+            if (startup.exporting) emitBinary(saved);
+            else if (player.capture) emitBinary(runtime->picture());
             else runtime->report();
             return 0;
         }
@@ -1402,11 +1444,11 @@ int main(int argc, char** argv) {
                 else if (opt == "--graph-pixels" || opt == "--graph-updates") {
                     check(capture == GraphCapture::Layout, "choose one Graph detail level");
                     capture = opt == "--graph-pixels" ? GraphCapture::Pixels : GraphCapture::Summary;
-                } else check((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") &&
-                           addOptions(i), "expected --hold or resource mount");
+                } else check(startupArg(i,opt) || ((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") &&
+                           addOptions(i)), "expected --hold, settings or resource mount");
             }
             pump(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
-                 parseResolution(fs::path(argv[4]).string()), hold, std::move(resources), capture);
+                 parseResolution(fs::path(argv[4]).string()), hold, std::move(resources), capture, startup);
             return 0;
         }
         if ((command == "scene" || command == "sequence") && argc >= 4) {
@@ -1540,8 +1582,8 @@ int main(int argc, char** argv) {
             || ((command == "inspect" || command == "threads") && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect|threads <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
-                         " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [resources...]"
-                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [resources...]"
+                         " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [resources...]"
+                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [resources...]"
                          " | stream <fixture.ogg> once|loop | mask-surface <file> <canvas> <target>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"

@@ -328,7 +328,7 @@ public:
                 break;
             case Op::View: case Op::Clear: case Op::Render: case Op::Sampler:
             case Op::Stage: case Op::Fvf: case Op::Draw: case Op::Solid:
-                pipeline(dev.p,c);
+                pipeline(dev.p,c,inside);
                 if (c.op == Op::View) view = {int(a[0]),int(a[1])};
                 if (c.op == Op::Draw || c.op == Op::Solid) {
                     ++current.draws;

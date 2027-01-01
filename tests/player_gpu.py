@@ -27,6 +27,41 @@ def prepare(path, case):
     return source,mounts
 
 
+def validate(observations,expected,case,name,initial_resets=0):
+    frames,steps = [],[]
+    resets = initial_resets
+    for row in observations[:-1]:
+        if row["backend"] == "d3d9":
+            require(row["frame"] == len(frames)+1, "presentation order")
+            frames.append(row)
+            continue
+        m = expected[len(steps)]
+        records = m["calls"]
+        resets += sum(r[0]=="reset" for r in records)
+        state = dict(backend="window",run=m["state"][4],delta=m["state"][5],
+                     mode=m["modes"][2],request=m["modes"][1],raw=m["input"][0],
+                     down=m["input"][2],wheel=m["input"][6],cursor=m["input"][8:10],
+                     slot=m["checkpoint"],presented=len(frames),resets=resets,
+                     client=m["output"][:2],variables=m["variables"])
+        require(state==row,f"{name} step {len(steps)+1}: {state} vs {row}")
+        steps.append(row)
+    last = observations[-1]
+    total = sum(cmd[0]=="present" for m in expected for cmd in m["calls"])
+    routed = sum(s[0] in ("parent","child") for s in case.steps)
+    require(last["backend"]=="win32" and last["hidden"]==last["replay"]==1
+            and len(steps)==len(expected)==len(case.steps) and last["routed"]==routed
+            and total==last["frames"]==len(frames) and last["resets"]==resets
+            and last["sweeps"]==sum(m["state"][4] for m in expected)
+            and last["paints"]+last["sweeps"]==total and last["end"]==expected[-1]["state"][-1],
+            f"{name} window totals")
+    require(all(f["different"] in (0,None) and (f["different"]==0)==(f["scene"]==f["back"])
+                for f in frames),f"{name} direct copies")
+    result = dict(frames=total,resets=resets,sweeps=last["sweeps"],paints=last["paints"],
+                  messages=routed,steps=len(steps),last=last["end"],states=digest(steps),
+                  hardware=digest(frames),peak_bytes=max(r["peak_bytes"] for r in frames))
+    return result,frames,steps
+
+
 def replay(model, case, name, hd=False):
     stream = messages(case.steps)
     with TemporaryDirectory() as temp:
@@ -37,40 +72,10 @@ def replay(model, case, name, hd=False):
         if hd:
             command += ["align-2x","font="+plate.FAMILY]
         observations = run(model,command,stdin=stream)
-        frames,steps = [],[]
-        resets = 0
-        for row in observations[:-1]:
-            if row["backend"] == "d3d9":
-                require(row["frame"] == len(frames)+1, "presentation order")
-                frames.append(row)
-                continue
-            m = expected[len(steps)]
-            records = m["calls"]
-            resets += sum(r[0]=="reset" for r in records)
-            state = dict(backend="window",run=m["state"][4],delta=m["state"][5],
-                         mode=m["modes"][2],request=m["modes"][1],raw=m["input"][0],
-                         down=m["input"][2],wheel=m["input"][6],cursor=m["input"][8:10],
-                         slot=m["checkpoint"],presented=len(frames),resets=resets,
-                         client=m["output"][:2],variables=m["variables"])
-            require(state==row,f"{name} step {len(steps)+1}: {state} vs {row}")
-            steps.append(row)
-        last = observations[-1]
-        total = sum(cmd[0]=="present" for m in expected for cmd in m["calls"])
-        routed = sum(s[0] in ("parent","child") for s in case.steps)
-        require(last["backend"]=="win32" and last["hidden"]==last["replay"]==1
-                and len(steps)==len(expected)==len(case.steps) and last["routed"]==routed
-                and total==last["frames"]==len(frames) and last["resets"]==resets
-                and last["sweeps"]==sum(m["state"][4] for m in expected)
-                and last["paints"]+last["sweeps"]==total and last["end"]==expected[-1]["state"][-1],
-                f"{name} window totals")
-        require(all(f["different"] in (0,None) and (f["different"]==0)==(f["scene"]==f["back"])
-                    for f in frames),f"{name} direct copies")
-        result = dict(frames=total,resets=resets,sweeps=last["sweeps"],paints=last["paints"],
-                      messages=routed,steps=len(steps),last=last["end"],states=digest(steps),
-                      hardware=digest(frames),peak_bytes=max(r["peak_bytes"] for r in frames))
+        result,frames,steps = validate(observations,expected,case,name)
         if hd:
             result.update(chart(model,command,stream,frames,steps))
-        print(f"{name:10} {total} presentations, {routed} messages, {resets} resets",flush=True)
+        print(f"{name:10} {result['frames']} presentations, {result['messages']} messages, {result['resets']} resets",flush=True)
         return result
 
 

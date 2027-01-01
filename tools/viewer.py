@@ -13,6 +13,7 @@ from fixtures import (demo, motion_curves, thread_order, text_wait, sound_fades,
                       movie_cycle, save_resume, FRAMES)  # noqa: E402
 from support import DEFAULT_MODEL, trace, digest, options  # noqa: E402
 import thread_cases  # noqa: E402
+import session_cases  # noqa: E402
 import pool_cases  # noqa: E402
 from render_cases import predictions, summary  # noqa: E402
 from device_cases import CASES as DEVICE_CASES, device_results, device_summary  # noqa: E402
@@ -56,9 +57,22 @@ def main():
     ui = ROOT / "viewer"
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
-          "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "system_cells",
+          "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "system_cells", "sessions", "session_gpu",
           "window", "streams", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
     require(db["progress"] == report(), "regenerate progress.json first")
+    samples = session_cases.trials(args.model.resolve())
+    require(session_cases.report(samples)["cases"] == db["sessions"]["cases"],"window session replay drift")
+    db["sessionReplay"] = []
+    for row in samples["reload"].rows:
+        if not any(op[0]=="present" for op in row["calls"]):
+            continue
+        _,a,_,_,d = [op for op in row["calls"] if op[0]=="solid"][-1]
+        db["sessionReplay"].append(dict(x=int(a[0]+.5),y=int(a[1]+.5),w=int(d[0]-a[0]),h=int(d[1]-a[1]),
+                                       rgb=f"#{a[-1]&0xffffff:06x}",client=row["output"][:2],
+                                       tick=row["state"][4],pending=row["checkpoint"][2],
+                                       counter=row["variables"][0][1]))
+    require(len(db["sessionReplay"])==len(db["session_gpu"]["cases"]["reload"]["pixels"])==6,
+            "window session replay length")
     db["threadReplay"] = {}
     for key, (data,n) in thread_cases.cases().items():
         if not n:
@@ -188,7 +202,7 @@ def main():
     html = (ui / "index.html").read_text(encoding="utf-8")
     for token, content in (("/*STYLE*/", (ui / "app.css").read_text(encoding="utf-8")),
                            ("/*CODE*/", "\n".join((ui / file).read_text(encoding="utf-8")
-                                                  for file in ("coverage.js", "render.js", "runtime.js", "threads.js", "app.js"))),
+                                                  for file in ("coverage.js", "render.js", "runtime.js", "threads.js", "sessions.js", "app.js"))),
                            ("/*DATA*/", payload)):
         require(html.count(token) == 1, "bad viewer template marker")
         html = html.replace(token, content)

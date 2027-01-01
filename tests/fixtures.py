@@ -2087,6 +2087,13 @@ if __name__ == "__main__":
     import mask_cases
     import plate_cases
     plate_cases.write_plate(output.parent)
+    import session_cases
+    (output.parent / "session-start.hcb").write_bytes(session_cases.setup())
+    (output.parent / "session-start.steps").write_bytes(session_cases.messages([session_cases.idle(),("quit",)]))
+    (output.parent / "session.hcb").write_bytes(session_cases.scene(save=True))
+    (output.parent / "session.steps").write_bytes(session_cases.messages([
+        session_cases.idle(),session_cases.idle(),session_cases.idle(),session_cases.child(15),
+        session_cases.idle(),session_cases.idle(),("quit",)]))
     import slider_cases
     slider_cases.write_demo(output.parent)
     import mixed_cases

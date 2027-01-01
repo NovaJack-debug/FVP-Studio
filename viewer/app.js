@@ -15,6 +15,7 @@ const nav = [
   ["runtime","动画与线程","Frame updates","M3 18c9 0 7-12 18-12M3 22h18M3 2v20"],
   ["threads","线程与引用","Thread dispatch","M3 4h6v5H3zM15 4h6v5h-6zM9 15h6v5H9zM6 9v3h12V9M12 12v3"],
   ["trace","逐步执行","Trace","M5 4v16l11-8zM20 4v16"],
+  ["sessions","启动与读档","Window startup","M3 4h18v16H3zM3 9h18M12 9v11M6 6.5h1M9 6.5h1"],
   ["display","画布与全屏","Display","M3 4h18v13H3zM8 21h8M12 17v4"],
   ["render","4K 渲染实测","D3D9 renderer","M3 3h18v18H3zM3 10h18M11 3v18M15 14l3 3M15 17l3-3"],
   ["glyph","字形合成","Glyph coverage","M4 20 11 4h2l7 16M7 14h10M2 20h5M17 20h5"],
@@ -454,9 +455,10 @@ function render(){
   $("section").textContent="FVP  /  "+section.toUpperCase();
   $("nav").innerHTML=nav.map(([key,t,,path])=>`${key==="api"?"<h3>研究索引</h3>":""}<button data-go="${key}" ${key===page?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${t}</button>`).join("");
   $("view").onclick=null;
-  $("profile").disabled=page==="trace"||page==="glyph"||page==="runtime";
+  $("profile").disabled=page==="trace"||page==="glyph"||page==="runtime"||page==="sessions";
   if(page==="home")home();
   else if(page==="progress")progressPage();
+  else if(page==="sessions")sessionPage();
   else if(page==="runtime")runtimePage();
   else if(page==="threads")threadPage();
   else if(page==="glyph")glyph();
