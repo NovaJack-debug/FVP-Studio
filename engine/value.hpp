@@ -174,6 +174,8 @@ class Values {
 
 public:
     explicit Values(const Program& program) : code(program) {}
+    static constexpr auto stringSlots = std::tuple_size_v<decltype(strings.refs)>;
+    static constexpr auto tableSlots = std::tuple_size_v<decltype(tables.refs)>;
     void useThread(unsigned id) { check(id < 32, "thread index"); owner = id; }
     void stopThread(unsigned id) {
         const auto drain = [&](auto& entries, Tag type) {
@@ -265,6 +267,7 @@ public:
             release(table);
             table.writeScalar({Tag::Table, tables.allocate(owner)});
         }
+        check(tables.refs.at(table.bits) > 0, "table has no live pool entry");
         put(tables.objects.at(table.bits).getOrInsert(key.integer()), value);
     }
     Value negate(Value v) {

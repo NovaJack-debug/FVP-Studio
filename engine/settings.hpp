@@ -72,10 +72,20 @@ struct File {
     void apply(const Program& code, std::vector<Value>& globals, Host& host) const {
         check(system.size() == code.transient && code.globals + system.size() == globals.size(),
               "system global count mismatch");
-        // No object pools or script identity accompany this file. Only
-        // scalar synthetic globals are activated by the model.
-        for (const auto& v : system)
-            check(Byte(v.tag) <= Byte(Tag::Float), "non-scalar system global");
+        // 0x4393C9 copies eight bytes per cell without populating either
+        // pool. A literal names the current script. A managed handle may
+        // refer to an empty slot until a matching object is allocated.
+        for (const auto& raw : system) {
+            const auto v = Value::fromWords(raw.tag, raw.bits);
+            if (v.is(Tag::Literal))
+                check(code.startsLiteral(v.bits), "system literal is not in the current script");
+            else if (v.is(Tag::String))
+                check(v.bits < Values::stringSlots, "non-scalar system global outside string pool");
+            else if (v.is(Tag::Table))
+                check(v.bits < Values::tableSlots, "non-scalar system global outside table pool");
+            else
+                check(Byte(v.tag) <= Byte(Tag::Float), "unknown system global tag");
+        }
         check(width >= 20 && width <= 200 && height >= 15 && height <= 150,
               "unsupported system thumbnail");
         for (unsigned i = 0; i < system.size(); ++i)

@@ -2,6 +2,8 @@
 
 function progressPage(){
   const p = db.progress, local = p.profiles[profile];
+  const cells = db.system_cells, access = cells.accesses[profile];
+  const labels = {0:"文字速度",5:"红",6:"绿",7:"蓝",8:"不透明度",15:"光标移动",18:"失焦更新"};
   const entries = Object.entries(db.slots.tests);
   const titles = {resume:"双线程", pending:"延迟写入", switch:"切换快照", scene:"场景与雪花",
     tracks:"六种动画", catalog:"菜单与复制", images:"立绘与分件", media:"影片与声音",
@@ -59,6 +61,23 @@ function progressPage(){
         <div><p class="note" id="settingsResult"></p><div id="settingsFields"></div></div>
       </div>
       <p class="hint space">每个 EXE 在仿真环境里核对了 ${db.settings.boot_tests} 次启动和 ${db.settings.files_per_image} 份原创系统文件。窗口初始化会重设两项开关和光标。序号和坐标均来自测试环境。</p>
+    </div>
+    <div class="card">
+      <div class="line"><h2>系统变量与脚本</h2>${pill("fn/225808","整数读取")}</div>
+      <p class="note" id="cellCount">本作声明 ${fmt(access.count)} 个系统变量，其中 ${fmt(access.referenced)} 个有直接引用。脚本里有 ${fmt(access.totals.global)} 处读和 ${fmt(access.totals.setglobal)} 处写，同一处可能多次执行。</p>
+      <div class="runtime-grid">
+        <div id="cellTable">${table(["编号","用途","读","写"],access.cells.map(row=>
+          [row.index,labels[row.index],row.global,row.setglobal]))}</div>
+        <div>
+          <div class="tiles"><label for="cellCase">表项取值</label>
+            <select id="cellCase"><option value="slot">读回 83 号槽</option>
+              ${[0,2,7].map(i=>`<option value="${i}">重启后复用编号 ${i}</option>`).join("")}
+            </select></div>
+          <h3 class="panel-title" id="cellSequence"></h3>
+          <p class="note" id="cellNote"></p>
+          <p class="hint">上表统计原作脚本的指令位置。取值过程来自七个原版 EXE 上的独立测试脚本。</p>
+        </div>
+      </div>
     </div>
     <div class="card">
       <div class="line"><h2>存档里的 31 段数据</h2>${pill("struct/SaveInfo","槽头结构")}</div>
@@ -129,6 +148,17 @@ function progressPage(){
   }
   $("settingsSource").onchange = showSettings;
   showSettings();
+  function showCells(){
+    const key = $("cellCase").value, slot = key==="slot";
+    const rows = slot ? cells.cases.slot.table :
+      [...cells.cases["cold_"+key].table, ...cells.cases["warm_"+key].table.slice(1)];
+    $("cellSequence").textContent = rows.map(([type,value])=> type===0 ? "空" : value).join(" → ");
+    $("cellNote").textContent = slot ?
+      "存档时系统变量指向表 0。随后它改指表 1，并把表项改成 47。读档保留编号 1，但恢复存档里的表 1，读到 62。" :
+      "退出时保存的是表的编号。重启后对象池为空，读不到旧表项。新表拿到相同编号时，这个变量就能读到新值。";
+  }
+  $("cellCase").onchange = showCells;
+  showCells();
   function saveMap(i){
     const key = example.value, row = db.slots.tests[key];
     const total = row.bytes, x = b => 12 + b * 456 / total;

@@ -19,6 +19,8 @@ from device_cases import CASES as DEVICE_CASES, device_results, device_summary
 import progress
 import slot_cases
 import settings_cases
+import cell_cases as cells
+import system_access
 import window_cases
 import idle_cases
 import declaration_cases as names
@@ -906,6 +908,97 @@ class SettingsTests(unittest.TestCase):
             run(MODEL, ["settings", path, 32768], expected_error="collection too large")
             run(MODEL, ["settings-export", script, "--last-save"], expected_error="no successful",
                 stdin=b"")
+
+
+class SystemCellTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trials, slot = cells.trials(MODEL)
+        cls.report = cells.report(MODEL,cls.trials,slot)
+
+    def test_replay(self):
+        expected = read_json("system_cells")
+        for key, values in self.report.items():
+            self.assertEqual(values,expected[key],key)
+        self.assertEqual(expected["verified_profiles"],read_json("verification")["verified_profiles"])
+        self.assertEqual(len(expected["sites"]),8)
+        self.assertEqual(set(expected["accesses"]),set(expected["verified_profiles"]))
+
+    def test_new_pool_reuses_number(self):
+        for n in (0,2,7):
+            warm = self.trials[f"warm_{n}"]
+            self.assertEqual(warm.boot["system_integers"], [117,0,0,0,0,0,0])
+            self.assertEqual(warm.boot["references"]["tables"]["objects"], [])
+            self.assertEqual(warm.boot["references"]["strings"]["objects"], [])
+            self.assertEqual(warm.trace[-2]["globals"][:5],
+                             [[0,0],[1,0],[1,0],[2,47+n],[0,0]])
+
+    def test_literal_in_current_program(self):
+        for n in (0,2,7):
+            warm, changed = self.trials[f"warm_{n}"], self.trials[f"changed_{n}"]
+            self.assertEqual(warm.closed,changed.closed)
+            self.assertNotEqual(warm.code,changed.code)
+            self.assertEqual(warm.trace[-2]["globals"][5], [1,0])
+            self.assertEqual(changed.trace[-2]["globals"][5], [0,0])
+
+    def test_slot_changes_object_not_system_index(self):
+        slot = self.trials["slot"]
+        self.assertEqual(self.report["cases"]["slot"]["table"],[[2,21],[2,47],[2,62]])
+        self.assertEqual(struct.unpack_from("<II",slot.saved,24),(6,0))
+        self.assertEqual(struct.unpack_from("<II",slot.closed,24),(6,1))
+
+    def test_out_of_range_cells(self):
+        with TemporaryDirectory() as tmp:
+            file, code = Path(tmp)/"settings.bin", Path(tmp)/"script.hcb"
+            code.write_bytes(cells.script())
+            for tag,word,msg in ((4,1,"system literal"), (4,0xffffffff,"system literal"),
+                                 (5,128,"string pool"), (6,256,"table pool"), (7,0,"unknown system")):
+                raw = bytearray(self.trials["cold_0"].closed)
+                struct.pack_into("<II",raw,0,tag,word)
+                file.write_bytes(raw)
+                self.assertEqual(slot_cases.binary(MODEL,["settings-repack",file,7]),raw)
+                run(MODEL,["settings-boot",code,"--settings",file],expected_error=msg)
+
+    def test_valid_limits_and_padding(self):
+        raw = bytearray(self.trials["cold_0"].closed)
+        struct.pack_into("<II",raw,0,0x0BADCA02,0xFFFFFFFD)
+        struct.pack_into("<IIII",raw,16,5,127,6,255)
+        probe = settings_cases.experiment(MODEL,cells.script(),[],raw,references=True)
+        self.assertEqual(probe.closed,raw)
+        self.assertEqual(probe.boot["system_integers"],[0xFFFFFFFD,0,0,0,0,0,0])
+
+    def test_unbacked_table_write(self):
+        with TemporaryDirectory() as tmp:
+            f = Fixture(counts=(0,7)).label("main").emit("init",0,0)
+            data = f.push(0).push(1).emit("setgtable",0).emit("ret").finish()
+            raw = bytearray(self.trials["cold_0"].closed)
+            raw[:56] = bytes(56)
+            struct.pack_into("<II",raw,0,6,0)
+            file, code = Path(tmp)/"settings.bin", Path(tmp)/"script.hcb"
+            file.write_bytes(raw)
+            code.write_bytes(data)
+            run(MODEL,["schedule",code,"--settings",file],expected_error="no live pool entry",
+                stdin=fixtures.frame_text([sample(8)]).encode("ascii"))
+
+    def test_direct_sites(self):
+        code = cells.slot_script()
+        all_cells = system_access.scan(code,include_all=True)
+        self.assertEqual((all_cells["count"],all_cells["referenced"],all_cells["outside_globals"]),
+                         (7,2,0))
+        row = system_access.scan(code,index=3)
+        self.assertEqual((row["absolute"],row["gtable"],row["setglobal"]),(27,3,2))
+        for site in row["sites"]:
+            self.assertEqual(NAMES[code[site["pc"]]],site["op"])
+        self.assertEqual(system_access.scan(code)["cells"],[all_cells["cells"][n] for n in (0,5,6)])
+        self.assertRaisesRegex(ValueError,"outside declaration",system_access.scan,code,index=7)
+
+    def test_read_all_four_access_forms(self):
+        f = Fixture(counts=(3,1)).label("main").emit("init",0,0)
+        f.push(0).push(1).emit("setgtable",3).push(0).emit("gtable",3).emit("setglobal",3)
+        data = f.emit("global",3).emit("setglobal",0).emit("ret").finish()
+        row = system_access.scan(data)
+        self.assertEqual(row["totals"],dict.fromkeys(("global","gtable","setglobal","setgtable"),1))
+        self.assertEqual(row["cells"][0]["role"],"text_speed")
 
 
 class StreamTests(unittest.TestCase):

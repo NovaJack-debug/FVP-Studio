@@ -29,6 +29,7 @@ def report():
     slots = read_json("slots")
     render = read_json("renderer")
     settings = read_json("settings")
+    cells = read_json("system_cells")
     window = read_json("window")
     idle = read_json("idle")
     player,slider = read_json("player"),read_json("slider")
@@ -150,6 +151,18 @@ def report():
             all(n > 0 for n in streams["native_calls_rva"].values()), "incomplete stream probes")
     require(profiles == set(slots["verified_profiles"]) == set(render["verified_profiles"]),
             "incomplete slot or renderer verification")
+    cases = list(cells["cases"].values())
+    detail = cells["per_image"]
+    access = cells["accesses"]
+    require(profiles == set(cells["verified_profiles"]) == set(access) and
+            detail["boots"] == len(cases) and detail["files"] == sum(len(c["files"]) for c in cases) and
+            detail["integer_reads"] == 7*len(cases) and detail["copied_bytes"] == 56*detail["copies"] and
+            all(detail[k] == sum(c[k] for c in cases) for k in ("steps","frames","copies","bytes")) and
+            all(row["count"] == settings["files"][key]["system_globals"] and
+                row["referenced"] <= row["count"] and not row["outside_globals"] for key,row in access.items()),
+            "incomplete system cell verification")
+    direct = {k:sum(a["totals"][k] for a in access.values()) for k in ("global","gtable","setglobal","setgtable")}
+    direct.update({k:sum(a[k] for a in access.values()) for k in ("count","referenced")})
     require(profiles == set(settings["verified_profiles"]) and
             len(settings["tests"]) == settings["boot_tests"] and
             len(settings["files"]) == settings["files_per_image"] and
@@ -193,7 +206,7 @@ def report():
                 profiles=by_game, steps=verified["steps_per_image"] * len(profiles),
                 slot_files=len(slots["tests"]), slot_bytes=slots["bytes_per_image"],
                 settings_files=settings["files_per_image"], settings_bytes=settings["bytes_per_image"],
-                settings_starts=settings["boot_tests"],
+                settings_starts=settings["boot_tests"],system_cells=detail,system_sites=direct,
                 live=player["total"], live_clock=player["clock"]["frames"],
                 slider_records=slider["records"], slider_pixels=screen["compared"],
                 idle_cases=len(idle["cases"]), idle_checks=idle["per_image"],
@@ -255,6 +268,7 @@ def markdown(r):
         f"- 每作另测 [读档时的纹理](save.md#读档时的纹理) {r['reload_checks']['sweeps']} 轮、{r['reload_checks']['presents']} 次呈现和 {r['reload_checks']['records']:,} 条记录。核对 {r['reload_checks']['checked_bytes']:,} 字节的测试表面及 {r['reload_checks']['slot_bytes']:,} 字节的存档。",
         f"- 每作另测 [图像加载到绘制](graphics.md) {r['graph_checks']['frames']} 帧、{r['graph_checks']['records']:,} 条记录、{r['graph_checks']['bytes']:,} 字节纹理。每种架构另回读 {r['graph_readbacks']} 帧叠图和 {r['alpha_pairs']:,} 种透明度组合。",
         f"- 每作另测 [遮罩转场与缩略图](masks.md) {r['mask_checks']['frames']} 帧、{r['mask_checks']['records']:,} 条记录，核对 {r['mask_checks']['pixels']:,} 个透明度值和 {r['mask_checks']['bytes']:,} 字节的含填充表面。研究程序每种架构另回读 {r['mask_readbacks']} 帧。",
+        f"- [系统变量](cells.md)七作合计直接引用 {r['system_sites']['referenced']:,} / {r['system_sites']['count']:,} 个，读 {r['system_sites']['global']:,} 处，写 {r['system_sites']['setglobal']:,} 处。每作另核对 {r['system_cells']['boots']} 次启动和 {r['system_cells']['copies']} 次内存复制，观察字符串与表编号在重启和读档后的取值。",
         f"- 每作另验证 {r['settings_starts']} 次启动和 [{r['settings_files']} 份系统文件](settings.md)，逐字节比较 {r['settings_bytes']:,} 字节。单独核对文件里的窗口选项和初始化后的实际值。",
         "", "有测试表示用原创夹具对照过特定行为。一个调用可以只覆盖部分参数或只还原到系统边界。例如 GraphLoad 的文件接口和图像槽可以分开验证。各模块仍需连起来运行。",
         "", "| 分类 | 行为覆盖 | 静态调用点 | 待还原的注册名 |", "| --- | ---: | ---: | --- |",

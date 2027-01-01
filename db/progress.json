@@ -53,9 +53,9 @@
     {
       "name": "持久化与系统",
       "weight": 10,
-      "assessment": 75,
-      "done": "31 段存档、标签与缩略图、资源重载与空槽保留、多线程读档、4K 过场、系统变量、已读位与跨启动恢复",
-      "todo": "真实长流程兼容性、系统菜单、含对象引用的系统变量、写入失败及过场中断"
+      "assessment": 80,
+      "done": "31 段存档、缩略图与资源重载、多线程读档、4K 过场、已读位、系统变量跨启动恢复及对象编号复用",
+      "todo": "真实长流程兼容性、系统菜单、未分配引用的完整生命周期、写入失败及过场中断"
     },
     {
       "name": "音视频",
@@ -162,6 +162,25 @@
   "settings_files": 25,
   "settings_bytes": 26432268,
   "settings_starts": 24,
+  "system_cells": {
+    "files": 13,
+    "boots": 12,
+    "integer_reads": 84,
+    "copied_bytes": 1176,
+    "slot_bytes": 514389,
+    "steps": 533,
+    "frames": 25,
+    "copies": 21,
+    "bytes": 13636064
+  },
+  "system_sites": {
+    "global": 16735,
+    "gtable": 0,
+    "setglobal": 18444,
+    "setgtable": 0,
+    "count": 13151,
+    "referenced": 13039
+  },
   "live": {
     "messages": 92,
     "steps": 203,

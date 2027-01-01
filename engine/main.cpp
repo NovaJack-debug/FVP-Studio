@@ -1547,7 +1547,7 @@ int main(int argc, char** argv) {
                          " | slot-export <fixture.hcb> <slot> [resources...]"
                          " | settings|settings-repack <file> <system global count>"
                          " | settings-export <fixture.hcb> [--settings FILE] [--last-save] [--origin X Y]"
-                         " | settings-boot <fixture.hcb> [--settings FILE]"
+                         " | settings-boot <fixture.hcb> [--settings FILE] [--references]"
                          " | schedule <fixture.hcb> [--references] | trace|frames|schedule <fixture.hcb> [WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE] [--confirm-exit] [--movie-events NAME DIGITS]"
                          " | glyph <16 mask indices>"
                          " | font-list 128|134 [--system] | codepage <number>"
@@ -1576,7 +1576,7 @@ int main(int argc, char** argv) {
             const fs::path option(argv[i]);
             if (command != "display" && option == "--confirm-exit") confirmExit = true;
             else if (option == "--references") {
-                check(command == "schedule", "--references requires schedule");
+                check(command == "schedule" || bootSettings, "--references requires schedule or settings-boot");
                 references = true;
             } else if (option == "--text-pixels" || option == "--hd-text") {
                 check(command == "trace" || command == "frames" || command == "schedule",
@@ -1646,6 +1646,13 @@ int main(int argc, char** argv) {
                 const auto rect = p.normalRect(d.presentation.canvas);
                 numbers(rect[0], rect[1], rect[2], rect[3]);
             } else std::cout << "null";
+            if (references) {
+                ReferenceReport{std::cout}.append(*vm);
+                std::cout << ",\"system_integers\":[";
+                for (unsigned i = 0; i < vm->code.transient; ++i)
+                    std::cout << (i ? "," : "") << vm->systemInt(i);
+                std::cout << ']';
+            }
             std::cout << "}\n";
             return 0;
         }

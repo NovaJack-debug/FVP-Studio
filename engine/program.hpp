@@ -122,6 +122,10 @@ struct Program {
     bool startsFunction(Address p) const {
         return p < end && boundary[p] && bytes[p] == unsigned(Op::Init);
     }
+    bool startsLiteral(Address offset) const {
+        return offset >= 6 && offset <= end && boundary[offset-2] &&
+               bytes[offset-2] == unsigned(Op::Str);
+    }
     const Native& syscall(unsigned id) const {
         check(id < imports.size(), "syscall ID outside script declarations");
         return *imports[id];

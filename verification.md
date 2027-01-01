@@ -82,7 +82,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 170 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 179 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
@@ -108,6 +108,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [像素中心](tools/calibration_oracle.py) | 每作独立覆盖 256 种蓝色值、16 / 28 / 64 字节行距、读回失败、连续两次校准与目标恢复。 | 校准命令单独统计。显卡重放四个白点对照，用另一张纹理和位置变化辨别读回成败。 |
 | [设备状态](tests/device_cases.py) | 每作 7 组、23 轮。检查是否执行脚本、设备和窗口模式、目标释放重建、睡眠请求、转场与异常入口。 | 设备返回值由测试提供。只运行脚本轮询前的检查与轮询后的模式切换，异常止于建立错误对象之前。 |
 | [原版对照](tests/differential.py) | 逐作运行选定的原版 x86 片段，比较 C++ 产生的快照、像素与控制分支。 | 测试桩与未覆盖路径仍有差异。 |
+| [系统变量](tests/cell_diff.py) | 每作 12 次启动、21 次系统变量复制、84 次整数读取。另核验七作脚本的直接读写位置。 | 运行自制脚本，商业脚本仅静态统计。见[取值变化](cells.md)。 |
 | [系统文件](tests/settings_diff.py) | 每作 24 次启动，比较 25 份系统文件、变量、标志、窗口和字体选择。 | Win32 调用由内存环境应答，未访问玩家设置。 |
 | [二进制存档](tests/slot_diff.py) | 每作逐字节比较 22 份原创快照。原版读回模型生成的数据，并以普通变量替换验证控制流。 | 系统文件句柄、时间、读回像素和设备由夹具提供，未载入玩家存档。 |
 | [交互页面](tests/viewer_smoke.py) | 使用独立临时目录的无界面浏览器，检查 5 个视口宽度、检索、切换与示例。 | 不涉及游戏窗口。 |
@@ -134,6 +135,7 @@ python tests/mask_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/slot_diff.py @games
 python tests/reload_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/settings_diff.py @games
+python tests/cell_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/declaration_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/pool_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/thread_diff.py @games --also-model build/fvp-model-x86.exe

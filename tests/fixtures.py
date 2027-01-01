@@ -2064,6 +2064,11 @@ if __name__ == "__main__":
     output = ROOT / "build" / "demo.hcb"
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(demo())
+    import cell_cases
+    for name,data,steps in (("cells",cell_cases.script(),3),
+                            ("cells-slot",cell_cases.slot_script(),4)):
+        (output.parent / (name+".hcb")).write_bytes(data)
+        (output.parent / (name+".frames")).write_text(frame_text([sample(8)]*steps), encoding="ascii", newline="\n")
     import thread_cases
     (output.parent / "thread-tree.hcb").write_bytes(thread_cases.tree())
     (output.parent / "thread-tree.frames").write_text(frame_text([sample(8)]*3), encoding="ascii", newline="\n")

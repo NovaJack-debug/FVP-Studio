@@ -57,6 +57,13 @@ frame.onload = () => {
       const expect = {cycle:"999", fit:"模式都是 1", exclusive:"模式都是 1", profile:"字节", cycle_save:"13579"};
       check(get("settingsResult").innerText.includes(expect[source]), "settings "+source);
     }
+    check(get("cellCount").innerText.includes("1,466") &&
+          get("cellTable").innerText.includes("光标移动"), "original variable counts");
+    for(const key of ["0","2","7","slot"]){
+      get("cellCase").value = key; get("cellCase").onchange();
+      check(get("cellSequence").innerText === (key==="slot" ? "21 → 47 → 62" :
+            (21+Number(key))+" → 空 → "+(47+Number(key))),"system object "+key);
+    }
     check(get("saveMap").querySelectorAll("rect").length === 31, "snapshot sections");
     check(get("saveFields").innerText.includes("212,992"), "saved primitives");
     get("saveSection").value = "4";

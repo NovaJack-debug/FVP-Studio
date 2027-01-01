@@ -1,0 +1,1274 @@
+{
+  "per_image": {
+    "files": 13,
+    "boots": 12,
+    "integer_reads": 84,
+    "copied_bytes": 1176,
+    "slot_bytes": 514389,
+    "steps": 533,
+    "frames": 25,
+    "copies": 21,
+    "bytes": 13636064
+  },
+  "slot_sha256": "8e1230863c9d4e1efd609dfc07368dd1e2ec545e6b05be91905c0e67d6cd6666",
+  "cases": {
+    "cold_0": {
+      "steps": 30,
+      "frames": 1,
+      "copies": 1,
+      "bytes": 1048928,
+      "files": [
+        "5aba3cd5aae33304bdd4db9ecb74c44037455f6ce737d57e6e1d02c38c0ab1fe"
+      ],
+      "loaded": [],
+      "boot_sha256": "527bb5ddd9a6643eee8fd039807650c2ad184bf4320f95615355157bdd73bd47",
+      "trace_sha256": "e0be53d7f8bb1dd25b967a88461804b1dbfd12c296edf2a00b7838f4a3e2d6f6",
+      "table": [
+        [
+          2,
+          21
+        ]
+      ]
+    },
+    "warm_0": {
+      "steps": 35,
+      "frames": 3,
+      "copies": 2,
+      "bytes": 1048928,
+      "files": [
+        "5aba3cd5aae33304bdd4db9ecb74c44037455f6ce737d57e6e1d02c38c0ab1fe"
+      ],
+      "loaded": [
+        [
+          24,
+          2,
+          117
+        ],
+        [
+          25,
+          4,
+          173
+        ],
+        [
+          26,
+          5,
+          0
+        ],
+        [
+          27,
+          6,
+          0
+        ],
+        [
+          28,
+          1,
+          5
+        ],
+        [
+          29,
+          3,
+          1048576000
+        ],
+        [
+          30,
+          0,
+          1048576000
+        ]
+      ],
+      "boot_sha256": "b9525b4cd9aaf68b0ce5e533a0cb4d6403308b1fc0d379b4d6c07c9d65cccb96",
+      "trace_sha256": "6f9173ab12ad298a2453b8edda5165fbd4cccac9ce3d2e1805fa3b6709b59701",
+      "table": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          47
+        ]
+      ],
+      "observations": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          47
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    "changed_0": {
+      "steps": 35,
+      "frames": 3,
+      "copies": 2,
+      "bytes": 1048928,
+      "files": [
+        "5aba3cd5aae33304bdd4db9ecb74c44037455f6ce737d57e6e1d02c38c0ab1fe"
+      ],
+      "loaded": [
+        [
+          24,
+          2,
+          117
+        ],
+        [
+          25,
+          4,
+          173
+        ],
+        [
+          26,
+          5,
+          0
+        ],
+        [
+          27,
+          6,
+          0
+        ],
+        [
+          28,
+          1,
+          5
+        ],
+        [
+          29,
+          3,
+          1048576000
+        ],
+        [
+          30,
+          0,
+          1048576000
+        ]
+      ],
+      "boot_sha256": "b9525b4cd9aaf68b0ce5e533a0cb4d6403308b1fc0d379b4d6c07c9d65cccb96",
+      "trace_sha256": "058b25ac0566c1108d55a4f3579797c6a8d165ccce5bd7063cfd315ab9faef03",
+      "table": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          47
+        ]
+      ],
+      "observations": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          47
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "cold_2": {
+      "steps": 44,
+      "frames": 1,
+      "copies": 1,
+      "bytes": 1048928,
+      "files": [
+        "2ceca3a7e1b21c053f828dcab65c41944b3c7c8a3074b5aac2d944b5a20ae64b"
+      ],
+      "loaded": [],
+      "boot_sha256": "527bb5ddd9a6643eee8fd039807650c2ad184bf4320f95615355157bdd73bd47",
+      "trace_sha256": "c57fc6381522b792c4bf0a441f2565811b3acf0e2fa13ad2e41f8d725ce8f14d",
+      "table": [
+        [
+          2,
+          23
+        ]
+      ]
+    },
+    "warm_2": {
+      "steps": 49,
+      "frames": 3,
+      "copies": 2,
+      "bytes": 1048928,
+      "files": [
+        "2ceca3a7e1b21c053f828dcab65c41944b3c7c8a3074b5aac2d944b5a20ae64b"
+      ],
+      "loaded": [
+        [
+          24,
+          2,
+          117
+        ],
+        [
+          25,
+          4,
+          289
+        ],
+        [
+          26,
+          5,
+          2
+        ],
+        [
+          27,
+          6,
+          2
+        ],
+        [
+          28,
+          1,
+          5
+        ],
+        [
+          29,
+          3,
+          1048576000
+        ],
+        [
+          30,
+          0,
+          1048576000
+        ]
+      ],
+      "boot_sha256": "4d3309ccf556b9efc2973eac5a99d25cd418c96499120e3aa1989f74e2cb8d50",
+      "trace_sha256": "fb3c20a02762095f2a402f090db90475f9f50ad7b1437e31cd0d75a5bfc6502e",
+      "table": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          49
+        ]
+      ],
+      "observations": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          49
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    "changed_2": {
+      "steps": 49,
+      "frames": 3,
+      "copies": 2,
+      "bytes": 1048928,
+      "files": [
+        "2ceca3a7e1b21c053f828dcab65c41944b3c7c8a3074b5aac2d944b5a20ae64b"
+      ],
+      "loaded": [
+        [
+          24,
+          2,
+          117
+        ],
+        [
+          25,
+          4,
+          289
+        ],
+        [
+          26,
+          5,
+          2
+        ],
+        [
+          27,
+          6,
+          2
+        ],
+        [
+          28,
+          1,
+          5
+        ],
+        [
+          29,
+          3,
+          1048576000
+        ],
+        [
+          30,
+          0,
+          1048576000
+        ]
+      ],
+      "boot_sha256": "4d3309ccf556b9efc2973eac5a99d25cd418c96499120e3aa1989f74e2cb8d50",
+      "trace_sha256": "a2d32e49f4bc8286470e7e69fd40f86560e326e1bfef7f56ce55e87684e85ac4",
+      "table": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          49
+        ]
+      ],
+      "observations": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          49
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "cold_7": {
+      "steps": 79,
+      "frames": 1,
+      "copies": 1,
+      "bytes": 1048928,
+      "files": [
+        "1d05a625278d083b29889290c8fb6bf53e029d30e778d6f9efef3df1cabb967c"
+      ],
+      "loaded": [],
+      "boot_sha256": "527bb5ddd9a6643eee8fd039807650c2ad184bf4320f95615355157bdd73bd47",
+      "trace_sha256": "922ce70ce9cc40722766b1187efedebe4bb40ec035706b740c1f85eaaf3d4c48",
+      "table": [
+        [
+          2,
+          28
+        ]
+      ]
+    },
+    "warm_7": {
+      "steps": 84,
+      "frames": 3,
+      "copies": 2,
+      "bytes": 1048928,
+      "files": [
+        "1d05a625278d083b29889290c8fb6bf53e029d30e778d6f9efef3df1cabb967c"
+      ],
+      "loaded": [
+        [
+          24,
+          2,
+          117
+        ],
+        [
+          25,
+          4,
+          579
+        ],
+        [
+          26,
+          5,
+          7
+        ],
+        [
+          27,
+          6,
+          7
+        ],
+        [
+          28,
+          1,
+          5
+        ],
+        [
+          29,
+          3,
+          1048576000
+        ],
+        [
+          30,
+          0,
+          1048576000
+        ]
+      ],
+      "boot_sha256": "4dce89f5866a161ac9a965da1cfdc4f40d07936bb086164b6e1d4f81034ada0c",
+      "trace_sha256": "712372ac62eb11b9c00d03485c4af201b78adc46166c5b785d06ad4339506bcc",
+      "table": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          54
+        ]
+      ],
+      "observations": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          54
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    "changed_7": {
+      "steps": 84,
+      "frames": 3,
+      "copies": 2,
+      "bytes": 1048928,
+      "files": [
+        "1d05a625278d083b29889290c8fb6bf53e029d30e778d6f9efef3df1cabb967c"
+      ],
+      "loaded": [
+        [
+          24,
+          2,
+          117
+        ],
+        [
+          25,
+          4,
+          579
+        ],
+        [
+          26,
+          5,
+          7
+        ],
+        [
+          27,
+          6,
+          7
+        ],
+        [
+          28,
+          1,
+          5
+        ],
+        [
+          29,
+          3,
+          1048576000
+        ],
+        [
+          30,
+          0,
+          1048576000
+        ]
+      ],
+      "boot_sha256": "4dce89f5866a161ac9a965da1cfdc4f40d07936bb086164b6e1d4f81034ada0c",
+      "trace_sha256": "ea7942ccead3037f8cc353799d22ef31afde91f9aac3584bbab92d75daea24ba",
+      "table": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          54
+        ]
+      ],
+      "observations": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          54
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "slot": {
+      "steps": 44,
+      "frames": 4,
+      "copies": 2,
+      "bytes": 2097856,
+      "files": [
+        "db4ce1fb1df6af7d3f4cee44ac457d5b21db3c56c644c432db5e91d34cccb4e7",
+        "8242123006cf33c26f76bb27111f37aa2780d27eb7d1621ac1385a03b60f9580"
+      ],
+      "loaded": [],
+      "boot_sha256": "527bb5ddd9a6643eee8fd039807650c2ad184bf4320f95615355157bdd73bd47",
+      "trace_sha256": "5ff5c8988fb1bc12cc1c591119569bc415d1d682630e14473b9eb709452b6ac4",
+      "table": [
+        [
+          2,
+          21
+        ],
+        [
+          2,
+          47
+        ],
+        [
+          2,
+          62
+        ]
+      ]
+    },
+    "boot_saved": {
+      "steps": 0,
+      "frames": 0,
+      "copies": 2,
+      "bytes": 1048928,
+      "files": [
+        "db4ce1fb1df6af7d3f4cee44ac457d5b21db3c56c644c432db5e91d34cccb4e7"
+      ],
+      "loaded": [
+        [
+          26,
+          5,
+          0
+        ],
+        [
+          27,
+          6,
+          0
+        ]
+      ],
+      "boot_sha256": "60d73a6a871c8cd4f87a18c155dd1430821ef242cc0132d14470ad86f156e732",
+      "trace_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "table": []
+    },
+    "boot_closed": {
+      "steps": 0,
+      "frames": 0,
+      "copies": 2,
+      "bytes": 1048928,
+      "files": [
+        "8242123006cf33c26f76bb27111f37aa2780d27eb7d1621ac1385a03b60f9580"
+      ],
+      "loaded": [
+        [
+          26,
+          5,
+          0
+        ],
+        [
+          27,
+          6,
+          1
+        ]
+      ],
+      "boot_sha256": "1ff60d3d4cd5c00671f630c653cdb8e6b6a8712d2de6e0fa8ec884ccbc405d3f",
+      "trace_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "table": []
+    }
+  },
+  "sites": [
+    {
+      "rva": 200823,
+      "caller": "Text::Tick",
+      "index": 0,
+      "role": "text_speed"
+    },
+    {
+      "rva": 210243,
+      "caller": "Text::Layout",
+      "index": 0,
+      "role": "text_speed"
+    },
+    {
+      "rva": 232431,
+      "caller": "Engine::DrawPrimitive",
+      "index": 5,
+      "role": "fill_red"
+    },
+    {
+      "rva": 232444,
+      "caller": "Engine::DrawPrimitive",
+      "index": 6,
+      "role": "fill_green"
+    },
+    {
+      "rva": 232457,
+      "caller": "Engine::DrawPrimitive",
+      "index": 7,
+      "role": "fill_blue"
+    },
+    {
+      "rva": 232470,
+      "caller": "Engine::DrawPrimitive",
+      "index": 8,
+      "role": "fill_alpha"
+    },
+    {
+      "rva": 268150,
+      "caller": "Manager::ActivateApp",
+      "index": 18,
+      "role": "inactive_update"
+    },
+    {
+      "rva": 226476,
+      "caller": "CursorMove",
+      "index": 15,
+      "role": "cursor_move",
+      "inline": true
+    }
+  ],
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ],
+  "accesses": {
+    "iroseka": {
+      "base": 1549,
+      "count": 1471,
+      "referenced": 1466,
+      "outside_globals": 0,
+      "totals": {
+        "global": 2360,
+        "gtable": 0,
+        "setglobal": 2181,
+        "setgtable": 0
+      },
+      "cells": [
+        {
+          "index": 0,
+          "absolute": 1549,
+          "role": "text_speed",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 5,
+          "absolute": 1554,
+          "role": "fill_red",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 6,
+          "absolute": 1555,
+          "role": "fill_green",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 7,
+          "absolute": 1556,
+          "role": "fill_blue",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 8,
+          "absolute": 1557,
+          "role": "fill_alpha",
+          "global": 13,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        },
+        {
+          "index": 15,
+          "absolute": 1564,
+          "role": "cursor_move",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 18,
+          "absolute": 1567,
+          "role": "inactive_update",
+          "global": 2,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        }
+      ]
+    },
+    "irohika": {
+      "base": 1661,
+      "count": 1536,
+      "referenced": 1504,
+      "outside_globals": 0,
+      "totals": {
+        "global": 2477,
+        "gtable": 0,
+        "setglobal": 2211,
+        "setgtable": 0
+      },
+      "cells": [
+        {
+          "index": 0,
+          "absolute": 1661,
+          "role": "text_speed",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 5,
+          "absolute": 1666,
+          "role": "fill_red",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 6,
+          "absolute": 1667,
+          "role": "fill_green",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 7,
+          "absolute": 1668,
+          "role": "fill_blue",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 8,
+          "absolute": 1669,
+          "role": "fill_alpha",
+          "global": 13,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        },
+        {
+          "index": 15,
+          "absolute": 1676,
+          "role": "cursor_move",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 18,
+          "absolute": 1679,
+          "role": "inactive_update",
+          "global": 2,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        }
+      ]
+    },
+    "akaseka": {
+      "base": 1690,
+      "count": 1978,
+      "referenced": 1943,
+      "outside_globals": 0,
+      "totals": {
+        "global": 1901,
+        "gtable": 0,
+        "setglobal": 2637,
+        "setgtable": 0
+      },
+      "cells": [
+        {
+          "index": 0,
+          "absolute": 1690,
+          "role": "text_speed",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 5,
+          "absolute": 1695,
+          "role": "fill_red",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 6,
+          "absolute": 1696,
+          "role": "fill_green",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 7,
+          "absolute": 1697,
+          "role": "fill_blue",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 8,
+          "absolute": 1698,
+          "role": "fill_alpha",
+          "global": 13,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        },
+        {
+          "index": 15,
+          "absolute": 1705,
+          "role": "cursor_move",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 18,
+          "absolute": 1708,
+          "role": "inactive_update",
+          "global": 2,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        }
+      ]
+    },
+    "hoshi": {
+      "base": 1611,
+      "count": 1456,
+      "referenced": 1446,
+      "outside_globals": 0,
+      "totals": {
+        "global": 2527,
+        "gtable": 0,
+        "setglobal": 2132,
+        "setgtable": 0
+      },
+      "cells": [
+        {
+          "index": 0,
+          "absolute": 1611,
+          "role": "text_speed",
+          "global": 4,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 5,
+          "absolute": 1616,
+          "role": "fill_red",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 6,
+          "absolute": 1617,
+          "role": "fill_green",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 7,
+          "absolute": 1618,
+          "role": "fill_blue",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 8,
+          "absolute": 1619,
+          "role": "fill_alpha",
+          "global": 13,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        },
+        {
+          "index": 15,
+          "absolute": 1626,
+          "role": "cursor_move",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 18,
+          "absolute": 1629,
+          "role": "inactive_update",
+          "global": 2,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        }
+      ]
+    },
+    "hoshi-eh": {
+      "base": 1613,
+      "count": 1837,
+      "referenced": 1817,
+      "outside_globals": 0,
+      "totals": {
+        "global": 2175,
+        "gtable": 0,
+        "setglobal": 2454,
+        "setgtable": 0
+      },
+      "cells": [
+        {
+          "index": 0,
+          "absolute": 1613,
+          "role": "text_speed",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 5,
+          "absolute": 1618,
+          "role": "fill_red",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 6,
+          "absolute": 1619,
+          "role": "fill_green",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 7,
+          "absolute": 1620,
+          "role": "fill_blue",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 8,
+          "absolute": 1621,
+          "role": "fill_alpha",
+          "global": 13,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        },
+        {
+          "index": 15,
+          "absolute": 1628,
+          "role": "cursor_move",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 18,
+          "absolute": 1631,
+          "role": "inactive_update",
+          "global": 2,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        }
+      ]
+    },
+    "astral": {
+      "base": 1867,
+      "count": 2060,
+      "referenced": 2055,
+      "outside_globals": 0,
+      "totals": {
+        "global": 2843,
+        "gtable": 0,
+        "setglobal": 3006,
+        "setgtable": 0
+      },
+      "cells": [
+        {
+          "index": 0,
+          "absolute": 1867,
+          "role": "text_speed",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 5,
+          "absolute": 1872,
+          "role": "fill_red",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 6,
+          "absolute": 1873,
+          "role": "fill_green",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 7,
+          "absolute": 1874,
+          "role": "fill_blue",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 8,
+          "absolute": 1875,
+          "role": "fill_alpha",
+          "global": 12,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        },
+        {
+          "index": 15,
+          "absolute": 1882,
+          "role": "cursor_move",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 18,
+          "absolute": 1885,
+          "role": "inactive_update",
+          "global": 2,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        }
+      ]
+    },
+    "finale": {
+      "base": 1935,
+      "count": 2813,
+      "referenced": 2808,
+      "outside_globals": 0,
+      "totals": {
+        "global": 2452,
+        "gtable": 0,
+        "setglobal": 3823,
+        "setgtable": 0
+      },
+      "cells": [
+        {
+          "index": 0,
+          "absolute": 1935,
+          "role": "text_speed",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 5,
+          "absolute": 1940,
+          "role": "fill_red",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 6,
+          "absolute": 1941,
+          "role": "fill_green",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 7,
+          "absolute": 1942,
+          "role": "fill_blue",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 8,
+          "absolute": 1943,
+          "role": "fill_alpha",
+          "global": 12,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        },
+        {
+          "index": 15,
+          "absolute": 1950,
+          "role": "cursor_move",
+          "global": 5,
+          "gtable": 0,
+          "setglobal": 2,
+          "setgtable": 0
+        },
+        {
+          "index": 18,
+          "absolute": 1953,
+          "role": "inactive_update",
+          "global": 2,
+          "gtable": 0,
+          "setglobal": 3,
+          "setgtable": 0
+        }
+      ]
+    }
+  }
+}

@@ -56,7 +56,7 @@ def main():
     ui = ROOT / "viewer"
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
-          "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings",
+          "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "system_cells",
           "window", "streams", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
     require(db["progress"] == report(), "regenerate progress.json first")
     db["threadReplay"] = {}

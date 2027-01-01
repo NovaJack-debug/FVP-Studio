@@ -218,6 +218,11 @@ def main():
     threads.add_argument("--at", type=lambda value: int(value, 0),
                          help="find a structural path after this ThreadStart site to ThreadNext")
     threads.add_argument("--summary", action="store_true")
+    variables = sub.add_parser("variables", help="count direct system variable reads and writes")
+    variables.add_argument("file", type=Path)
+    group = variables.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_true", help="include all declared system variables")
+    group.add_argument("--index", type=lambda value: int(value, 0), help="list sites for a system index")
     show = sub.add_parser("lift")
     show.add_argument("file", type=Path)
     show.add_argument("--at", type=lambda value: int(value, 0))
@@ -227,6 +232,9 @@ def main():
         output = query(args.symbol)
     elif args.command == "script":
         output = analyse(read_script(args.file), graph=args.graph)
+    elif args.command == "variables":
+        from system_access import scan
+        output = scan(read_script(args.file), include_all=args.all, index=args.index)
     elif args.command == "threads":
         from entrypoints import first_yield
         data = read_script(args.file)

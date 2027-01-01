@@ -25,7 +25,8 @@ class Run:
     closed: bytes
 
 
-def experiment(model, code, frames, previous=b"", origin=(), save=False, catalog=None, gdi=False):
+def experiment(model, code, frames, previous=b"", origin=(), save=False, catalog=None, gdi=False,
+               references=False):
     with TemporaryDirectory(prefix="system-probe-") as tmp:
         path, old = Path(tmp)/"script.hcb", Path(tmp)/"old.bin"
         path.write_bytes(code)
@@ -42,8 +43,10 @@ def experiment(model, code, frames, previous=b"", origin=(), save=False, catalog
         else:
             args.append("--fresh")
         data = frame_text(frames).encode("ascii")
-        boot, = run(model, ["settings-boot", *args])
-        detail = ["--text-pixels"] if catalog is not None else []
+        detail = ["--references"] if references else []
+        boot, = run(model, ["settings-boot", *args, *detail])
+        if catalog is not None:
+            detail.append("--text-pixels")
         trace = run(model, ["schedule", *args, *detail], stdin=data) if frames else []
         export = ["settings-export", *args]
         if origin:
