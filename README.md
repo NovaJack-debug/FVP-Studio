@@ -40,6 +40,7 @@
 
 | 想做什么 | 入口 |
 | --- | --- |
+| 比较主入口、线程入口和实际运行顺序 | [线程调用图](threads.md) · [双读取器验证](tests/thread_diff.py) · [七作统计](db/threads.json) |
 | 追踪表、字符串和函数返回后留在栈上的数据 | [引用与栈](pools.md) · [逐步核验](tests/pool_diff.py) · [七作记录](db/pools.json) |
 | 检查 HCB 末尾的第二张表 | [格式与限制](declarations.md) · [原版对照](tools/declaration_oracle.py) · [核验统计](db/declarations.json) |
 | 在真实窗口中操作 HCB | [运行说明](player.md) · [窗口宿主](engine/player.cpp) · [七作对照](db/slider.json) · [显卡回放](db/player.json) |

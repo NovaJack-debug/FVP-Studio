@@ -24,7 +24,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -32,6 +32,23 @@ frame.onload = () => {
                           'render/movie_rounded', 'display']) page(slug);
       results.push(width);
     }
+    page("threads");
+    const ordered = [...get("dispatchRows").querySelectorAll("button")].map(b=>b.dataset.task).join(",");
+    check(ordered==="0,9,31,0,2,0", "thread dispatch order");
+    get("dispatchRows").querySelector('[data-task="31"]').click();
+    check(get("dispatchDetail").innerText.includes("31 号"), "selected thread");
+    for(const [key,slot] of [["left","3"],["right","4"],["dynamic","7"],["replace","9"]]){
+      get("dispatchCase").value=key;get("dispatchCase").onchange();
+      check(get("dispatchRows").querySelector('[data-task="'+slot+'"]'), "dynamic "+key);
+    }
+    get("poolTabs").children[1].click();
+    check(get("poolStage").innerText.includes("2 → 1 → 0"), "pool free list");
+    get("poolTabs").children[2].click();
+    check(get("poolStage").innerText.includes("2 → 1 → 0"), "pool reuse");
+    get("profile").value="finale";get("profile").onchange();
+    check(get("routeStats").innerText.includes("163") && get("routeNote").innerText.includes("172 步"),
+          "thread graph for alternate script");
+    get("profile").value="iroseka"; get("profile").onchange();
     page("progress");
     check(get("settingsResult").innerText.includes("777"), "initial system file");
     for(const source of ["cycle","fit","exclusive","profile","cycle_save"]) {

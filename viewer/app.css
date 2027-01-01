@@ -252,3 +252,24 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
 .byte-grid span{display:inline-block;background:var(--bg);border:1px solid var(--line);
   font:600 14px var(--mono);padding:8px 10px;border-radius:5px;white-space:pre}
 .byte-grid .joined{background:var(--mint);color:var(--green);border-color:#b4dbcd}
+
+.thread-lab .line{flex-wrap:wrap}
+.thread-lab .metric{padding:14px}
+.thread-lab .metric b{font-size:25px}
+.dispatch-list{padding:9px 16px;background:var(--bg);border-radius:10px}
+.dispatch-row{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px;padding:9px 0}
+.dispatch-row+.dispatch-row{border-top:1px solid var(--line)}
+.dispatch-row b{color:var(--green)}
+.dispatch-ops{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dispatch-ops span{border:1px solid var(--line);display:grid;gap:5px;background:var(--bg);
+  font:600 13px var(--mono);padding:8px 11px;border-radius:7px;color:var(--navy)}
+.dispatch-ops small{font:11px var(--mono)}
+@media(max-width:560px){
+ .dispatch-row{grid-template-columns:56px minmax(0,1fr)}
+ .dispatch-list{padding:6px 11px}
+ .dispatch-row .tiles{gap:5px}
+ .dispatch-row .btn{padding:6px 8px}
+ .thread-lab .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .thread-lab .metric{padding:10px}
+ #poolTabs .btn{padding:7px}
+}

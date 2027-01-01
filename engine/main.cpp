@@ -1,5 +1,6 @@
 #include "vm.hpp"
 #include "references.hpp"
+#include "entrypoints.hpp"
 #include "layout.hpp"
 #include "glyph.hpp"
 #include "text_layer.hpp"
@@ -1533,11 +1534,11 @@ int main(int argc, char** argv) {
             fontProbe(fs::path(argv[2]).string(), argc == 4);
             return 0;
         }
-        if (argc < 3 || (command != "inspect" && command != "trace" && command != "frames"
+        if (argc < 3 || (command != "inspect" && command != "threads" && command != "trace" && command != "frames"
                          && command != "schedule" && command != "slot-export" && command != "display"
                          && command != "settings-export" && command != "settings-boot")
-            || (command == "inspect" && argc != 3)) {
-            std::cerr << "Usage: fvp-model modes | inspect <file.hcb> | display <mode> [WxH ...]"
+            || ((command == "inspect" || command == "threads") && argc != 3)) {
+            std::cerr << "Usage: fvp-model modes | inspect|threads <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
                          " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [resources...]"
                          " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [resources...]"
@@ -1611,6 +1612,10 @@ int main(int argc, char** argv) {
             return 0;
         }
         const Program program(load(fs::path(argv[2])));
+        if (command == "threads") {
+            ThreadMap(program).write(std::cout);
+            return 0;
+        }
         if (command == "inspect") {
             inspect(program);
             return 0;

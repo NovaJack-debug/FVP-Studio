@@ -12,8 +12,8 @@
       "name": "线程与主循环",
       "weight": 10,
       "assessment": 90,
-      "done": "32 槽轮询、计时与信号、文字及转场等待、嵌套调用、读档恢复、消息循环、完整空闲帧、写入后重新计时、读档恢复时的输入与重载顺序、Win32 消息队列与实时时钟",
-      "todo": "长时间调度、异常重入、读档与真实前后台切换联动"
+      "done": "线程入口与调用关系、32 槽轮询、计时与信号、文字及转场等待、嵌套调用、读档恢复、消息循环、完整空闲帧、写入后重新计时、读档恢复时的输入与重载顺序、Win32 消息队列与实时时钟",
+      "todo": "3 处待核对的脚本线程目标、长时间调度、异常重入、读档与真实前后台切换联动"
     },
     {
       "name": "图层与渲染",
@@ -92,6 +92,24 @@
     "bytes": 4629344
   },
   "pool_cases": 27,
+  "threads": {
+    "sites": 598,
+    "entries": 595,
+    "other": 3,
+    "targets": 410,
+    "reachable": 491,
+    "functions": 38006,
+    "instructions": 6018404,
+    "direct_instructions": 5437998,
+    "direct_functions": 16528,
+    "with_threads_instructions": 5555489,
+    "with_threads_functions": 17069
+  },
+  "thread_checks": {
+    "steps": 143,
+    "sweeps": 18,
+    "starts": 15
+  },
   "functions": 572,
   "layouts": 63,
   "profiles": {

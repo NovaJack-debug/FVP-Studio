@@ -117,6 +117,11 @@ def lift(data, start=None):
             block["successors"].append(last["args"][0])
         if last["op"] not in (4, 5, 6):
             block["successors"].append(last["next"])
+    if any(r.get("native") == "ThreadStart" for r in rows):
+        sites = {r["at"]: r for r in analyse(data, threads=True)["thread_graph"]["sites"]}
+        for row in rows:
+            if row["at"] in sites:
+                row["thread"] = sites[row["at"]]
     return dict(entry=entry, end=p, parameters=data[entry + 1], locals=data[entry + 2], blocks=blocks)
 
 
@@ -150,6 +155,9 @@ def pseudocode(ir):
             elif op in (2, 3):
                 args = [pop() for _ in range(row["arity"])][::-1]
                 target = f"fn_{val:06X}" if op == 2 else "engine." + row["native"]
+                thread = row.get("thread")
+                if thread and thread["status"] == "entry":
+                    args[1] = f"address(fn_{thread['target']:06X})"
                 statement = f"result = {target}({', '.join(args)})"
             elif op in (4, 5):
                 statement = "return" if op == 4 else "return " + pop()
@@ -205,6 +213,11 @@ def main():
     script = sub.add_parser("script")
     script.add_argument("file", type=Path)
     script.add_argument("--graph", action="store_true")
+    threads = sub.add_parser("threads")
+    threads.add_argument("file", type=Path)
+    threads.add_argument("--at", type=lambda value: int(value, 0),
+                         help="find a structural path after this ThreadStart site to ThreadNext")
+    threads.add_argument("--summary", action="store_true")
     show = sub.add_parser("lift")
     show.add_argument("file", type=Path)
     show.add_argument("--at", type=lambda value: int(value, 0))
@@ -214,6 +227,15 @@ def main():
         output = query(args.symbol)
     elif args.command == "script":
         output = analyse(read_script(args.file), graph=args.graph)
+    elif args.command == "threads":
+        from entrypoints import first_yield
+        data = read_script(args.file)
+        output = analyse(data, threads=True)["thread_graph"]
+        if args.at is not None:
+            require(not args.summary, "choose --at or --summary")
+            output = first_yield(data, header(data), output, args.at)
+        elif args.summary:
+            output = output["summary"]
     else:
         output = lift(read_script(args.file), args.at)
         if not args.json:

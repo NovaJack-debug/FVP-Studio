@@ -24,6 +24,7 @@ def report():
     verified = read_json("verification")
     names_report = read_json("declarations")
     pools = read_json("pools")
+    threads = read_json("threads")
     samples = read_json("samples")
     slots = read_json("slots")
     render = read_json("renderer")
@@ -109,6 +110,18 @@ def report():
     require(set(names_report["verified_profiles"]) == profiles and
             all(sum(row[k] for row in names_report["cases"].values())==value
                 for k,value in names_report["per_image"].items()), "incomplete name tables")
+    routes = threads["static"]["samples"]
+    thread_counts = threads["static"]["totals"]
+    require(set(routes)==profiles and
+            all(r["summary"]["sites"]==samples[k]["syscall_sites"]["ThreadStart"] and
+                r["functions"]==samples[k]["functions"] and
+                r["instructions"]==samples[k]["instructions"] for k,r in routes.items()) and
+            all(sum(r["summary"][part][key] for r in routes.values())==thread_counts[part+"_"+key]
+                for part in ("direct","with_threads") for key in ("functions","instructions")) and
+            thread_counts["sites"]==sum(r["summary"]["sites"] for r in routes.values()) and
+            thread_counts["entries"]==sum(r["summary"]["status"]["entry"] for r in routes.values()) and
+            thread_counts["other"]==sum(len(r["other"]) for r in routes.values()),
+            "incomplete thread graph")
     pool_samples = list(pools["cases"].values())
     pool_files = [file for test in pool_samples for file in test["slots"]]
     require(set(pools["verified_profiles"]) == profiles and
@@ -175,6 +188,7 @@ def report():
                 sites=counts(sum(sites[n] for n in known), sum(sites.values())),
                 name_tables=names_report["per_image"],name_cases=len(names_report["cases"]),
                 pools=pools["per_image"],pool_cases=len(pool_samples),
+                threads=thread_counts,thread_checks=threads["synthetic"]["per_image"],
                 functions=len(read_json("functions")), layouts=len(read_json("structures")),
                 profiles=by_game, steps=verified["steps_per_image"] * len(profiles),
                 slot_files=len(slots["tests"]), slot_bytes=slots["bytes_per_image"],
@@ -221,6 +235,7 @@ def markdown(r):
         f"- 七个构建均核对了 {r['opcodes']} 条 VM 指令及 {r['registered']} 个原生注册名。共逐步对照 {r['steps']:,} 步。",
         f"- 已有行为测试的调用名为 **{ratio(r['api'])}**。包含 4 个共享空实现的名称。",
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
+        f"- [线程入口](threads.md)七作合计 {r['threads']['sites']} 处，{r['threads']['entries']} 处指向已确认函数。纳入这些入口后，主入口可沿静态路径找到的函数增加 {r['threads']['with_threads_functions']-r['threads']['direct_functions']} 个。每作另用自制脚本验证 {r['thread_checks']['starts']} 次实际启动。",
         f"- [引用与栈](pools.md)每作 {r['pool_cases']} 组，逐项比较 {r['pools']['steps']:,} 步和 {r['pools']['sweeps']} 轮结束时的对象池与完整栈字，另比对 {r['pools']['files']} 份存档共 {r['pools']['bytes']:,} 字节。与指令测试有重叠。",
         f"- [追加名称表](declarations.md)每作 {r['name_cases']} 组，读取 {r['name_tables']['declared']} 条，核对 {r['name_tables']['steps']} 步脚本。已查明存储和查重顺序，记录的具体用途待查。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",

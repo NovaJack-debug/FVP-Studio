@@ -40,6 +40,8 @@ Get-Content -LiteralPath build/stage.frames | .\build\fvp-model.exe sequence bui
 | `0x3F769 … 0x3F781` → `0x31AA0` | 分别更新 0、1 两组雪花 | [Snow](engine/snow.hpp) |
 | `0x3F781 … 0x3F7AB` | 绘制普通根组、转场、覆盖层和额外根组，最后提交 | [Builder::frame](engine/renderer.hpp) |
 
+[线程调用图和逐轮实测](threads.md)单独核对了槽号、目标 PC、初始 SP 及同轮覆盖。
+
 `ThreadStart` 启动比当前槽号大的线程时，它还有机会在本轮执行。启动已轮过的槽则要等下一轮。`ThreadNext` 只让出本轮。`ThreadExit(nil)` 退出当前线程，目标为 0 时终止整组并设置退出标志。工作线程启动新的 0 号会替换原整组。模型遇到调用过程中重启自身会明确停止。
 
 `Thread + 0x808` 是状态位，`+0x80C` 是剩余时间或等待编号。1 表示运行，附加 2 表示正时间倒计时，附加 4 表示按编号睡眠，附加 8 表示文字显示期间挂起，附加 16 表示等待转场。`ThreadRaise` 唤醒编号相同的槽。转场状态降到 1 或 0 后，下轮可继续。退出覆盖层开启时只轮询发起该模式的线程。

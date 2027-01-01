@@ -68,7 +68,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 .\build\fvp-model.exe scene build/wipe.hcb 2560x1600 studio ticks=500 mask=3840x2160
 ```
 
-* `lookup` 接受函数名、原生名称、结构名、结构字段、RVA 和首选 VA。`script --graph` 统计直接调用关系，尚未解析动态的线程入口。
+* `lookup` 接受函数名、原生名称、结构名、结构字段、RVA 和首选 VA。`script --graph` 同时列出直接调用和可确认的线程入口。`threads` 单独输出[线程关系](threads.md)，动态目标保留标记。
 * `lift` 默认读取入口函数，按下一个 init 划分线性范围。JSON 包含指令地址、操作数、基本块和直接后继。阅读版在基本块内合并压栈表达式，无法静态合并的部分保留 push、pop。文本只显示位置与字节长度。伪代码用于阅读，不能直接编译回原脚本。
 * `inspect` 解析并静态校验普通 HCB，不执行剧情。商业样本的测试止于静态检查。带有外挂跳转区的翻译脚本可能需要先用 Studio 规范化。
 * `trace` 在模型内解释脚本。每行输出一份 JSON 快照，字段见 [trace.json](db/trace.json)。示例走过 53 步，返回槽为 `[2,1500]`。遇到未支持的 API、缺失的参数、未知扩展或超过十万步时明确停止。建议用于小型自制程序。
@@ -82,8 +82,9 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
-| [离线回归](tests/test_model.py) | 161 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 170 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
+| [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
 | [追加名称表](tests/declaration_diff.py) | 每作 8 组、142 条记录，对照名称查重、32 项扩容、释放顺序和实际脚本执行。 | 自制非空表，原作七份表均为空。 |
 | [函数索引](tools/flow.py) | 追踪指定的 572 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
@@ -135,6 +136,7 @@ python tests/reload_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/settings_diff.py @games
 python tests/declaration_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/pool_diff.py @games --also-model build/fvp-model-x86.exe
+python tests/thread_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/window_diff.py @games
 python tests/idle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 2
 python tests/slider_diff.py @games --also-model build/fvp-model-x86.exe

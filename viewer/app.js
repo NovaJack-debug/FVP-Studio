@@ -13,6 +13,7 @@ const nav = [
   ["home","研究概览","Overview","M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"],
   ["progress","还原进度","Progress","M4 20V9M12 20V4M20 20V12"],
   ["runtime","动画与线程","Frame updates","M3 18c9 0 7-12 18-12M3 22h18M3 2v20"],
+  ["threads","线程与引用","Thread dispatch","M3 4h6v5H3zM15 4h6v5h-6zM9 15h6v5H9zM6 9v3h12V9M12 12v3"],
   ["trace","逐步执行","Trace","M5 4v16l11-8zM20 4v16"],
   ["display","画布与全屏","Display","M3 4h18v13H3zM8 21h8M12 17v4"],
   ["render","4K 渲染实测","D3D9 renderer","M3 3h18v18H3zM3 10h18M11 3v18M15 14l3 3M15 17l3-3"],
@@ -457,6 +458,7 @@ function render(){
   if(page==="home")home();
   else if(page==="progress")progressPage();
   else if(page==="runtime")runtimePage();
+  else if(page==="threads")threadPage();
   else if(page==="glyph")glyph();
   else if(page==="display")display();
   else if(page==="render")rendererPage(id);

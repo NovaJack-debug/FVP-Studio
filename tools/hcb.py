@@ -106,7 +106,7 @@ def read_script(path):
     return path.read_bytes()
 
 
-def analyse(data, registry=None, graph=False):
+def analyse(data, registry=None, graph=False, threads=False):
     """Two linear passes keep the default scan bounded by one byte per code byte."""
     h = header(data)
     link = bind(h.calls, registry if registry is not None else read_json("syscalls"))
@@ -160,4 +160,7 @@ def analyse(data, registry=None, graph=False):
         result["declarations"] = h.declarations
     if graph:
         result["direct_call_graph"] = edges
+    if graph or threads:
+        from entrypoints import build
+        result["thread_graph"] = build(data, h, boundary, link)
     return result

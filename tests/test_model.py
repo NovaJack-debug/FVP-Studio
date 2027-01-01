@@ -23,6 +23,7 @@ import window_cases
 import idle_cases
 import declaration_cases as names
 import pool_cases as pools
+import thread_cases as routes
 import stream_cases
 import fixtures
 import font_cases
@@ -567,6 +568,80 @@ class OfflineTests(unittest.TestCase):
         bad = bytearray(demo())
         struct.pack_into("<I", bad, header(bad).end, 5)
         trace(MODEL, bad, expected_error="invalid entry")
+
+
+class ThreadGraphTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.graphs = routes.estimates(MODEL)
+
+    def test_scheduler_oracle(self):
+        checked = read_json("threads")["synthetic"]
+        self.assertEqual({k: v["report"] for k,v in self.graphs.items()}, checked["cases"])
+        self.assertEqual(sum(len(c["starts"]) for c in checked["cases"].values()),
+                         checked["per_image"]["starts"])
+
+    def test_reachability(self):
+        tree = self.graphs["tree"]["graph"]
+        self.assertEqual(tree["summary"]["reach"], dict(direct=1,thread=2,unreached=1))
+        self.assertEqual(tree["summary"]["direct"]["functions"], 3)
+        self.assertEqual(tree["summary"]["with_threads"]["functions"], 6)
+        self.assertEqual([s["slot"] for s in tree["sites"]], [9,2,31,21])
+
+    def test_clock_and_entry_parameters(self):
+        tree = self.graphs["tree"]
+        self.assertEqual(tree["report"]["starts"], [[9,29,1],[2,67,0],[31,79,2]])
+        self.assertEqual([(r["frame"], r["thread"]) for r in tree["rows"] if r.get("op") == 1],
+                         [(1,0),(1,0),(1,0),(1,9),(1,31),(2,2)])
+        self.assertEqual(tree["rows"][-2]["globals"][:4], [[2,9],[2,2],[2,31],[2,12]])
+
+    def test_barriers(self):
+        for key, kind, value in (("replace","ThreadStart",[2,11]), ("cancel","ThreadExit",[0,0])):
+            c = self.graphs[key]
+            self.assertEqual(c["report"]["paths"][0]["barriers"], {kind:1})
+            self.assertEqual(c["rows"][-2]["globals"][0], value)
+        reset = self.graphs["reset"]["rows"]
+        last = next(r for r in reversed(reset) if "globals" in r)
+        self.assertEqual(last["globals"][:2], [[0,0],[2,81]])
+        self.assertEqual(reset[-1]["threads"], [])
+
+    def test_matched_continuation(self):
+        c = self.graphs["tree"]
+        self.assertEqual(c["report"]["paths"][0],
+                         dict(site=14,status="path",at=22,steps=9,calls=2,branches=0))
+        self.assertEqual(routes.first_yield(c["data"],header(c["data"]),c["graph"],14,budget=1)
+                         ["status"], "limit")
+        self.assertEqual(self.graphs["loop"]["report"]["paths"][0]["status"], "stopped")
+        with self.assertRaisesRegex(ValueError, "expected a ThreadStart"):
+            routes.first_yield(c["data"],header(c["data"]),c["graph"],4)
+
+    def test_dynamic_and_joined(self):
+        for k,kind,slot in (("dynamic","dynamic",7), ("left","merged",3), ("right","merged",4)):
+            c = self.graphs[k]
+            self.assertEqual(c["graph"]["summary"]["status"], {kind:1})
+            self.assertEqual(c["report"]["starts"][0][0], slot)
+            self.assertNotIn("address(fn_", pseudocode(lift(c["data"])))
+
+    def test_thread_argument_types(self):
+        self.assertEqual(self.graphs["widths"]["graph"]["summary"]["status"],
+                         {"entry":3, "ignored":4})
+        self.assertEqual(len(self.graphs["widths"]["report"]["starts"]), 3)
+
+    def test_non_entry_metadata_only(self):
+        g = self.graphs["shape"]["graph"]
+        self.assertEqual(g["summary"]["status"], {"instruction":1,"interior":1,"outside":2})
+        self.assertEqual(g["sites"][1]["container"],"str")
+        self.assertEqual(g["sites"][1]["delta"],4)
+        self.assertFalse(self.graphs["shape"]["rows"])
+        self.assertNotIn("shape",str(g))
+
+    def test_lift_separates_thread_calls(self):
+        c = self.graphs["tree"]
+        ir = lift(c["data"])
+        self.assertIn("engine.ThreadStart(9, address(fn_00001D))", pseudocode(ir))
+        row, = [r for b in ir["blocks"] for r in b["instructions"] if "thread" in r]
+        self.assertEqual(row["thread"], c["graph"]["sites"][0])
+        self.assertEqual(analyse(demo(),threads=True)["thread_graph"]["sites"], [])
 
 
 class PoolTests(unittest.TestCase):

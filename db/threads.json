@@ -1,0 +1,801 @@
+{
+  "static": {
+    "samples": {
+      "iroseka": {
+        "summary": {
+          "sites": 39,
+          "unique_targets": 24,
+          "status": {
+            "entry": 39
+          },
+          "reach": {
+            "direct": 32,
+            "unreached": 7
+          },
+          "direct": {
+            "instructions": 900258,
+            "functions": 2182
+          },
+          "with_threads": {
+            "instructions": 914935,
+            "functions": 2233
+          }
+        },
+        "graph_sha256": "bcb9af4a4da43767ae1e8bdee883a4e734e6dabcdb207ac78ad2691117112ae9",
+        "functions": 3435,
+        "instructions": 948219,
+        "other": []
+      },
+      "irohika": {
+        "summary": {
+          "sites": 55,
+          "unique_targets": 34,
+          "status": {
+            "entry": 55
+          },
+          "reach": {
+            "direct": 52,
+            "unreached": 3
+          },
+          "direct": {
+            "instructions": 826159,
+            "functions": 2316
+          },
+          "with_threads": {
+            "instructions": 841147,
+            "functions": 2380
+          }
+        },
+        "graph_sha256": "2dd92935d3778909cc2ccd9944b9b1e1341405b0491528cf06727722877fa381",
+        "functions": 4244,
+        "instructions": 885013,
+        "other": []
+      },
+      "akaseka": {
+        "summary": {
+          "sites": 59,
+          "unique_targets": 38,
+          "status": {
+            "entry": 59
+          },
+          "reach": {
+            "direct": 53,
+            "unreached": 6
+          },
+          "direct": {
+            "instructions": 277415,
+            "functions": 1279
+          },
+          "with_threads": {
+            "instructions": 292513,
+            "functions": 1344
+          }
+        },
+        "graph_sha256": "d01d863f1836ebf554629c104e136d1f7573899687f0b4995c8cfdbbad5743b8",
+        "functions": 5096,
+        "instructions": 372925,
+        "other": []
+      },
+      "hoshi": {
+        "summary": {
+          "sites": 103,
+          "unique_targets": 60,
+          "status": {
+            "entry": 103
+          },
+          "reach": {
+            "direct": 99,
+            "unreached": 4
+          },
+          "direct": {
+            "instructions": 1083051,
+            "functions": 3100
+          },
+          "with_threads": {
+            "instructions": 1098087,
+            "functions": 3189
+          }
+        },
+        "graph_sha256": "be84f0277b1467aace80628c75588ea5d73a4769bd9c720d76514f592c51daba",
+        "functions": 4982,
+        "instructions": 1135159,
+        "other": []
+      },
+      "hoshi-eh": {
+        "summary": {
+          "sites": 62,
+          "unique_targets": 40,
+          "status": {
+            "entry": 62
+          },
+          "reach": {
+            "direct": 56,
+            "unreached": 6
+          },
+          "direct": {
+            "instructions": 428900,
+            "functions": 2137
+          },
+          "with_threads": {
+            "instructions": 442832,
+            "functions": 2204
+          }
+        },
+        "graph_sha256": "7dbd5ad2210bde6d123514d8a20c5e4b66e83ec37f4d512444d7dd0e43c9bece",
+        "functions": 5630,
+        "instructions": 511990,
+        "other": []
+      },
+      "astral": {
+        "summary": {
+          "sites": 115,
+          "unique_targets": 86,
+          "status": {
+            "entry": 114,
+            "instruction": 1
+          },
+          "reach": {
+            "direct": 110,
+            "unreached": 5
+          },
+          "direct": {
+            "instructions": 1385760,
+            "functions": 3071
+          },
+          "with_threads": {
+            "instructions": 1407302,
+            "functions": 3186
+          }
+        },
+        "graph_sha256": "3a2a1aa17ada99bba2e8e14ad98ebbdb5b5a825afaafd0d9fdf1ac07715138f2",
+        "functions": 6230,
+        "instructions": 1472252,
+        "other": [
+          {
+            "at": 1790963,
+            "owner": 1521101,
+            "slot": 9,
+            "target": 2396078,
+            "status": "instruction",
+            "reach": "direct",
+            "container": "nil",
+            "delta": 0,
+            "next_yield": {
+              "site": 1790963,
+              "status": "path",
+              "at": 266059,
+              "steps": 41,
+              "calls": 5,
+              "branches": 5
+            }
+          }
+        ]
+      },
+      "finale": {
+        "summary": {
+          "sites": 165,
+          "unique_targets": 128,
+          "status": {
+            "entry": 163,
+            "interior": 2
+          },
+          "reach": {
+            "direct": 89,
+            "unreached": 76
+          },
+          "direct": {
+            "instructions": 536455,
+            "functions": 2443
+          },
+          "with_threads": {
+            "instructions": 558673,
+            "functions": 2533
+          }
+        },
+        "graph_sha256": "795dbaeb8ba5c250818ad021022f4a7e83d40ba2d29241a83da3ebb39dc4240b",
+        "functions": 8389,
+        "instructions": 692846,
+        "other": [
+          {
+            "at": 1471470,
+            "owner": 1439977,
+            "slot": 9,
+            "target": 1642064,
+            "status": "interior",
+            "reach": "direct",
+            "container": "str",
+            "delta": 29,
+            "next_yield": {
+              "site": 1471470,
+              "status": "path",
+              "at": 369117,
+              "steps": 172,
+              "calls": 5,
+              "branches": 21
+            }
+          },
+          {
+            "at": 1529454,
+            "owner": 1439977,
+            "slot": 9,
+            "target": 1642064,
+            "status": "interior",
+            "reach": "direct",
+            "container": "str",
+            "delta": 29,
+            "next_yield": {
+              "site": 1529454,
+              "status": "path",
+              "at": 369117,
+              "steps": 102,
+              "calls": 5,
+              "branches": 11
+            }
+          }
+        ]
+      }
+    },
+    "totals": {
+      "sites": 598,
+      "entries": 595,
+      "other": 3,
+      "targets": 410,
+      "reachable": 491,
+      "functions": 38006,
+      "instructions": 6018404,
+      "direct_instructions": 5437998,
+      "direct_functions": 16528,
+      "with_threads_instructions": 5555489,
+      "with_threads_functions": 17069
+    }
+  },
+  "synthetic": {
+    "cases": {
+      "tree": {
+        "summary": {
+          "sites": 4,
+          "unique_targets": 4,
+          "status": {
+            "entry": 4
+          },
+          "reach": {
+            "direct": 1,
+            "thread": 2,
+            "unreached": 1
+          },
+          "direct": {
+            "instructions": 15,
+            "functions": 3
+          },
+          "with_threads": {
+            "instructions": 33,
+            "functions": 6
+          }
+        },
+        "graph_sha256": "7c8ffd3282f265f52061672121e687d3f00b849678ff3e3576fee009277eaf0c",
+        "paths": [
+          {
+            "site": 14,
+            "status": "path",
+            "at": 22,
+            "steps": 9,
+            "calls": 2,
+            "branches": 0
+          },
+          {
+            "site": 42,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 55,
+            "status": "stopped",
+            "barriers": {
+              "return": 1
+            }
+          },
+          {
+            "site": 125,
+            "status": "stopped",
+            "barriers": {
+              "return": 1
+            }
+          }
+        ],
+        "steps": 33,
+        "frames": 3,
+        "starts": [
+          [
+            9,
+            29,
+            1
+          ],
+          [
+            2,
+            67,
+            0
+          ],
+          [
+            31,
+            79,
+            2
+          ]
+        ],
+        "trace_sha256": "c4452f29881f1446414b775d787882aac96a0d308019fda662cd454057bebf55"
+      },
+      "replace": {
+        "summary": {
+          "sites": 2,
+          "unique_targets": 2,
+          "status": {
+            "entry": 2
+          },
+          "reach": {
+            "direct": 2
+          },
+          "direct": {
+            "instructions": 9,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 17,
+            "functions": 3
+          }
+        },
+        "graph_sha256": "1ea86b549cd9105870256bc3e7eeb2dd8911de51f2a721ea5a09f8feb122e560",
+        "paths": [
+          {
+            "site": 17,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 30,
+            "status": "path",
+            "at": 33,
+            "steps": 1,
+            "calls": 0,
+            "branches": 0
+          }
+        ],
+        "steps": 13,
+        "frames": 2,
+        "starts": [
+          [
+            9,
+            37,
+            0
+          ],
+          [
+            9,
+            49,
+            0
+          ]
+        ],
+        "trace_sha256": "92d3a0389b187d4e8777affc38353697c726d9507ace337183b03f908e4e2190"
+      },
+      "cancel": {
+        "summary": {
+          "sites": 1,
+          "unique_targets": 1,
+          "status": {
+            "entry": 1
+          },
+          "reach": {
+            "direct": 1
+          },
+          "direct": {
+            "instructions": 8,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 12,
+            "functions": 2
+          }
+        },
+        "graph_sha256": "568d409fa6cc1ebbc1b229d55f147db94134b455d420fa5f1710ebd95f216b88",
+        "paths": [
+          {
+            "site": 17,
+            "status": "stopped",
+            "barriers": {
+              "ThreadExit": 1
+            }
+          }
+        ],
+        "steps": 8,
+        "frames": 2,
+        "starts": [
+          [
+            9,
+            32,
+            0
+          ]
+        ],
+        "trace_sha256": "0e68ca6e2fcd1556671cc2bdab93c5294e6096ae3eefe9591c53b5e602e1935f"
+      },
+      "dynamic": {
+        "summary": {
+          "sites": 1,
+          "unique_targets": 0,
+          "status": {
+            "dynamic": 1
+          },
+          "reach": {
+            "direct": 1
+          },
+          "direct": {
+            "instructions": 8,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 8,
+            "functions": 1
+          }
+        },
+        "graph_sha256": "aca3698e6d353d664c4fc9903d296d7821e900f4675f0f2422e3cb1748a088e8",
+        "paths": [
+          {
+            "site": 21,
+            "status": "path",
+            "at": 24,
+            "steps": 1,
+            "calls": 0,
+            "branches": 0
+          }
+        ],
+        "steps": 12,
+        "frames": 2,
+        "starts": [
+          [
+            7,
+            28,
+            0
+          ]
+        ],
+        "trace_sha256": "ccfa557959e66b0894ba77e05781f2499fce1948476a224d6c6e74b0a0997c36"
+      },
+      "left": {
+        "summary": {
+          "sites": 1,
+          "unique_targets": 0,
+          "status": {
+            "merged": 1
+          },
+          "reach": {
+            "direct": 1
+          },
+          "direct": {
+            "instructions": 10,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 10,
+            "functions": 1
+          }
+        },
+        "graph_sha256": "e501c209188e3ae1e5d268a3fe5f0b1e7c11084e24db46cfe688e091f6b4b0b3",
+        "paths": [
+          {
+            "site": 33,
+            "status": "path",
+            "at": 36,
+            "steps": 1,
+            "calls": 0,
+            "branches": 0
+          }
+        ],
+        "steps": 13,
+        "frames": 2,
+        "starts": [
+          [
+            3,
+            40,
+            0
+          ]
+        ],
+        "trace_sha256": "c8d089ff0b1a94a04ac00456c084d7286f670ddbf217933413fb81393f3e12d4"
+      },
+      "right": {
+        "summary": {
+          "sites": 1,
+          "unique_targets": 0,
+          "status": {
+            "merged": 1
+          },
+          "reach": {
+            "direct": 1
+          },
+          "direct": {
+            "instructions": 10,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 10,
+            "functions": 1
+          }
+        },
+        "graph_sha256": "e501c209188e3ae1e5d268a3fe5f0b1e7c11084e24db46cfe688e091f6b4b0b3",
+        "paths": [
+          {
+            "site": 33,
+            "status": "path",
+            "at": 36,
+            "steps": 1,
+            "calls": 0,
+            "branches": 0
+          }
+        ],
+        "steps": 12,
+        "frames": 2,
+        "starts": [
+          [
+            4,
+            40,
+            0
+          ]
+        ],
+        "trace_sha256": "a31b405e9b051218a28878796bcd2ab1998eeb8d55ef94d9188f9e49f85e13ff"
+      },
+      "widths": {
+        "summary": {
+          "sites": 7,
+          "unique_targets": 1,
+          "status": {
+            "entry": 3,
+            "ignored": 4
+          },
+          "reach": {
+            "direct": 7
+          },
+          "direct": {
+            "instructions": 24,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 28,
+            "functions": 2
+          }
+        },
+        "graph_sha256": "f7889c93d37ac9bc3dfeb95f712dd12dad6627e9f7d6a5b65294eddf71b5252f",
+        "paths": [
+          {
+            "site": 14,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 25,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 38,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 51,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 64,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 73,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 82,
+            "status": "path",
+            "at": 85,
+            "steps": 1,
+            "calls": 0,
+            "branches": 0
+          }
+        ],
+        "steps": 36,
+        "frames": 2,
+        "starts": [
+          [
+            1,
+            89,
+            1
+          ],
+          [
+            2,
+            89,
+            1
+          ],
+          [
+            3,
+            89,
+            1
+          ]
+        ],
+        "trace_sha256": "1632cd4e584278619f5e73d80bf73512227edc2591a2fa77260e707aeb6bd9da"
+      },
+      "reset": {
+        "summary": {
+          "sites": 3,
+          "unique_targets": 3,
+          "status": {
+            "entry": 3
+          },
+          "reach": {
+            "direct": 2,
+            "thread": 1
+          },
+          "direct": {
+            "instructions": 9,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 22,
+            "functions": 4
+          }
+        },
+        "graph_sha256": "597ccfb6198cd2ff9154844dc0de99928b15da892de8832c057042f1e9b420ac",
+        "paths": [
+          {
+            "site": 17,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 30,
+            "status": "path",
+            "at": 33,
+            "steps": 1,
+            "calls": 0,
+            "branches": 0
+          },
+          {
+            "site": 50,
+            "status": "stopped",
+            "barriers": {
+              "return": 1
+            }
+          }
+        ],
+        "steps": 16,
+        "frames": 3,
+        "starts": [
+          [
+            3,
+            37,
+            0
+          ],
+          [
+            6,
+            54,
+            0
+          ],
+          [
+            0,
+            66,
+            0
+          ]
+        ],
+        "trace_sha256": "21bab7465d04a6139b0dbd1dec166fd5b8724d09708eaedbe4e7c142ffaaf41c"
+      },
+      "shape": {
+        "summary": {
+          "sites": 4,
+          "unique_targets": 0,
+          "status": {
+            "instruction": 1,
+            "interior": 1,
+            "outside": 2
+          },
+          "reach": {
+            "direct": 4
+          },
+          "direct": {
+            "instructions": 17,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 17,
+            "functions": 1
+          }
+        },
+        "graph_sha256": "f4e2bea6579b80dc7960497ba7208f337094652f13f0bbabdd1f78004deca71e",
+        "paths": [
+          {
+            "site": 28,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 41,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 54,
+            "status": "stopped",
+            "barriers": {
+              "ThreadStart": 1
+            }
+          },
+          {
+            "site": 67,
+            "status": "path",
+            "at": 70,
+            "steps": 1,
+            "calls": 0,
+            "branches": 0
+          }
+        ],
+        "steps": 0,
+        "frames": 0,
+        "starts": [],
+        "trace_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "loop": {
+        "summary": {
+          "sites": 1,
+          "unique_targets": 1,
+          "status": {
+            "entry": 1
+          },
+          "reach": {
+            "direct": 1
+          },
+          "direct": {
+            "instructions": 5,
+            "functions": 1
+          },
+          "with_threads": {
+            "instructions": 7,
+            "functions": 2
+          }
+        },
+        "graph_sha256": "2b6f155b9bf8d67fa7d8250c3282c39b7d9598cee74e3efdffbf21e88df2bfdf",
+        "paths": [
+          {
+            "site": 17,
+            "status": "stopped",
+            "barriers": {}
+          }
+        ],
+        "steps": 0,
+        "frames": 0,
+        "starts": [],
+        "trace_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "per_image": {
+      "steps": 143,
+      "sweeps": 18,
+      "starts": 15
+    }
+  }
+}
