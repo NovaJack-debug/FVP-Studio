@@ -22,6 +22,8 @@
 !/tests/graph_stage.hpp
 !/tests/graph_pattern.hpp
 !/third_party/stb_vorbis.c
+!/third_party/xiph-mdct/COPYING
+!/third_party/xiph-mdct/mdct.hpp
 !/tests/*.fvas
 !/CMakeLists.txt
 !/FVP-4K.cmd

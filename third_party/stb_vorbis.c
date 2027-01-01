@@ -1271,8 +1271,14 @@ static void compute_twiddle_factors(int n, float *A, float *B, float *C)
 static void compute_window(int n, float *window)
 {
    int n2 = n >> 1, i;
+#ifdef FVP_VORBIS_TRANSFORM
+   (void) square;
+   for (i=0; i < n2; ++i)
+      window[i] = fvp::audio::xiph::overlapWeight(i,n2);
+#else
    for (i=0; i < n2; ++i)
       window[i] = (float) sin(0.5 * M_PI * square((float) sin((i - 0 + 0.5) / n2 * 0.5 * M_PI)));
+#endif
 }
 
 static void compute_bitreverse(int n, uint16 *rev)
@@ -3371,8 +3377,14 @@ static int vorbis_decode_packet_rest(vorb *f, int *len, Mode *m, int left_start,
 
 // INVERSE MDCT
    CHECK(f);
+#ifdef FVP_VORBIS_TRANSFORM
+   (void) inverse_mdct;
+   for (i=0; i < f->channels; ++i)
+      fvp::audio::xiph::inverse(f->channel_buffers[i],n);
+#else
    for (i=0; i < f->channels; ++i)
       inverse_mdct(f->channel_buffers[i], n, f, m->blockflag);
+#endif
    CHECK(f);
 
    // this shouldn't be necessary, unless we exited on an error
@@ -3471,9 +3483,15 @@ static int vorbis_finish_frame(stb_vorbis *f, int len, int left, int right)
       if (w == NULL) return 0;
       for (i=0; i < f->channels; ++i) {
          for (j=0; j < n; ++j)
+#ifdef FVP_VORBIS_TRANSFORM
+            f->channel_buffers[i][left+j] = (float) (
+               (double) f->channel_buffers[i][left+j]*w[    j] +
+               (double) f->previous_window[i][     j]*w[n-1-j]);
+#else
             f->channel_buffers[i][left+j] =
                f->channel_buffers[i][left+j]*w[    j] +
                f->previous_window[i][     j]*w[n-1-j];
+#endif
       }
    }
 

@@ -24,7 +24,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'signals', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -32,6 +32,28 @@ frame.onload = () => {
                           'render/movie_rounded', 'display']) page(slug);
       results.push(width);
     }
+    page("signals");
+    const pcmTabs = get("pcmTabs").querySelectorAll("button");
+    const checkPcm = (s) => get("pcmValue").innerText.includes(s);
+    check(pcmTabs.length===5 && checkPcm("35,342") && checkPcm("1,229"), "loop head");
+    get("pcmPrev").click();
+    check(checkPcm("35,341") && !checkPcm("1,229"), "loop tail");
+    get("pcmReset").click();
+    check(checkPcm("1,229"), "loop reset");
+    pcmTabs[1].click();
+    get("pcmPrev").click();
+    check(checkPcm("705,596"), "ring last frame");
+    get("pcmNext").click();
+    check(!checkPcm("705,596") && checkPcm("1,400"), "ring head");
+    pcmTabs[2].click();
+    check(checkPcm("补零"), "PCM end");
+    pcmTabs[3].click();
+    check(checkPcm("32,767"), "saturation");
+    pcmTabs[4].click();
+    check(checkPcm("629") && get("pcmChart").querySelectorAll("polyline").length===1, "rounded sample");
+    get("pcmAt").value=0;
+    get("pcmAt").oninput();
+    check(get("pcmPrev").disabled && checkPcm("3,140"), "waveform left edge");
     page("sessions");
     check(get("ssStatus").innerText.includes("只重绘") && get("ssCaption").innerText.includes("5、6"),"restored frame");
     const timeline = get("ssFrames").querySelectorAll("button");

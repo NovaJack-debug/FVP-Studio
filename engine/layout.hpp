@@ -1532,6 +1532,20 @@ static_assert(offsetof(SaveInfo, hour) == 0x5);
 static_assert(offsetof(SaveInfo, minute) == 0x6);
 static_assert(offsetof(SaveInfo, labels) == 0x8);
 
+struct MdctLookup {
+    std::int32_t n; // +0x0
+    std::int32_t log2n; // +0x4
+    ptr32 trig; // +0x8
+    ptr32 bitrev; // +0xc
+    float scale; // +0x10
+};
+static_assert(sizeof(MdctLookup) == 0x14);
+static_assert(offsetof(MdctLookup, n) == 0x0);
+static_assert(offsetof(MdctLookup, log2n) == 0x4);
+static_assert(offsetof(MdctLookup, trig) == 0x8);
+static_assert(offsetof(MdctLookup, bitrev) == 0xc);
+static_assert(offsetof(MdctLookup, scale) == 0x10);
+
 struct MultibyteInfo {
     std::int32_t references; // +0x0
     std::uint32_t codePage; // +0x4

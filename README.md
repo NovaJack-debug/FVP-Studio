@@ -63,6 +63,7 @@
 | 查看字体筛选、内置名和双字节编码 | [选字与重绘](text.md#字体列表与重绘) · [C++ 模型](engine/font_catalog.hpp) · [回调记录](db/catalog.json) · [代码页分组](db/codepages.json) |
 | 复查原版显示和文字处理 | [文字流程](text.md) · [排版与等待](engine/typeset.hpp) · [外字](engine/gaiji.hpp) · [图层和文字](engine/display.hpp) · [字形计算](engine/glyph.hpp) · [字形对照测试](tests/glyphs.py) |
 | 对比 GDI 字宽、换行、纹理上传和 4K 输出 | [文字实测](text.md#系统字体与纹理上传) · [五种字体](db/fonts.json) · [八帧回读](db/textures.json) · [旧坐标适配](engine/hd_scene.hpp) |
+| 查看解码样本、长短块和舍入 | [逐样本对照](signals.md) · [原版观测](tools/signal_oracle.py) · [32 组记录](db/signals.json) |
 | 看 Ogg 循环与自然停止 | [游标实验](streams.md) · [C++ 模型](engine/stream.cpp) · [原版对照](tools/stream_oracle.py) · [逐步记录](db/streams.json) |
 | 查看声音别名、口型、渐变和影片查询 | [音视频实验](media.md) · [声音](engine/sound.hpp) · [口型](engine/lips.hpp) · [影片](engine/movie.hpp) |
 | 追踪输入、动画、局部纹理与雪花 | [输入与计时](engine/controls.hpp) · [运动](engine/motion.hpp) · [图像](engine/graph.hpp) · [局部帧](engine/parts.hpp) · [雪花](engine/snow.hpp) |
@@ -85,4 +86,4 @@
 
 当前结论对应 [1.00 中列明摘要的七个 x86 构建](https://github.com/NovaJack-debug/FVP-Studio/blob/1.00/src/Engine.cs)。同名游戏的其他发行版本可能采用不同布局。文中的“原版”指所测 FVP HD 可执行程序，“扩展”指 Studio 在独立副本内增加的行为。RFVP 属于另一套实现。
 
-欢迎通过 [Issues](https://github.com/NovaJack-debug/FVP-Studio/issues) 提供可复核的观察。建议附上游戏版本、EXE 摘要、系统缩放、目标场景尺寸、后缓冲尺寸和最小原创测试用例。请去除个人路径，不要上传游戏程序、商业脚本、图片、音频或存档。此分支中的原创说明与工具按 [MIT](LICENSE) 发布。第三方 [stb_vorbis](third_party/stb_vorbis.c) 保留原文件所附的许可条款。
+欢迎通过 [Issues](https://github.com/NovaJack-debug/FVP-Studio/issues) 提供可复核的观察。建议附上游戏版本、EXE 摘要、系统缩放、目标场景尺寸、后缓冲尺寸和最小原创测试用例。请去除个人路径，不要上传游戏程序、商业脚本、图片、音频或存档。此分支中的原创说明与工具按 [MIT](LICENSE) 发布。第三方 [stb_vorbis](third_party/stb_vorbis.c) 保留原文件所附的许可条款。[Xiph.Org 逆变换适配](third_party/xiph-mdct/README.md)遵循 [BSD 许可](third_party/xiph-mdct/COPYING)，分发二进制时请一并保留许可全文。

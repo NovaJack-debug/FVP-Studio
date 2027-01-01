@@ -892,6 +892,16 @@
     ]
   },
   {
+    "name": "MdctLookup", "size": 20, "description": "Vorbis 逆变换使用的块长、旋转系数和重排索引。",
+    "fields": [
+      {"offset":0,"type":"i32","name":"n","note":"当前音频块的样本数","evidence_rva":74446},
+      {"offset":4,"type":"i32","name":"log2n","note":"块长的二进制对数","evidence_rva":74443},
+      {"offset":8,"type":"f32*","name":"trig","note":"按三组保存的 5n/4 个单精度旋转系数","evidence_rva":74448},
+      {"offset":12,"type":"i32*","name":"bitrev","note":"n/4 个位反转索引","evidence_rva":74432},
+      {"offset":16,"type":"f32","name":"scale","note":"初始化为 4/n","evidence_rva":74834}
+    ]
+  },
+  {
     "name": "MultibyteInfo", "size": 544, "description": "原版所带 CRT 的线程多字节状态。",
     "fields": [
       {"offset":0,"type":"i32","name":"references","note":"线程和全局引用数","evidence_rva":316234},

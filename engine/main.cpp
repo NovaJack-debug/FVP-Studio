@@ -1074,13 +1074,15 @@ static void fontProbe(const std::string& family, bool detail) {
     check(count, "empty font probe");
 }
 
-static void streamProbe(std::vector<Byte> ogg, const fs::path& mode) {
+static void streamProbe(std::vector<Byte> ogg, const fs::path& mode, bool dump) {
     check(mode == "once" || mode == "loop", "expected once or loop");
     audio::Stream stream(std::move(ogg), mode == "loop");
     bool began = false, stopped = false;
+    std::vector<Byte> pcm;
     unsigned rows = 0;
     while (std::cin >> std::ws && !std::cin.eof()) {
         check(++rows <= 4096 && !stopped, "stream step limit or already stopped");
+        const auto before = stream.filled;
         std::string line, op;
         std::getline(std::cin, line);
         std::istringstream row(line);
@@ -1097,6 +1099,14 @@ static void streamProbe(std::vector<Byte> ogg, const fs::path& mode) {
             began = true;
         }
         check((row >> std::ws).eof(), "extra stream arguments");
+        if (dump) {
+            if (before != stream.filled) {
+                check(stream.filled == before + audio::Stream::chunk && stream.filled <= (64u << 20),
+                      "PCM output limit");
+                stream.appendUnlock(pcm);
+            }
+            continue;
+        }
         std::cout << "{\"tags\":";
         numbers(stream.startFrame, stream.endFrame);
         std::cout << ",\"frame\":" << stream.position << ",\"stream\":";
@@ -1115,6 +1125,7 @@ static void streamProbe(std::vector<Byte> ogg, const fs::path& mode) {
         std::cout << "]}\n";
     }
     check(began, "empty stream probe");
+    if (dump) emitBinary(pcm);
 }
 
 static WindowPump::Step windowStep(std::string line) {
@@ -1296,8 +1307,9 @@ int main(int argc, char** argv) {
             emitBinary(surface);
             return 0;
         }
-        if (command == "stream" && argc == 4) {
-            streamProbe(load(fs::path(argv[2])), fs::path(argv[3]));
+        if (command == "stream" && (argc == 4 || argc == 5)) {
+            check(argc == 4 || fs::path(argv[4]) == "--pcm", "expected --pcm");
+            streamProbe(load(fs::path(argv[2])), fs::path(argv[3]), argc == 5);
             return 0;
         }
         if ((command == "settings" || command == "settings-repack") && argc == 4) {
@@ -1584,7 +1596,7 @@ int main(int argc, char** argv) {
                          " | calibrate | device <canvas> <monitor>"
                          " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [resources...]"
                          " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [resources...]"
-                         " | stream <fixture.ogg> once|loop | mask-surface <file> <canvas> <target>"
+                         " | stream <fixture.ogg> once|loop [--pcm] | mask-surface <file> <canvas> <target>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"
                          " | settings|settings-repack <file> <system global count>"

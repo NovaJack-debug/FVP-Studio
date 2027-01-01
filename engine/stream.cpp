@@ -4,8 +4,10 @@
 #include <string_view>
 #include <utility>
 
-// The codec is an independent implementation. Only the interface to the
-// decoder and the FVP worker state machine below are reconstructed here.
+// stb handles the container, books and packets. Match the original transform
+// and overlap precision before the FVP voice writes interleaved PCM.
+#include "../third_party/xiph-mdct/mdct.hpp"
+#define FVP_VORBIS_TRANSFORM
 #define STB_VORBIS_NO_STDIO
 #define STB_VORBIS_NO_PUSHDATA_API
 #if defined(__clang__)
@@ -131,6 +133,20 @@ void Stream::refill(U32 play, U32 write, bool initial, bool lost) {
                                     : play >= stopAt && play < lastPlay)) {
         event("stop");
         state = status = 0;
+    }
+}
+
+void Stream::appendUnlock(std::vector<Byte>& pcm) const {
+    check(filled && next < capacity, "missing stream lock");
+    // Restore the logical order of the two DirectSound Lock spans. The
+    // destination is interleaved signed PCM16, including final zero fill.
+    const U32 first = (next + capacity - chunk) % capacity;
+    const auto at = pcm.size();
+    pcm.resize(at + chunk);
+    for (U32 i = 0; i < chunk; i += 2) {
+        const auto v = std::uint16_t(ring[((first + i) % capacity)/2]);
+        pcm[at+i] = Byte(v);
+        pcm[at+i+1] = Byte(v >> 8);
     }
 }
 

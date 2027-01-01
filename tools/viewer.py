@@ -14,6 +14,7 @@ from fixtures import (demo, motion_curves, thread_order, text_wait, sound_fades,
 from support import DEFAULT_MODEL, trace, digest, options  # noqa: E402
 import thread_cases  # noqa: E402
 import session_cases  # noqa: E402
+import signal_cases  # noqa: E402
 import pool_cases  # noqa: E402
 from render_cases import predictions, summary  # noqa: E402
 from device_cases import CASES as DEVICE_CASES, device_results, device_summary  # noqa: E402
@@ -50,6 +51,25 @@ def compact_plan(frame):
                 quads=quads, events=events)
 
 
+def signal_plots(model, report):
+    """Keep only a 193-frame neighborhood for each annotation. No player or encoded stream."""
+    outputs = signal_cases.predictions(model)
+    require(signal_cases.summary(outputs)["cases"] == report["cases"], "PCM replay drift")
+    warm = signal_cases.array("h", outputs["gain1"][1])
+    clip = next(i for i in range(96, len(warm)//2-96)
+                if warm[2*i] == 32767 and warm[2*i-2] < 32767)
+    plots = []
+    cfg = signal_cases.cases()
+    for key, case, center in [("jump", "cross", 35342), ("split", "cross", 1400),
+                              ("end", "once", 110250), ("clip", "gain1", clip),
+                              ("round", "mono_round", 3236)]:
+        channels = cfg[case][0][2]
+        data = signal_cases.array("h", outputs[case][1])[(center-96)*channels:(center+97)*channels]
+        plots.append(dict(key=key, case=case, center=center, tracks=[list(data[c::channels])
+                                                                 for c in range(channels)]))
+    return plots
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
@@ -58,8 +78,9 @@ def main():
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
           "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "system_cells", "sessions", "session_gpu",
-          "window", "streams", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
+          "window", "streams", "signals", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
     require(db["progress"] == report(), "regenerate progress.json first")
+    db["signalReplay"] = signal_plots(args.model.resolve(), db["signals"])
     samples = session_cases.trials(args.model.resolve())
     require(session_cases.report(samples)["cases"] == db["sessions"]["cases"],"window session replay drift")
     db["sessionReplay"] = []
@@ -202,7 +223,7 @@ def main():
     html = (ui / "index.html").read_text(encoding="utf-8")
     for token, content in (("/*STYLE*/", (ui / "app.css").read_text(encoding="utf-8")),
                            ("/*CODE*/", "\n".join((ui / file).read_text(encoding="utf-8")
-                                                  for file in ("coverage.js", "render.js", "runtime.js", "threads.js", "sessions.js", "app.js"))),
+                                                  for file in ("coverage.js", "render.js", "runtime.js", "threads.js", "sessions.js", "signals.js", "app.js"))),
                            ("/*DATA*/", payload)):
         require(html.count(token) == 1, "bad viewer template marker")
         html = html.replace(token, content)

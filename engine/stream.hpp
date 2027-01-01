@@ -32,6 +32,7 @@ public:
     void start(U32 play = 0, U32 write = 0, Reply reply = Reply::Ok);
     void tick(U32 play, U32 write, Reply reply);
     void stop();
+    void appendUnlock(std::vector<Byte>& pcm) const;
     void event(const char* name, std::initializer_list<U32> args = {}) {
         check(calls.size() < 8192, "stream event budget");
         calls.push_back({name, args});

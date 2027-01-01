@@ -28,6 +28,7 @@ import declaration_cases as names
 import pool_cases as pools
 import thread_cases as routes
 import stream_cases
+import signal_cases
 import fixtures
 import font_cases
 import catalog_cases
@@ -1000,6 +1001,102 @@ class SystemCellTests(unittest.TestCase):
         row = system_access.scan(data)
         self.assertEqual(row["totals"],dict.fromkeys(("global","gtable","setglobal","setgtable"),1))
         self.assertEqual(row["cells"][0]["role"],"text_speed")
+
+
+class SignalTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = signal_cases.predictions(MODEL)
+        cls.evidence = read_json("signals")
+
+    def test_signal_report(self):
+        for key, actual in signal_cases.summary(self.out).items():
+            self.assertEqual(self.evidence[key], actual)
+        self.assertEqual(self.evidence["verified_profiles"], read_json("verification")["verified_profiles"])
+        self.assertEqual(len(self.out), 32)
+
+    def test_native_path(self):
+        native = self.evidence["native"]
+        self.assertEqual(native["window_values"], sum(1 << k for k in range(5, 13)))
+        self.assertEqual(set(map(int, native["blocks"])), {1 << k for k in range(6, 14)})
+        calls = {int(k): n for k, n in native["native_calls_rva"].items()}
+        self.assertEqual(len(calls), 15)
+        self.assertTrue(all(n > 0 for n in calls.values()))
+        self.assertLessEqual(calls.keys(), {r["rva"] for r in read_json("core")})
+        for rva in (0x13BF0, 0x12460, 0x13990):
+            self.assertEqual(calls[rva], sum(native["blocks"].values()))
+        self.assertEqual(calls[0x15E70]+calls[0x15FE0], calls[0x171B0])
+
+    def test_mono_round(self):
+        rows, pcm = self.out["mono_round"]
+        self.assertEqual(self.evidence["native"]["rounding"],
+                         dict(case="mono_round", rva=0x8112, samples=4359, index=3236,
+                              before=628.5001220703125, after=629))
+        self.assertEqual(rows[-1]["nonzero"], 4348)
+        self.assertEqual(struct.unpack_from("<5h", pcm, 3235*2), (1102, 629, 94, -313, -504))
+        self.assertEqual(pcm[4359*2:], bytes(176400-4359*2))
+
+    def test_block_sizes(self):
+        for k in range(6, 14):
+            rows, pcm = self.out[f"n{1<<k}"]
+            end = (5*(1<<k)+17)*4
+            self.assertEqual(rows[-1]["totals"], [end, 176400])
+            self.assertEqual(pcm[end:], bytes(176400-end))
+            self.assertNotEqual(pcm[:end:4], pcm[2:end:4])
+
+    def test_signed_range(self):
+        hot = signal_cases.array("h", self.out["gain1"][1])
+        self.assertEqual((hot.count(-32768), hot.count(32767)), (2718, 2445))
+        weak = signal_cases.array("h", self.out["gain-8"][1])
+        self.assertEqual((min(weak), max(weak)), (-217, 217))
+
+    def test_channel_order_and_modes(self):
+        for switch in (0, 1):
+            for coupled in (0, 1):
+                k = f"map{switch}{coupled}"
+                # Same coefficients conveyed via separate or interleaved residue.
+                self.assertEqual(self.out[k+"0"], self.out[k+"1"])
+                self.assertNotEqual(self.out[k+"0"][1], self.out[f"map{switch}{1-coupled}0"][1])
+                self.assertNotEqual(self.out[k+"0"][1], self.out[f"map{1-switch}{coupled}0"][1])
+
+    def test_split_lock_loop(self):
+        rows, pcm = self.out["cross"]
+        self.assertIn(["unlock", 5600, 170800], rows[0]["calls"])
+        once = self.out["once"][1]
+        prefix, body = once[:1229*4], once[1229*4:35342*4]
+        self.assertEqual(pcm, (prefix + body*4)[:len(pcm)])
+
+    def test_loop_endpoint_and_offset(self):
+        once = self.out["once"][1]
+        self.assertEqual(self.out["tags"][1], once[:44100*4]+once[22050*4:44100*4]*4)
+        self.assertEqual(self.out["open_end"][1], (once[:65536*4]+once[16384*4:65536*4]*2)[:529200])
+
+    def test_multiple_rewinds(self):
+        rows, pcm = self.out["mono_repeat"]
+        self.assertEqual(pcm, (pcm[:65536]*9)[:len(pcm)])
+        self.assertEqual(sum(call[0] == "seek" for r in rows for call in r["calls"]), 9)
+
+    def test_lost_does_not_advance(self):
+        rows, pcm = self.out["mid_loss"]
+        self.assertEqual([r["totals"][1] for r in rows], [176400, 176400, 176400, 352800, 529200, 529200])
+        self.assertEqual(pcm, self.out["once"][1][:len(pcm)])
+        rows, pcm = self.out["drop"]
+        self.assertTrue(all(r["totals"] == [0, 0] for r in rows[:5]))
+        self.assertEqual(pcm, self.out["once"][1][:131072]+bytes(176400-131072))
+
+    def test_pcm_guardrails(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"测量.ogg"
+            path.write_bytes(signal_cases.build(4359, 44100, 1, ()))
+            args = ["stream", path, "once"]
+            run(MODEL, [*args, "--raw"], "expected --pcm", b"start 0 0 ok")
+            run(MODEL, [*args, "--pcm"], "already stopped", b"start 0 0 ok\nstop\nstop")
+            run(MODEL, [*args, "--pcm"], "invalid sound cursor", b"start 1 0 ok")
+
+    def test_fixture_inputs(self):
+        for kw in (dict(block=4095), dict(large=64), dict(paired=True), dict(coupled=True), dict(scale=4)):
+            with self.assertRaises(ValueError):
+                signal_cases.build(4097, 44100, 1, (), **kw)
 
 
 class StreamTests(unittest.TestCase):

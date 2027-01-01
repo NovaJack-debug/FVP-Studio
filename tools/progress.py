@@ -34,7 +34,7 @@ def report():
     idle = read_json("idle")
     player,slider = read_json("player"),read_json("slider")
     sessions, session_gpu = read_json("sessions"),read_json("session_gpu")
-    streams = read_json("streams")
+    streams, signals = read_json("streams"), read_json("signals")
     fonts = read_json("fonts")
     catalog = read_json("catalog")
     pages = read_json("codepages")
@@ -155,6 +155,15 @@ def report():
     require(profiles == set(window["verified_profiles"]) and
             all(sum(row[k] for row in window["cases"]) == total
                 for k, total in window["per_image"].items()), "incomplete window probes")
+    sound = signals["per_image"]
+    native = signals["native"]
+    require(profiles == set(signals["verified_profiles"]) and
+            all(sum(row[k] for row in signals["cases"]) == total for k, total in sound.items()) and
+            all(len(row["pcm_sha256"]) == 64 and row["nonzero"] > 0 for row in signals["cases"]) and
+            sound["filled"] == sound["decoded"] + sound["padded"] == 176400*sound["unlocks"] and
+            native["window_values"] == sum(map(int, native["blocks"]))//2 == 8160 and
+            sum(native["blocks"].values()) == native["native_calls_rva"][str(0x13BF0)] and
+            all(n > 0 for n in native["native_calls_rva"].values()), "incomplete PCM probes")
     require(profiles == set(streams["verified_profiles"]) and
             all(sum(row[k] for row in streams["cases"]) == total
                 for k, total in streams["per_image"].items()) and
@@ -226,6 +235,7 @@ def report():
                 catalog_checks=catalog_checks, page_checks=page_checks,
                 texture_checks=textures["gdi"]["per_image"], texture_clips=len(textures["gdi"]["clip_cases"]),
                 text_readbacks=sum(len(textures[t]["gpu"])*5 for t in ("fixture","gdi")),
+                signal_cases=len(signals["cases"]), signal_checks=sound, transforms=sum(native["blocks"].values()),
                 stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
                 stream_scripts=len(streams["scripts"]), stream_calls=sum(streams["native_calls_rva"].values()),
                 mixed_checks=mixed["per_image"], mixed_frames=hardware["frames"],
@@ -270,6 +280,7 @@ def markdown(r):
         f"- [窗口启动与读档](sessions.md)每作重放 {r['sessions']['boots']} 次启动、{r['sessions']['steps']} 轮消息和 {r['sessions']['frames']} 次呈现，逐字节核对 {r['sessions']['files']} 份系统文件。独立播放器每架构核对 {r['session_gpu']['captures']} 张 4K 截图的 {r['session_gpu']['pixels']:,} 个像素。",
         f"- [可交互窗口](player.md)的脚本在七个 EXE 各核对 {r['slider_records']:,} 条记录。双架构各在隐藏 Win32 窗口投递 {r['live']['messages']} 条消息、呈现 {r['live']['frames']} 帧，另测 {r['live_clock']} 帧实时时钟。四个分隔位置比对 {r['slider_pixels']:,} 个像素。",
         f"- [读档与消息循环](idle.md)每作 {r['idle_cases']} 组、{r['idle_checks']['steps']} 轮，在同一调用栈内验证 {r['idle_checks']['writes']} 次写入、{r['idle_checks']['loads']} 次恢复和 {r['idle_checks']['presents']} 次画面提交。",
+        f"- 每作另跑 [{r['signal_cases']} 组非静音解码实验](signals.md)，逐字节核对 {r['signal_checks']['filled']:,} 字节，其中 {r['signal_checks']['nonzero']:,} 个非零样本。八种块长合计 {r['transforms']:,} 次逆变换。",
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",
         f"- 每作另跑 [{r['window_cases']} 组窗口实验](window.md)，共 {r['window_checks']['steps']} 轮消息循环，{r['window_checks']['sweeps']} 次脚本轮询、{r['window_checks']['presents']} 次呈现和 {r['window_checks']['resets']} 次设备重置尝试。与渲染器单项记录分开统计。",
         f"- 每作比对 [{r['slot_files']} 份原创存档](save.md)的全部 {r['slot_bytes']:,} 字节，另用替换变量检查原版读回。七作合计核过 [{r['render_records']:,} 条渲染记录](renderer.md)。",

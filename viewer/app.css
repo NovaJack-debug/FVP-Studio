@@ -285,3 +285,20 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
 .ssGrid h3{margin:0}
 @media(max-width:1100px){#ssFrames{grid-template-columns:repeat(3,minmax(0,1fr))}.ssGrid{grid-template-columns:minmax(0,1fr);gap:6px}}
 @media(max-width:460px){#ssFrames button{font-size:11px;padding:4px}}
+
+.pcmLab .line{flex-wrap:wrap}
+#pcmTabs,.pcmSlider{display:flex;align-items:center;gap:8px}
+#pcmTabs{flex-wrap:wrap;margin:17px 0}
+#pcmTabs [aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.pcmGrid{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(256px,1fr);gap:24px;align-items:start}
+.pcmGrid h3{margin:0}
+.pcmChart{border-radius:12px;background:var(--navy);overflow:hidden;cursor:crosshair}
+.pcmChart svg{display:block;width:100%;font:15px var(--mono)}
+.pcmSlider{padding:12px 0 6px}
+.pcmSlider input{accent-color:var(--green);min-width:0;flex:1}
+.pcmSlider .btn{width:36px;padding:5px}
+#pcmValue .details div{padding:6px 0}
+#pcmValue dd{font-family:var(--mono)}
+#pcmRef{margin-top:10px;overflow-wrap:anywhere}
+@media(max-width:1160px){.pcmGrid{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:540px){#pcmTabs{gap:6px}#pcmTabs .btn{padding:7px 9px}.pcmChart svg{font-size:19px}}

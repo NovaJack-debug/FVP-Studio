@@ -22,10 +22,17 @@ OBSERVE = (0x4354C0, 0x435510, 0x41A530, 0x435560, 0x4355B0, 0x435650, 0x4357F0,
 
 
 class SilentStream(SoundProbe):
+    source_bytes = staticmethod(blank)
+    run_limit = 120000000
+
+    def unlocked(self, raw):
+        require(not any(raw), "non-silent unlock")
+
     def __init__(self, image, samples, rate, channels, comments, loop, host=None, slot=0):
         r = Reference(image) if host is None else host
-        raw = blank(samples, rate, channels, comments)
-        require(len(raw) < 0x10000, "silent test size")
+        raw = self.source_bytes(samples, rate, channels, comments)
+        require(len(raw) < 0x10000, "synthetic source size")
+        self.nonzero = 0
         r.cpu.mem_map(TOP-0x100000, 0x110000, RW)
         r.cpu.mem_map(ARENA, 0x1000000, RW)
         r.cpu.mem_map(SOURCE, 0x200000, RW)
@@ -100,7 +107,7 @@ class SilentStream(SoundProbe):
         if args:
             r.pack(TOP+4, "<"+"I"*len(args), *args)
         r.regs([(ESP, TOP), (ECX, self.voice)])
-        r.run(pc, RETURN, 120000000)
+        r.run(pc, RETURN, self.run_limit)
         require(r.cpu.reg_read(ESP) == TOP+4+4*len(args), "voice stack depth")
 
     def external(self, cpu, pc, size, data):
@@ -171,8 +178,9 @@ class SilentStream(SoundProbe):
             drop = 8
         elif pc == 0x435AE7:
             n = r.word(sp+16)
-            require(a == self.current and c+n == CHUNK and not any(cpu.mem_read(b, c)) and
-                    (not n or (d == RING and not any(cpu.mem_read(d, n)))), "non-silent unlock")
+            require(a == self.current and c+n == CHUNK and RING <= b < b+c <= RING+CAPACITY
+                    and (not n or (d == RING and b+c == RING+CAPACITY)), "invalid unlock")
+            self.unlocked(bytes(cpu.mem_read(b,c)) + (bytes(cpu.mem_read(d,n)) if n else b""))
             self.filled += c+n
             self.events.append(["unlock", c, n])
             drop = 5
@@ -224,7 +232,7 @@ class SilentStream(SoundProbe):
             require(r.word(r.cpu.reg_read(ESP)) == 0, "exit code")
         else:
             self.events.append(["wait", 10])
-            r.run(0x43600B, 0x436009, 120000000)
+            r.run(0x43600B, 0x436009, self.run_limit)
 
     def dispatch(self, events=()):
         # Switch guest register sets only at the boundary of a scheduler
@@ -280,7 +288,7 @@ class SilentStream(SoundProbe):
         return dict(tags=list(r.read(v+0x340, "<II")), frame=r.word(v+0x90),
                     stream=list(r.read(v+0x358, "<IIBxxxII")), status=self.buffers[self.current][0],
                     handle=int(bool(r.word(v+0x34C))), totals=[self.decoded, self.filled],
-                    nonzero=0, calls=events)  # checked at every unlock
+                    nonzero=self.nonzero, calls=events)
 
     def release(self):
         self.invoke(0x436670)

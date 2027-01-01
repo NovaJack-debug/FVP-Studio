@@ -1,2 +1,3 @@
 /third_party/stb_vorbis.c text eol=lf
+/third_party/xiph-mdct/* text eol=lf
 /FVP-4K.cmd text eol=crlf
