@@ -2072,6 +2072,11 @@ if __name__ == "__main__":
     import thread_cases
     (output.parent / "thread-tree.hcb").write_bytes(thread_cases.tree())
     (output.parent / "thread-tree.frames").write_text(frame_text([sample(8)]*3), encoding="ascii", newline="\n")
+    import pair_cases
+    target,reference,_,_,pair_frames = pair_cases.sample_pair("inside")
+    (output.parent / "thread-target.hcb").write_bytes(target)
+    (output.parent / "thread-reference.hcb").write_bytes(reference)
+    (output.parent / "thread-target.frames").write_text(frame_text(pair_frames), encoding="ascii", newline="\n")
     import pool_cases
     for name, probe in (("pool", pool_cases.chain(3, True)), ("pool-resume", pool_cases.resume()),
                         ("pool-event", pool_cases.event_after_call())):

@@ -30,6 +30,7 @@ import idle_cases
 import declaration_cases as names
 import pool_cases as pools
 import thread_cases as routes
+import pair_cases as pairs
 import stream_cases
 import signal_cases
 import voice_cases
@@ -650,6 +651,125 @@ class ThreadGraphTests(unittest.TestCase):
         row, = [r for b in ir["blocks"] for r in b["instructions"] if "thread" in r]
         self.assertEqual(row["thread"], c["graph"]["sites"][0])
         self.assertEqual(analyse(demo(),threads=True)["thread_graph"]["sites"], [])
+
+
+class ThreadPairTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.db = read_json("thread_pairs")
+        cls.cases = pairs.predictions(MODEL)
+
+    def test_mapped_schedules(self):
+        self.assertEqual({name:c["report"] for name,c in self.cases.items()},self.db["cases"])
+        for name,n in (("nil",1),("inside",2),("valid",1)):
+            c = self.cases[name]
+            self.assertEqual([r for r in c["rows"] if "op" in r][-1]["globals"][:3],[[2,n],[2,5],[2,47]])
+            self.assertEqual([r[0] for r in self.db["native"]["starts"][name]],[5]+[9]*n)
+
+    def test_pair_redaction_and_offsets(self):
+        data,ref,clean,at,_ = pairs.sample_pair("inside")
+        report,corrected = pairs.compare(data,ref)
+        self.assertEqual(corrected,clean)
+        self.assertNotIn("short",str(report))
+        self.assertNotIn("xxx",str(report))
+        self.assertNotIn("newnew",str(report))
+        self.assertEqual([f["mapped"] for f in report["fixes"]],[at["worker"]]*2)
+        self.assertNotEqual(report["fixes"][0]["reference"],at["worker"])
+        self.assertGreater(report["controls"]["moved"],0)
+        self.assertEqual(report["changed_strings"],3)
+        allowed = {f["push"]+i for f in report["fixes"] for i in range(1,5)}
+        self.assertTrue(all(x==y or i in allowed for i,(x,y) in enumerate(zip(data,corrected,strict=True))))
+        self.assertIn(f"address(fn_{at['worker']:06X})",pseudocode(lift(corrected)))
+        second,unchanged = pairs.compare(corrected,ref)
+        self.assertEqual((second["fixes"],unchanged),([],clean))
+
+    def test_static_pair_totals(self):
+        self.assertEqual(len(set(self.db["verified_profiles"])),7)
+        self.assertEqual(self.db["totals"],dict(fixed=3,entries=598,functions=17071,instructions=5555626,
+                                                paired=2165098,controls=386047))
+        for name,target,gain in (("astral",0x21ADF0,58),("finale",0x17717E,79)):
+            report=self.db["samples"][name]
+            pair=report["pair"]
+            self.assertEqual(report["summary"]["status"],{"entry":pair["starts"]})
+            self.assertEqual(pair["after"]["instructions"]-pair["before"]["instructions"],gain)
+            self.assertEqual({(f["slot"],f["args"],f["locals"],f["mapped"]) for f in pair["fixes"]},
+                             {(9,0,1,target)})
+            self.assertEqual(report["changed_bytes"],3*len(pair["fixes"]))
+
+    def test_alternate_offsets_do_not_transfer(self):
+        for name,op,delta in (("astral","nil",0),("finale","call",3)):
+            evidence=self.db["samples"][name]["evidence"]
+            self.assertEqual(evidence["markers"]["reference"],dict(op=op,delta=delta))
+            self.assertEqual(evidence["markers"]["mapped"],dict(op="init",delta=0))
+            root,rotate,wait=evidence["nodes"]
+            self.assertEqual(root["at"],self.db["samples"][name]["pair"]["fixes"][0]["mapped"])
+            self.assertEqual(rotate["api"],dict(MotionMoveR=1,MotionMoveRTest=1))
+            self.assertEqual(wait["api"],dict(ThreadNext=1))
+
+    def test_discovery_and_cancel(self):
+        cases=self.db["native"]["discovery"]
+        self.assertEqual([c["first"] for c in cases],[None,"z.HCB","a.hcb"])
+        self.assertEqual({c["pattern"] for c in cases},{"*.hcb"})
+        self.assertEqual([c["loaded"] for c in cases],[0,1,1])
+        cancelled=self.db["native"]["cancelled"]
+        self.assertEqual(cancelled["nil"]["starts"],[[9,41,4]])
+        self.assertEqual(cancelled["inside"]["starts"],[[9,36,0]]*2)
+
+    def reject(self,data,ref,message):
+        with self.assertRaisesRegex(ValueError,message):
+            pairs.compare(data,ref)
+        with TemporaryDirectory() as tmp:
+            source,other=pairs.write_pair(Path(tmp),data,ref)
+            run(MODEL,["thread-map",source,other],expected_error=message)
+            self.assertEqual(source.read_bytes(),data)
+            self.assertEqual(other.read_bytes(),ref)
+
+    def test_valid_target_conflict(self):
+        _,ref,clean,at,_=pairs.sample_pair("inside")
+        data=bytearray(clean)
+        struct.pack_into("<I",data,at["push1"]+1,at["other"])
+        self.reject(bytes(data),ref,"conflicting valid thread")
+
+    def test_wrong_reference(self):
+        data,ref,_,at,_=pairs.sample_pair("nil")
+        self.reject(ref,data,"unconfirmed thread pair")
+        self.reject(data,data,"unconfirmed thread pair")
+        self.reject(data,pairs.sample_pair("inside")[1],"instruction count")
+        for label in ("branch","jump"):
+            changed=bytearray(data)
+            struct.pack_into("<I",changed,at[label]+1,at["worker"])
+            self.reject(bytes(changed),ref,"different control flow")
+
+    def test_dynamic_or_joined(self):
+        for data,message in ((routes.dynamic(),"unsupported thread source"),
+                             (routes.branches(False),"unconfirmed thread pair")):
+            self.reject(data,data,message)
+
+    def test_non_address_operand(self):
+        data,ref,_,at,_=pairs.sample_pair("inside")
+        changed=bytearray(data)
+        changed[at["main"]+4]=1
+        self.reject(bytes(changed),ref,"different operand")
+        changed=bytearray(data)
+        changed[at["main"]+3]=NAMES.index("f32")
+        self.reject(bytes(changed),ref,"different opcode")
+
+    def test_header_mismatch(self):
+        data,ref,_,at,_=pairs.sample_pair("nil")
+        changed=bytearray(data)
+        changed[header(data).end+8]=0
+        self.reject(bytes(changed),ref,"different script header")
+        changed=bytearray(data)
+        struct.pack_into("<I",changed,header(data).end,at["worker"])
+        self.reject(bytes(changed),ref,"different entry")
+
+    def test_cli_requires_reference(self):
+        with TemporaryDirectory() as tmp:
+            main,reference=pairs.write_pair(Path(tmp),*pairs.sample_pair("nil")[:2])
+            run(MODEL,["thread-map",main],expected_error="expected script")
+            run(MODEL,["schedule",main,"--thread-reference"],stdin=b"",expected_error="expected one")
+            options=["--thread-reference",reference]
+            run(MODEL,["schedule",main,*options,*options],stdin=b"",expected_error="expected one")
 
 
 class PoolTests(unittest.TestCase):

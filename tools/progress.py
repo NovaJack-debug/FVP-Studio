@@ -25,6 +25,7 @@ def report():
     names_report = read_json("declarations")
     pools = read_json("pools")
     threads = read_json("threads")
+    pairs = read_json("thread_pairs")
     samples = read_json("samples")
     slots = read_json("slots")
     render = read_json("renderer")
@@ -129,6 +130,22 @@ def report():
             thread_counts["entries"]==sum(r["summary"]["status"]["entry"] for r in routes.values()) and
             thread_counts["other"]==sum(len(r["other"]) for r in routes.values()),
             "incomplete thread graph")
+    matched = pairs["totals"]
+    compared = pairs["samples"]
+    require(set(pairs["verified_profiles"])==profiles and
+            set(compared)=={name for name,row in routes.items() if row["other"]} and
+            all(sample["pair"]["before"]==routes[name]["summary"]["with_threads"] and
+                sample["pair"]["after"]==sample["summary"]["with_threads"] and
+                sample["summary"]["status"]=={"entry":routes[name]["summary"]["sites"]} and
+                sample["evidence"]["markers"]["mapped"]=={"op":"init","delta":0}
+                for name,sample in compared.items()) and
+            sum(len(s["pair"]["fixes"]) for s in compared.values())==matched["fixed"]==thread_counts["other"] and
+            matched["entries"]==thread_counts["sites"] and
+            all(matched[key]==sum(compared.get(k,t)["summary"]["with_threads"][key]
+                                  for k,t in routes.items()) for key in ("instructions","functions")) and
+            matched["paired"]==sum(s["pair"]["instructions"] for s in compared.values()) and
+            matched["controls"]==sum(s["pair"]["controls"][k] for s in compared.values()
+                                     for k in ("call","jmp","jz")), "incomplete thread pairs")
     pool_samples = list(pools["cases"].values())
     pool_files = [file for test in pool_samples for file in test["slots"]]
     require(set(pools["verified_profiles"]) == profiles and
@@ -271,7 +288,7 @@ def report():
                 sites=counts(sum(sites[n] for n in known), sum(sites.values())),
                 name_tables=names_report["per_image"],name_cases=len(names_report["cases"]),
                 pools=pools["per_image"],pool_cases=len(pool_samples),
-                threads=thread_counts,thread_checks=threads["synthetic"]["per_image"],
+                threads=thread_counts,thread_checks=threads["synthetic"]["per_image"],thread_pairs=matched,
                 functions=len(read_json("functions")), layouts=len(read_json("structures")),
                 profiles=by_game, steps=verified["steps_per_image"] * len(profiles),
                 slot_files=len(slots["tests"]), slot_bytes=slots["bytes_per_image"],
@@ -324,6 +341,7 @@ def markdown(r):
         f"- 七个构建均核对了 {r['opcodes']} 条 VM 指令及 {r['registered']} 个原生注册名。共逐步对照 {r['steps']:,} 步。",
         f"- 已有行为测试的调用名为 **{ratio(r['api'])}**。包含 4 个共享空实现的名称。",
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
+        f"- [对应脚本核对](threads.md#对应脚本中的三个位置)逐条匹配 {r['thread_pairs']['paired']:,} 条指令和 {r['thread_pairs']['controls']:,} 处普通控制流。显式使用参考脚本后，{r['thread_pairs']['entries']} 处线程目标都指向函数头，静态可达 {r['thread_pairs']['functions']:,} 个函数。保留原始样本统计如下。",
         f"- [线程入口](threads.md)七作合计 {r['threads']['sites']} 处，{r['threads']['entries']} 处指向已确认函数。纳入这些入口后，主入口可沿静态路径找到的函数增加 {r['threads']['with_threads_functions']-r['threads']['direct_functions']} 个。每作另用自制脚本验证 {r['thread_checks']['starts']} 次实际启动。",
         f"- [引用与栈](pools.md)每作 {r['pool_cases']} 组，逐项比较 {r['pools']['steps']:,} 步和 {r['pools']['sweeps']} 轮结束时的对象池与完整栈字，另比对 {r['pools']['files']} 份存档共 {r['pools']['bytes']:,} 字节。与指令测试有重叠。",
         f"- [追加名称表](declarations.md)每作 {r['name_cases']} 组，读取 {r['name_tables']['declared']} 条，核对 {r['name_tables']['steps']} 步脚本。已查明存储和查重顺序，记录的具体用途待查。",

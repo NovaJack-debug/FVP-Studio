@@ -85,8 +85,9 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
 | [文字纹理尺寸](tests/text_extent.cpp) | CTest 单独核对仅有绑定、显式申请、同帧替换和沿用旧纹理四种情况。 | 不需要显卡或字体。 |
-| [离线回归](tests/test_model.py) | 235 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 246 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
+| [脚本对齐](tests/thread_pair_diff.py) | 两组合计逐条匹配 2,165,098 条指令和 386,047 处控制流。每个 EXE 另测文件选择和三份原创脚本。 | [双读取器](threads.md#对应脚本中的三个位置)核对三个目标。实际触发条件待查。 |
 | [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
 | [追加名称表](tests/declaration_diff.py) | 每作 8 组、142 条记录，对照名称查重、32 项扩容、释放顺序和实际脚本执行。 | 自制非空表，原作七份表均为空。 |
@@ -148,6 +149,7 @@ python tests/session_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/declaration_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/pool_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/thread_diff.py @games --also-model build/fvp-model-x86.exe
+python tests/thread_pair_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/window_diff.py @games
 python tests/idle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 2
 python tests/slider_diff.py @games --also-model build/fvp-model-x86.exe
@@ -167,9 +169,11 @@ python tests/text_stage_diff.py @games --also-model build/fvp-model-x86.exe
 
 最后三项使用 Windows GDI。代码页对照的 `--system` 选项另外调用 Windows 的前导字节函数。默认核对同机的原版与模型，另加 `--strict` 会比较库中记录的字体和数值。要重建文字上传记录还需提供[两组显卡日志](experiments.md#文字显卡对照)。
 
+在 `tests/thread_pair_diff.py` 后加 `--references 本篇参考.chb Finale参考.chb` 可额外比对两份已登记摘要的本地文件。省略该参数仍可逐作复核 EXE 的脚本选择和三份自制脚本。成对对照写入记录时需要两种架构和两份引用文件。
+
 静态扫描和普通离线回归只需要 Python 标准库。Capstone 用于函数索引，Unicorn 用于原版片段对照。传入全部七组目录并加 `--write` 才会更新各自负责的数据库记录。修改结构、注册或指令清单后，用 `python tools/generate.py --write` 重建头文件，再重新编译和测试。不带 `--write` 的生成器仅核对差异。确认七个样本的行为和语义表一致后，运行 `python tools/progress.py --write` 同步进度表与离线页面数据，再生成查看器。模块估计来自 [scope.json](db/scope.json)，需人工复核。
 
-[原版片段执行器](tools/oracle.py)使用隔离的 32 位内存。只将代码节映成可执行，未启动游戏进程或执行 PE 入口。登记阶段观察调用实参，代替实际分配。绑定阶段保留原版名称查找、参数比较和写表代码，用确定的 ASCII 顺序替代系统排序。文件载入从已经在内存中的原创 HCB 开始。[资源对照](tools/resources_oracle.py)提供原创 BIN 和散文件的只读内存句柄，保留原版索引查找、解压和图像上传代码。字体目录、分配器、GPU 对象和适配器枚举由测试夹具提供。常规文字对照在 GDI 接口提供合成度量与黑白位图，原版完整执行所测文字流的排版、图像外字和分帧更新。两个独立的字形函数直接使用合成掩模、颜色和缓冲进行比对。
+[原版片段执行器](tools/oracle.py)使用隔离的 32 位内存。只将代码节映成可执行，未启动游戏进程或执行 PE 入口。登记阶段观察调用实参，代替实际分配。绑定阶段保留原版名称查找、参数比较和写表代码，用确定的 ASCII 顺序替代系统排序。常规脚本测试从已在内存中的原创 HCB 开始。另有[选文件测试](tools/script_oracle.py)从文件枚举开始，操作内存中的文件名和内容。[资源对照](tools/resources_oracle.py)提供原创 BIN 和散文件的只读内存句柄，保留原版索引查找、解压和图像上传代码。字体目录、分配器、GPU 对象和适配器枚举由测试夹具提供。常规文字对照在 GDI 接口提供合成度量与黑白位图，原版完整执行所测文字流的排版、图像外字和分帧更新。两个独立的字形函数直接使用合成掩模、颜色和缓冲进行比对。
 
 [声音](tools/sound_oracle.py)和[影片](tools/movie_oracle.py)使用内存端点。声音输入是原创静音 PCM 以及测试代码生成的 Vorbis 静音流和测量信号，影片输入是测试程序生成的 RGB24 样本及到达和结束事件。另有[无声 WMV3 测试片](tests/wmv_fixture.cpp)，Windows 上用 Media Foundation 编码并用 DirectShow 解码。显卡实验可加 `--strict` 对照本机记录，不同系统滤镜可能影响解码像素。
 

@@ -161,7 +161,7 @@ def main():
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
           "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "system_cells", "sessions", "session_gpu",
-          "window", "streams", "signals", "voices", "films", "film_gpu", "wmv", "wmv_gpu", "wmv_uhd", "wmv_stream_gpu", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
+          "window", "streams", "signals", "voices", "films", "film_gpu", "wmv", "wmv_gpu", "wmv_uhd", "wmv_stream_gpu", "threads", "thread_pairs", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
     require(db["progress"] == report(), "regenerate progress.json first")
     db["filmReplay"] = movie_timeline(args.model.resolve(), db["films"], db["film_gpu"])
     db["wmvReplay"] = {}

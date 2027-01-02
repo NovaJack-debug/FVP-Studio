@@ -1,0 +1,506 @@
+{
+  "cases": {
+    "nil": {
+      "pair": {
+        "instructions": 38,
+        "functions": 5,
+        "strings": 2,
+        "changed_strings": 2,
+        "controls": {
+          "call": 1,
+          "jmp": 1,
+          "jz": 1,
+          "moved": 3
+        },
+        "starts": 2,
+        "moved_starts": 2,
+        "fixes": [
+          {
+            "at": 71,
+            "push": 66,
+            "slot": 9,
+            "old": 41,
+            "status": "instruction",
+            "reference_at": 46,
+            "reference": 141,
+            "mapped": 117,
+            "ordinal": 26,
+            "args": 0,
+            "locals": 1
+          }
+        ],
+        "before": {
+          "instructions": 25,
+          "functions": 3
+        },
+        "after": {
+          "instructions": 33,
+          "functions": 4
+        }
+      },
+      "frames": 2,
+      "steps": 33,
+      "trace_sha256": "cf3b3a050fcc415cf1123f9acd427defdaa8ddb889c005b7c0402e42bfe11ead",
+      "corrected_sha256": "ae4cb6ab56d97008e66b4d8df76703aebb069e837b7ea65c2983e2dffaf92993"
+    },
+    "inside": {
+      "pair": {
+        "instructions": 44,
+        "functions": 5,
+        "strings": 3,
+        "changed_strings": 3,
+        "controls": {
+          "call": 2,
+          "jmp": 1,
+          "jz": 1,
+          "moved": 4
+        },
+        "starts": 3,
+        "moved_starts": 3,
+        "fixes": [
+          {
+            "at": 71,
+            "push": 66,
+            "slot": 9,
+            "old": 36,
+            "status": "interior",
+            "reference_at": 46,
+            "reference": 216,
+            "mapped": 143,
+            "ordinal": 32,
+            "args": 0,
+            "locals": 1
+          },
+          {
+            "at": 97,
+            "push": 92,
+            "slot": 9,
+            "old": 36,
+            "status": "interior",
+            "reference_at": 121,
+            "reference": 216,
+            "mapped": 143,
+            "ordinal": 32,
+            "args": 0,
+            "locals": 1
+          }
+        ],
+        "before": {
+          "instructions": 31,
+          "functions": 3
+        },
+        "after": {
+          "instructions": 39,
+          "functions": 4
+        }
+      },
+      "frames": 3,
+      "steps": 50,
+      "trace_sha256": "f1fa73eba9c4319d5e02261af4feb42b65c0ba808061e1c16336190475f2c338",
+      "corrected_sha256": "5bfbedac387d83b53854b5190eb842438e961b8029f2ec90d6b3c5df54d66a09"
+    },
+    "valid": {
+      "pair": {
+        "instructions": 38,
+        "functions": 5,
+        "strings": 2,
+        "changed_strings": 2,
+        "controls": {
+          "call": 1,
+          "jmp": 1,
+          "jz": 1,
+          "moved": 3
+        },
+        "starts": 2,
+        "moved_starts": 2,
+        "fixes": [],
+        "before": {
+          "instructions": 33,
+          "functions": 4
+        },
+        "after": {
+          "instructions": 33,
+          "functions": 4
+        }
+      },
+      "frames": 2,
+      "steps": 33,
+      "trace_sha256": "cf3b3a050fcc415cf1123f9acd427defdaa8ddb889c005b7c0402e42bfe11ead",
+      "corrected_sha256": "ae4cb6ab56d97008e66b4d8df76703aebb069e837b7ea65c2983e2dffaf92993"
+    }
+  },
+  "native": {
+    "discovery": [
+      {
+        "pattern": "*.hcb",
+        "first": null,
+        "events": [
+          "find"
+        ],
+        "loaded": 0,
+        "size": 0
+      },
+      {
+        "pattern": "*.hcb",
+        "first": "z.HCB",
+        "events": [
+          "find",
+          "close-find",
+          "open",
+          "read"
+        ],
+        "loaded": 1,
+        "size": 193
+      },
+      {
+        "pattern": "*.hcb",
+        "first": "a.hcb",
+        "events": [
+          "find",
+          "close-find",
+          "open",
+          "read"
+        ],
+        "loaded": 1,
+        "size": 193
+      }
+    ],
+    "starts": {
+      "nil": [
+        [
+          5,
+          137,
+          0
+        ],
+        [
+          9,
+          117,
+          0
+        ]
+      ],
+      "inside": [
+        [
+          5,
+          163,
+          0
+        ],
+        [
+          9,
+          143,
+          0
+        ],
+        [
+          9,
+          143,
+          0
+        ]
+      ],
+      "valid": [
+        [
+          5,
+          137,
+          0
+        ],
+        [
+          9,
+          117,
+          0
+        ]
+      ]
+    },
+    "cancelled": {
+      "nil": {
+        "starts": [
+          [
+            9,
+            41,
+            4
+          ]
+        ],
+        "steps": 27,
+        "frames": 2
+      },
+      "inside": {
+        "starts": [
+          [
+            9,
+            36,
+            0
+          ],
+          [
+            9,
+            36,
+            0
+          ]
+        ],
+        "steps": 38,
+        "frames": 3
+      }
+    }
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ],
+  "samples": {
+    "astral": {
+      "sha256": "f4885f81165176e7b7103876e7c3af70be2223f6b216377e68497312e336b5c0",
+      "size": 5229159,
+      "pair": {
+        "instructions": 1472252,
+        "functions": 6230,
+        "strings": 70489,
+        "changed_strings": 64915,
+        "controls": {
+          "call": 259543,
+          "jmp": 6479,
+          "jz": 9871,
+          "moved": 257
+        },
+        "starts": 115,
+        "moved_starts": 1,
+        "fixes": [
+          {
+            "at": 1790963,
+            "push": 1790958,
+            "slot": 9,
+            "old": 2396078,
+            "status": "instruction",
+            "reference_at": 1789519,
+            "reference": 2204251,
+            "mapped": 2207216,
+            "ordinal": 693856,
+            "args": 0,
+            "locals": 1
+          }
+        ],
+        "before": {
+          "instructions": 1407302,
+          "functions": 3186
+        },
+        "after": {
+          "instructions": 1407360,
+          "functions": 3187
+        }
+      },
+      "changed_bytes": 3,
+      "summary": {
+        "sites": 115,
+        "unique_targets": 87,
+        "status": {
+          "entry": 115
+        },
+        "reach": {
+          "direct": 110,
+          "unreached": 5
+        },
+        "direct": {
+          "instructions": 1385760,
+          "functions": 3071
+        },
+        "with_threads": {
+          "instructions": 1407360,
+          "functions": 3187
+        }
+      },
+      "graph_sha256": "1076370c57eb329c8697d0b19f5899a3325aeaf236191e5314b874440a9a82fe",
+      "evidence": {
+        "markers": {
+          "old": {
+            "op": "nil",
+            "delta": 0
+          },
+          "reference": {
+            "op": "nil",
+            "delta": 0
+          },
+          "mapped": {
+            "op": "init",
+            "delta": 0
+          }
+        },
+        "nodes": [
+          {
+            "at": 2207216,
+            "args": 0,
+            "locals": 1,
+            "instructions": 59,
+            "calls": {
+              "1": 2,
+              "2": 1
+            },
+            "api": {
+              "MotionMoveRTest": 1,
+              "PrimSetRS": 2
+            }
+          },
+          {
+            "at": 399882,
+            "args": 8,
+            "locals": 0,
+            "instructions": 57,
+            "calls": {
+              "2": 1
+            },
+            "api": {
+              "MotionMoveR": 1,
+              "MotionMoveRTest": 1
+            }
+          },
+          {
+            "at": 266056,
+            "args": 0,
+            "locals": 0,
+            "instructions": 4,
+            "calls": {},
+            "api": {
+              "ThreadNext": 1
+            }
+          }
+        ]
+      }
+    },
+    "finale": {
+      "sha256": "18786447b409a2f9ee623eab5ece036e4fe78868b4cca22938a831cdf589d46d",
+      "size": 2313086,
+      "pair": {
+        "instructions": 692846,
+        "functions": 8389,
+        "strings": 24719,
+        "changed_strings": 18336,
+        "controls": {
+          "call": 92637,
+          "jmp": 6941,
+          "jz": 10576,
+          "moved": 153
+        },
+        "starts": 165,
+        "moved_starts": 2,
+        "fixes": [
+          {
+            "at": 1471470,
+            "push": 1471465,
+            "slot": 9,
+            "old": 1642064,
+            "status": "interior",
+            "reference_at": 1471493,
+            "reference": 1536372,
+            "mapped": 1536382,
+            "ordinal": 517524,
+            "args": 0,
+            "locals": 1
+          },
+          {
+            "at": 1529454,
+            "push": 1529449,
+            "slot": 9,
+            "old": 1642064,
+            "status": "interior",
+            "reference_at": 1529448,
+            "reference": 1536372,
+            "mapped": 1536382,
+            "ordinal": 517524,
+            "args": 0,
+            "locals": 1
+          }
+        ],
+        "before": {
+          "instructions": 558673,
+          "functions": 2533
+        },
+        "after": {
+          "instructions": 558752,
+          "functions": 2534
+        }
+      },
+      "changed_bytes": 6,
+      "summary": {
+        "sites": 165,
+        "unique_targets": 129,
+        "status": {
+          "entry": 165
+        },
+        "reach": {
+          "direct": 89,
+          "unreached": 76
+        },
+        "direct": {
+          "instructions": 536455,
+          "functions": 2443
+        },
+        "with_threads": {
+          "instructions": 558752,
+          "functions": 2534
+        }
+      },
+      "graph_sha256": "30c3a8b4452e69ca93c7393a3159d83805e6bc1c05fc8819230dc6e5e0458fc3",
+      "evidence": {
+        "markers": {
+          "old": {
+            "op": "str",
+            "delta": 29
+          },
+          "reference": {
+            "op": "call",
+            "delta": 3
+          },
+          "mapped": {
+            "op": "init",
+            "delta": 0
+          }
+        },
+        "nodes": [
+          {
+            "at": 1536382,
+            "args": 0,
+            "locals": 1,
+            "instructions": 80,
+            "calls": {
+              "1": 4,
+              "2": 2
+            },
+            "api": {
+              "MotionMoveRTest": 2
+            }
+          },
+          {
+            "at": 491259,
+            "args": 8,
+            "locals": 0,
+            "instructions": 57,
+            "calls": {
+              "2": 1
+            },
+            "api": {
+              "MotionMoveR": 1,
+              "MotionMoveRTest": 1
+            }
+          },
+          {
+            "at": 369114,
+            "args": 0,
+            "locals": 0,
+            "instructions": 4,
+            "calls": {},
+            "api": {
+              "ThreadNext": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "totals": {
+    "fixed": 3,
+    "entries": 598,
+    "functions": 17071,
+    "instructions": 5555626,
+    "paired": 2165098,
+    "controls": 386047
+  }
+}

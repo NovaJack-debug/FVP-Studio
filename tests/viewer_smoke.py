@@ -23,7 +23,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'films', 'films/wmv', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'threads/pairs', 'sessions', 'films', 'films/wmv', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -126,6 +126,18 @@ frame.onload = () => {
     get("profile").value="finale";get("profile").onchange();
     check(get("routeStats").innerText.includes("163") && get("routeNote").innerText.includes("172 步"),
           "thread graph for alternate script");
+    page("threads/pairs");
+    check(!get("profile").getClientRects().length,"paired page should not show unrelated profile");
+    check(get("pairCompare").innerText.includes("0x21ADF0") && get("pairAnswer").innerText.includes("已对齐"),"paired thread target");
+    get("pairMethods").children[1].click();
+    check(get("pairCompare").innerText.includes("nil"),"reference address in target");
+    get("pairCases").children[2].click();
+    check(get("pairCompare").innerText.includes("call + 3"),"second alternate site");
+    get("pairMethods").children[0].click();
+    check(get("pairCompare").innerText.includes("str + 29"),"old address in target");
+    get("pairMethods").children[2].click();
+    check(get("pairCompare").innerText.includes("0x17717E") && get("pairNodes").innerText.includes("ThreadNext") &&
+          get("pairCounts").innerText.includes("新增 79 条"),"confirmed offset and rotation");
     get("profile").value="iroseka"; get("profile").onchange();
     page("progress");
     check(get("settingsResult").innerText.includes("777"), "initial system file");

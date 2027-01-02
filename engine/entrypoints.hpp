@@ -10,6 +10,7 @@ namespace fvp {
 // This reader never starts a VM. Only unambiguous pairs of integer pushes
 // to a registered ThreadStart can contribute a new traversal edge.
 class ThreadMap {
+    friend struct ThreadPair;
     using Maybe = std::optional<std::int32_t>;
     struct Site {
         Address owner;

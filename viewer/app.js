@@ -457,14 +457,15 @@ function render(){
   $("section").textContent="FVP  /  "+section.toUpperCase();
   $("nav").innerHTML=nav.map(([key,t,,path])=>`${key==="api"?"<h3>研究索引</h3>":""}<button data-go="${key}" ${key===page?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${t}</button>`).join("");
   $("view").onclick=null;
-  $("profile").disabled=page==="trace"||page==="glyph"||page==="runtime"||page==="sessions"||page==="signals"||page==="films";
+  $("profile").disabled=page==="trace"||page==="glyph"||page==="runtime"||page==="sessions"||page==="signals"||page==="films"||(page==="threads"&&id==="pairs");
+  $("profile").parentElement.style.display=$("profile").disabled?"none":"";
   if(page==="home")home();
   else if(page==="progress")progressPage();
   else if(page==="sessions")sessionPage();
   else if(page==="films")id==="wmv"?wmvPage():filmPage();
   else if(page==="signals")id==="voices"?voicePage():signalPage();
   else if(page==="runtime")runtimePage();
-  else if(page==="threads")threadPage();
+  else if(page==="threads")id==="pairs"?threadPairPage():threadPage();
   else if(page==="glyph")glyph();
   else if(page==="display")display();
   else if(page==="render")rendererPage(id);

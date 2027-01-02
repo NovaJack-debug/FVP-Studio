@@ -213,6 +213,9 @@ def main():
     script = sub.add_parser("script")
     script.add_argument("file", type=Path)
     script.add_argument("--graph", action="store_true")
+    pair = sub.add_parser("thread-map", help="verify two layouts and report only confirmed target changes")
+    pair.add_argument("file", type=Path)
+    pair.add_argument("reference", type=Path)
     threads = sub.add_parser("threads")
     threads.add_argument("file", type=Path)
     threads.add_argument("--at", type=lambda value: int(value, 0),
@@ -227,7 +230,15 @@ def main():
     show.add_argument("file", type=Path)
     show.add_argument("--at", type=lambda value: int(value, 0))
     show.add_argument("--json", action="store_true")
+    for cmd in (show, threads):
+        cmd.add_argument("--thread-reference", type=Path, help="use corresponding thread entries in memory")
     args = parser.parse_args()
+    def input_bytes():
+        data = read_script(args.file)
+        if args.thread_reference is not None:
+            from thread_pair import compare
+            _, data = compare(data, read_script(args.thread_reference))
+        return data
     if args.command == "lookup":
         output = query(args.symbol)
     elif args.command == "script":
@@ -235,9 +246,12 @@ def main():
     elif args.command == "variables":
         from system_access import scan
         output = scan(read_script(args.file), include_all=args.all, index=args.index)
+    elif args.command == "thread-map":
+        from thread_pair import compare
+        output, _ = compare(read_script(args.file), read_script(args.reference))
     elif args.command == "threads":
         from entrypoints import first_yield
-        data = read_script(args.file)
+        data = input_bytes()
         output = analyse(data, threads=True)["thread_graph"]
         if args.at is not None:
             require(not args.summary, "choose --at or --summary")
@@ -245,7 +259,7 @@ def main():
         elif args.summary:
             output = output["summary"]
     else:
-        output = lift(read_script(args.file), args.at)
+        output = lift(input_bytes(), args.at)
         if not args.json:
             print(pseudocode(output))
             return

@@ -2,7 +2,7 @@
 
 [原版入口与调度](runtime.md) · [C++ 读取器](engine/entrypoints.hpp) · [Python 分析器](tools/entrypoints.py) · [自制脚本](tests/thread_cases.py) · [七作记录](db/threads.json)
 
-普通 `call` 直接写明目标偏移。线程启动把槽号和目标当作两个整数交给 `ThreadStart`。只统计普通调用会漏掉一部分脚本。七作一共有 598 处启动调用，其中 595 处能确认指向函数入口。按作品去重后共 410 个入口。
+普通 `call` 直接写明目标偏移。线程启动把槽号和目标当作两个整数交给 `ThreadStart`。只统计普通调用会漏掉一部分脚本。七作一共有 598 处启动调用，其中 595 处能确认指向函数入口。按作品去重后共 410 个入口。[对照两组相同指令布局的脚本](#对应脚本中的三个位置)，其余三处也能找到对应的函数。两种统计分开保留。
 
 ## 七作静态核对
 
@@ -21,7 +21,7 @@
 
 全部 598 个位置都符合相邻的 `i8`、`i32` 和 `sys` 形式。491 处存在从主入口到调用点的静态路径，其余 107 处在当前图中未找到路径。一般脚本也可能从变量取目标，或者从两个分支汇合到同一条调用。工具分别标记为 `dynamic` 和 `merged`，仅把相邻整数压栈、槽号有效、未跨越合流点且目标为 `init` 的位置记为 `entry`。重写脚本地址前应查明其余目标的用途。
 
-### 仍有三个目标需要核对
+### 原始样本中的三个偏移
 
 下表中的地址是 HCB 文件偏移。七作的 EXE 及 HCB 都按[样本摘要](db/profiles.json)匹配。两个分析器分别读取并逐项比较。这里没有执行商业脚本，也没有改写这些目标。
 
@@ -33,9 +33,48 @@
 
 三个调用点都能从主入口沿静态路径到达。继续从各调用点后面搜索，三处各有一条路径经过 5 次普通调用、抵达 `ThreadNext`，途中没有再次启动或停止线程。搜索匹配调用与返回，遇到另一处线程启动、停止、等待、睡眠、读档、退出对话框、打印或等待转场就终止该分支。搜索限制为 24 层普通调用、默认 50,000 个状态。
 
-这几条路径说明单凭调度顺序无法推断目标会被覆盖。是否存在满足这些分支条件的真实状态，以及目标为何有偏差，仍需进一步证据。模型对未确认的入口保持检查，也没有猜测替换值。
+单凭调度顺序无法推断目标会被覆盖。下文可以确认三处目标在另一份脚本中的对应关系。实际游玩的分支条件，以及导致文件差异的制作流程，仍缺少证据。
+
+## 对应脚本中的三个位置
+
+两部作品各有一份本地 `.chb` 可按 HCB 结构读取。两组不同后缀的文件逐一通过[Python 对照](tools/thread_pair.py)和独立的 [C++ 对照](engine/thread_pair.hpp)。两种架构得到了相同的对应关系。输入摘要与结果在[单独记录](db/thread_pairs.json)中。这里不推断参考文件的制作来源。
+
+| 样本 | 调用点 | 原参数 | 参考文件中的目标 | 按指令序号对应的 HCB 入口 |
+| --- | --- | --- | --- | --- |
+| 本篇 | `0x1B53F3` | `0x248FAE` | `0x21A25B` | **`0x21ADF0`** |
+| Finale | `0x1673EE` | `0x190E50` | `0x177174` | **`0x17717E`** |
+| Finale | `0x17566E` | `0x190E50` | `0x177174` | **`0x17717E`** |
+
+直接照抄参考文件的数字会把本篇的目标放在普通 `nil`，把 Finale 的目标放到 `call` 起点后 3 字节。两个文件的字符串占用长度不同。通过从零开始的指令序号 693,856 和 517,524 映射回原文件，两者均落在 `init`，参数数为 0，局部变量数为 1。
+
+| 核对项目 | 本篇 | Finale |
+| --- | ---: | ---: |
+| 操作码逐条相同 | 1,472,252 | 692,846 |
+| 内容或长度不同的字符串 | 64,915 | 18,336 |
+| 普通调用、跳转按目标序号一致 | 275,893 | 110,154 |
+| 其中目标字节偏移不同 | 257 | 153 |
+| 其余非地址操作数差异 | 0 | 0 |
+| 需要重新对应的线程参数 | 1 | 2 |
+| 内存副本实际变化字节 | 3 | 6 |
+| 新增静态可达指令 | 58 | 79 |
+
+本篇目标所在函数有 59 条指令，直接调用 `PrimSetRS` 两次和 `MotionMoveRTest` 一次。Finale 的函数有 80 条指令，直接调用 `MotionMoveRTest` 两次。两边都能追到一个有八个参数的旋转控制函数，里面调用 `MotionMoveR`、`MotionMoveRTest`，再经四条指令的小函数抵达 `ThreadNext`。这些联系支持图层旋转和逐轮等待的解释。函数范围按相邻两个 `init` 划分，其中有的指令没有从入口到达的静态路径。
+
+合计匹配 2,165,098 条指令和 386,047 处普通控制流。原始记录保留 595 / 598。显式采用参考脚本的对应关系后，七作 598 处目标均可定位，去重后 412 个。主入口加线程的静态可达总计为 17,071 个函数、5,555,626 条指令，较原数据增加两个函数和 137 条指令。
+
+### 如何避免误改
+
+- 模式、全局数量、导入顺序和主入口序号必须一致。暂不接受含扩展声明的脚本。每份脚本最多比较 8,388,608 条指令。
+- 逐条验证操作码、普通操作数和所有 `call`、`jmp`、`jz` 的目标序号。字符串可有不同内容和长度。两份脚本的启动位置必须一一对应。
+- 只处理同一基本块内直接压入槽号、`i32` 目标的启动调用。动态、分支合流、越界、参考入口无效或者已有函数头冲突时拒绝整组映射。逐条复查映射后的可达状态。
+- `thread-map` 只输出结构和对应地址。显式指定 `--thread-reference` 时，模型才在当前进程的内存副本中采用对应地址。不写回脚本，不移动字符串，不更改已读偏移。默认遇到无效入口仍会停止。
+
 
 ## 原版 EXE 实测
+
+[加载对照](tools/script_oracle.py)从 `Engine::LoadHcb` 的入口 RVA `0x38EB0` 开始，跟踪到读完导入表和追加名称数。七作都在 `0x38EF7` 调用 `FindFirstFileA` 查询 `*.hcb`，随后关闭枚举并以读共享方式调用 `FileBuffer::ReadAll`。这是 Windows 返回的首个匹配项。把枚举顺序颠倒，实际打开的名字也随之切换。只提供 `.chb` 时进入无匹配分支。文件名、字节和 Win32 调用结果由内存替身提供，原版执行选择、分配调用、读取与导入绑定。未测试外部启动器的路径重定向，未执行商业脚本。
+
+[七作成对测试](tests/thread_pair_diff.py)每作另有三份自制脚本，覆盖落在 `nil`、落在字符串内部、原本就指向函数头三类输入。映射后在原版中执行 116 步、7 轮，对照独立模型每步的栈、变量、对象池与线程。当父线程立即取消 9 号线程的启动请求时，还能检查三次原始目标而不执行这些位置。原版 `Thread::Start` 把传入值保留为 PC，并按下一字节预留栈槽。所测路径没有重新定位目标。
 
 原版 `ThreadStart` 的 RVA 为 `0x37C00`。它检查两个整数标签和 0 至 31 的槽号。选择 0 号槽会先终止活动任务。调用点 `0x37C57` 交给 `Thread::Start`，在 `0x45438` 可核对目标 PC 及按函数形参个数预留的初始 SP。
 
@@ -53,9 +92,13 @@ python -S tests/fixtures.py
 python -S tools/read.py threads build/thread-tree.hcb --summary
 python -S tools/read.py threads build/thread-tree.hcb --at 0xE
 python -S tools/read.py lift build/thread-tree.hcb
+python -S tools/read.py thread-map build/thread-target.hcb build/thread-reference.hcb
+python -S tools/read.py lift build/thread-target.hcb --thread-reference build/thread-reference.hcb
+build/fvp-model.exe thread-map build/thread-target.hcb build/thread-reference.hcb
+Get-Content build/thread-target.frames | build/fvp-model.exe schedule build/thread-target.hcb --thread-reference build/thread-reference.hcb --references
 build/fvp-model.exe threads build/thread-tree.hcb
 Get-Content build/thread-tree.frames | build/fvp-model.exe schedule build/thread-tree.hcb --references
 python -S tools/viewer.py
 ```
 
-打开 `build/FVP-Engine-Research.html` 的「线程与引用」。上方选择脚本并点线程号，查看它实际执行的指令。中间随作品切换静态统计。下方用三次快照比较[嵌套表释放和复用](pools.md)。离线页只带原创演示、聚合结果和待核对位置。
+打开 `build/FVP-Engine-Research.html` 的「线程与引用」。点「核对三处线程偏移」查看原始目标、照抄参考数值和按指令序号对齐的差别。上方选择脚本并点线程号，查看它实际执行的指令。中间随作品切换静态统计。下方用三次快照比较[嵌套表释放和复用](pools.md)。离线页只带原创演示、聚合结果和待核对位置。

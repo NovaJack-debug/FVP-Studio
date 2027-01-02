@@ -1,6 +1,6 @@
 #include "vm.hpp"
 #include "references.hpp"
-#include "entrypoints.hpp"
+#include "thread_pair.hpp"
 #include "layout.hpp"
 #include "glyph.hpp"
 #include "text_layer.hpp"
@@ -1423,6 +1423,21 @@ int main(int argc, char** argv) {
                         unsigned(number(fs::path(argv[4]).string())), command == "slot-repack");
             return 0;
         }
+        if (command=="thread-map") {
+            check(argc==4, "expected script and reference script");
+            Program program(load(fs::path(argv[2])));
+            ThreadPair(program,Program(load(fs::path(argv[3])))).write(std::cout);
+            return 0;
+        }
+        std::optional<fs::path> threadReference;
+        auto pairScript = [&](Program& code) {
+            if (threadReference) (void)ThreadPair(code,Program(load(*threadReference)));
+        };
+        auto script = [&]() {
+            Program code(load(fs::path(argv[2])));
+            pairScript(code);
+            return code;
+        };
         Images images, sheets;
         std::size_t imageBytes = 0;
         Resources resources;
@@ -1430,6 +1445,11 @@ int main(int argc, char** argv) {
         TextOptions textOptions;
         auto addOptions = [&](int& i) {
             const fs::path arg(argv[i]);
+            if (arg == "--thread-reference") {
+                check(!threadReference && ++i<argc,"expected one thread reference");
+                threadReference=fs::path(argv[i]);
+                return true;
+            }
             if (arg == "--catalog" || arg == "--system-fonts") {
                 check(++i < argc, "missing catalog argument");
                 textOptions.add(arg, fs::path(argv[i]));
@@ -1558,6 +1578,7 @@ int main(int argc, char** argv) {
             check(!player.hd || render::equal(player.canvas,{1920,1080}),"align-2x needs 1080p script");
             check(family.empty() || !textOptions.supplied,"choose a single font source");
             movie.validateClips();
+            pairScript(code);
             auto runtime = makePlayer(code, player);
             auto& h = runtime->host();
             h.resources = std::move(resources);
@@ -1590,12 +1611,12 @@ int main(int argc, char** argv) {
                 else if (opt == "--graph-pixels" || opt == "--graph-updates") {
                     check(capture == GraphCapture::Layout, "choose one Graph detail level");
                     capture = opt == "--graph-pixels" ? GraphCapture::Pixels : GraphCapture::Summary;
-                } else check(startupArg(i,opt) || ((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose" ||
+                } else check(startupArg(i,opt) || ((opt == "--thread-reference" || opt == "--bin" || opt == "--fallback-bin" || opt == "--loose" ||
                             opt == "--movie-rgb" || opt == "--movie-wmv" || opt == "--movie-times" ||
                             opt == "--movie-events") && addOptions(i)),
                             "expected --hold, settings or resource mount");
             }
-            pump(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
+            pump(script(), parseResolution(fs::path(argv[3]).string()),
                  parseResolution(fs::path(argv[4]).string()), hold, std::move(resources), capture, startup, std::move(movie));
             return 0;
         }
@@ -1604,7 +1625,7 @@ int main(int argc, char** argv) {
             for (int i = 4; i < argc; ++i) {
                 if (!addOptions(i)) args.push_back(fs::path(argv[i]).string());
             }
-            scene(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
+            scene(script(), parseResolution(fs::path(argv[3]).string()),
                   args, std::move(images), std::move(sheets), std::move(resources),
                   std::move(movie), command == "sequence", textOptions);
             return 0;
@@ -1727,8 +1748,9 @@ int main(int argc, char** argv) {
         if (argc < 3 || (command != "inspect" && command != "threads" && command != "trace" && command != "frames"
                          && command != "schedule" && command != "slot-export" && command != "display"
                          && command != "settings-export" && command != "settings-boot")
-            || ((command == "inspect" || command == "threads") && argc != 3)) {
-            std::cerr << "Usage: fvp-model modes | inspect|threads <file.hcb> | display <mode> [WxH ...]"
+            || ((command == "inspect" || command == "threads") && argc != 3 &&
+                !(argc==5 && fs::path(argv[3])=="--thread-reference"))) {
+            std::cerr << "Usage: fvp-model modes | thread-map <file.hcb> <reference.hcb> | inspect|threads <file.hcb> [--thread-reference FILE] | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
                          " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
                          " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
@@ -1807,7 +1829,7 @@ int main(int argc, char** argv) {
             display(number(fs::path(argv[2]).string()), available);
             return 0;
         }
-        const Program program(load(fs::path(argv[2])));
+        const Program program = script();
         if (command == "threads") {
             ThreadMap(program).write(std::cout);
             return 0;
