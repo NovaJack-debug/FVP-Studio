@@ -183,6 +183,7 @@ struct Display {
     std::array<int, 3> camera{};
     Dissolve dissolve{};
     std::array<Snow, 2> snow;
+    bool devicePrecision = false; // x87 precision after the 0x24 D3D9 CreateDevice
 
     Display() {
         palette[1] = 0xff000000u;

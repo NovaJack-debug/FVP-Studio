@@ -570,7 +570,7 @@
         0,
         0
       ],
-      "signature": "9a1162b32868acba90831fb9645b04d3c546328f80ad6cb375f95e2c592272ae"
+      "signature": "deaee9f26807802294be492a646fa3b6b2670d949a37d1de2a4c869148cd1966"
     },
     "snow_off": {
       "records": 35,
@@ -647,7 +647,7 @@
         0,
         0
       ],
-      "signature": "33d6093e34f637fc02931aba8df80c4dbe6f0f02b92d36e876a580c29813dc6d"
+      "signature": "d1439341a82bcebf64d80a891efaf6ec511e1febf54e2dfd1396d27d80c323d2"
     },
     "moving_1000": {
       "records": 91,
@@ -3694,8 +3694,8 @@
       "offset": 12
     }
   ],
-  "xy_tolerance_px": 0.0009765625,
-  "max_xy_error_px": 0.0001220703125,
+  "xy_tolerance_px": 0.0,
+  "max_xy_error_px": 0.0,
   "verified_profiles": [
     "iroseka",
     "irohika",

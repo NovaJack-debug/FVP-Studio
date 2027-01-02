@@ -18,6 +18,12 @@ struct Flake {
 
 struct Snow {
     bool running = false;
+    // Standalone VM probes do not create a device. Scene and window paths
+    // observe the reduced significand of the original 32-bit D3D9 host.
+    bool devicePrecision = false;
+    double arithmetic(double x) const {
+        return devicePrecision ? double(float(x)) : x;
+    }
     int width = 0, height = 0, graph = 0, cellW = 0, cellH = 0, cells = 0;
     int nearZ = 0, farZ = 0, midZ = 0, count = 0;
     int vy = 0, vx = 0, vz = 0, jitter = 0;
@@ -44,7 +50,7 @@ struct Snow {
         }
         const float scale = 1000.f / f.depth;
         auto coord = [&](int length, int cell) {
-            const double extent = cell * 0.5 * scale;
+            const double extent = arithmetic(cell * 0.5 * scale);
             const float low = float(-extent);
             const float range = float(length + extent) - low;
             return std::fmod(float(nextRandom(seed)), range) + low;
@@ -54,7 +60,7 @@ struct Snow {
         f.sprite = nextRandom(seed) % cells;
     }
 
-    void configure(const Value* a, Size canvas, std::uint32_t& seed) {
+    void configure(const Value* a, Size canvas, std::uint32_t& seed, bool device) {
         constexpr int limits[][2] = {
             {0,4096}, {0,4096}, {0,4095}, {2,64}, {2,64}, {1,16}, {10,10000}, {10,10000},
             {1,1024}, {-4096,4096}, {-4096,4096}, {-4096,4096}, {0,1024}
@@ -79,12 +85,13 @@ struct Snow {
         farAlpha = within(a[15], 0, 255) ? a[15].integer() : 255;
         midZ = within(a[16], 10, 10000) ? a[16].integer() : nearZ;
         midAlpha = within(a[17], 0, 255) ? a[17].integer() : nearAlpha;
-        populate(canvas, seed);
+        populate(canvas, seed, device);
     }
 
     // Load saves the parameters, then seeds fresh particles from the current
     // random stream. Individual positions are not part of a snow record.
-    void populate(Size canvas, std::uint32_t& seed) {
+    void populate(Size canvas, std::uint32_t& seed, bool device) {
+        devicePrecision = device;
         flakes.resize(count);
         order.resize(count);
         std::iota(order.begin(), order.end(), 0);
@@ -93,12 +100,12 @@ struct Snow {
     }
 
     // Keep the single-precision stores between the original x87 operations.
-    static void project(Flake& f, Size screen, float delta) {
+    void project(Flake& f, Size screen, float delta) const {
         if (delta == 0) return;
         const float oldScale = 1000.f / f.depth;
         f.depth += delta;
         check(f.depth != 0, "unsupported snow depth crossing");
-        const double ratio = double(1000.f / f.depth) / oldScale;
+        const double ratio = arithmetic(double(1000.f / f.depth) / oldScale);
         auto move = [ratio](float n, float center) {
             return center + float((n - center) * ratio);
         };
@@ -113,10 +120,10 @@ struct Snow {
         for (int i = 0; i < 1000000; ++i) {
             project(f, screen, float(-vz * 13.0 / 1000));
             const float scale = 1000.f / f.depth;
-            f.x += float(-vx * double(scale) * 13 / 1000);
-            f.y += float(-vy * double(scale) * 13 / 1000);
-            const double w = cellW * 0.5 * scale, h = cellH * 0.5 * scale;
-            if (f.x < -w || f.x > screen.width + w || f.y < -h || f.y > screen.height + h
+            f.x += float(arithmetic(arithmetic(-vx * double(scale)) * 13) / 1000);
+            f.y += float(arithmetic(arithmetic(-vy * double(scale)) * 13) / 1000);
+            const double w = arithmetic(cellW * 0.5 * scale), h = arithmetic(cellH * 0.5 * scale);
+            if (f.x < -w || f.x > arithmetic(screen.width + w) || f.y < -h || f.y > arithmetic(screen.height + h)
                 || f.depth < nearZ || f.depth > farZ) return;
         }
         throw std::runtime_error("snow rewind limit");
@@ -131,14 +138,14 @@ struct Snow {
         };
         for (auto& f : flakes) {
             const auto old = f;
-            project(f, screen, float(vz * double(ticks) / 1000));
+            project(f, screen, float(arithmetic(vz * double(ticks)) / 1000));
             const float scale = 1000.f / f.depth;
-            const double dt = scale * double(ticks) / 1000;
+            const double dt = arithmetic(arithmetic(scale * double(ticks)) / 1000);
             f.x += float(speed(vx) * dt);
             f.y += float(speed(vy) * dt);
-            const double w = cellW * 0.5 * scale, h = cellH * 0.5 * scale;
-            if ((old.x > f.x && f.x < -w) || (old.x < f.x && f.x > screen.width + w) ||
-                (old.y > f.y && f.y < -h) || (old.y < f.y && f.y > screen.height + h) ||
+            const double w = arithmetic(cellW * 0.5 * scale), h = arithmetic(cellH * 0.5 * scale);
+            if ((old.x > f.x && f.x < -w) || (old.x < f.x && f.x > arithmetic(screen.width + w)) ||
+                (old.y > f.y && f.y < -h) || (old.y < f.y && f.y > arithmetic(screen.height + h)) ||
                 (old.depth > f.depth && f.depth < nearZ) || (old.depth < f.depth && f.depth > farZ)) {
                 spawn(f, screen, seed);
                 rewind(f, screen);

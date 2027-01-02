@@ -166,7 +166,7 @@ struct Host {
         case Api::Snow: case Api::SnowStart: case Api::SnowStop:
             if (within(a[0], 0, 1)) {
                 auto& s = display.snow[a[0].bits];
-                if (fn.api == Api::Snow) s.configure(a, display.presentation.canvas, randomState);
+                if (fn.api == Api::Snow) s.configure(a, display.presentation.canvas, randomState, display.devicePrecision);
                 else s.running = fn.api == Api::SnowStart;
             }
             break;

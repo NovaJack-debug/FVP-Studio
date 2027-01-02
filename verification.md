@@ -4,7 +4,7 @@
 
 ## 直接看示例
 
-本地研究包的 `build` 目录包含离线页面 `FVP-Engine-Research.html`、Windows x64 和 x86 模型、D3D9 显卡探针、无声测试片生成器与原创 HCB 示例。解压后可以双击页面，不需要网络、游戏或服务器。从源码检出时，按下一节生成所需文件。
+本地研究包的 `build` 目录包含离线页面 `FVP-Engine-Research.html`、Windows x64 和 x86 模型、D3D9 显卡探针、D3DX 矩阵测试程序、无声测试片生成器与原创 HCB 示例。解压后可以双击页面，不需要网络、游戏或服务器。从源码检出时，按下一节生成所需文件。
 
 * 在「还原进度」中展开模块查看已完成和剩余工作。切换[22 份存档的 31 段字段、双线程帧号和 4K 八帧场景和八次读档呈现](save.md)，观察读档时的变量与线程变化。从「动画与线程」切换连续帧，核对移动、暂停、输入和恢复的先后关系。参见[九帧实验和输入格式](runtime.md)。
 * 在「逐步执行」里点「字号越界」。比较第 39 步和第 43 步，查看两次 TextSize 调用后的 size 和 rubySize。
@@ -24,6 +24,8 @@ C++17 模型使用标准库、[stb_vorbis 1.22](third_party/stb_vorbis.c) 和 [X
 New-Item -ItemType Directory -Force build | Out-Null
 x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -municode -s engine/main.cpp engine/stream.cpp engine/system_font.cpp engine/d3d9_presenter.cpp engine/player.cpp engine/wmv.cpp -ld3d9 -lgdi32 -luser32 -lstrmiids -lole32 -loleaut32 -luuid -o build/fvp-model.exe
 x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -s -municode tests/wmv_fixture.cpp -o build/fvp-wmv-fixture.exe -lmfplat -lmfreadwrite -lmfuuid -lole32
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -s tests/matrix_reference.cpp -o build/fvp-matrix.exe -ld3d9 -luser32
+i686-w64-mingw32-clang++ -std=c++17 -O2 -static -s tests/matrix_reference.cpp -o build/fvp-matrix-x86.exe -ld3d9 -luser32
 python tests/fixtures.py
 python tests/test_model.py
 python tools/progress.py
@@ -106,6 +108,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [Win32 播放](tests/player_gpu.py) | 双架构各 110 帧回放、26 帧实时时钟，六次 4K 截图。 | 消息只发给本进程的隐藏窗口，不改变桌面模式。 |
 | [读档和窗口联动](tests/idle_diff.py) | 每作 13 组、158 轮，交错消息、图片重载、文字上传、存读档与设备重置。 | 使用自制脚本和内存存档，过场和写入系统文件单独复核。 |
 | [消息循环](tests/window_diff.py) | 每作 28 组、239 轮，逐轮核对父子窗口、输入队列、脚本变量、声音渐变、计时、设备与绘制顺序。 | 消息与时钟由夹具提供。另在两个隐藏窗口里重放[4K 窗口样例](window.md#验证范围)。 |
+| [矩阵对照](tests/matrix_diff.py) | 七作各 65,536 个角度，276 次 D3DX 调用，另测 50,000 个坐标。 | 两种架构的辅助程序都需要本机系统目录中的 `D3DX9_31.dll` 和 D3D9 HAL。离线测试无此要求。 |
 | [渲染对照](tests/render_diff.py) | 每作 103 个独立场景，连续 9 帧、影片 8 帧、窗口切换 8 帧、两种输出的存读档各 8 帧，再用 6 组输入检查读档过场，共 31,621 条记录，另检查 3 个错误遮罩输入。 | 仿真 COM 和窗口环境，实际显卡检查另做。 |
 | [独立渲染器](presenter.md) | 模型执行自制 HCB，直接读取 BIN 与 NVSG。每种架构实测 1,182 帧，另核对 6 次位图导出。 | 隐藏窗口，仅显式启用时访问 D3D9。4K 指后缓冲。 |
 | [同帧图片和文字](mixed.md) | 每作 91 轮、11,634 条记录和 248 次文字纹理操作。每种架构另实测 84 帧 4K 和 6 张完整位图。 | 两种原版字形输入分开记录，4K 后缓冲在独立程序测量。 |
@@ -136,7 +139,8 @@ python tools/images.py @games
 python -m pip install -r tools/requirements.txt
 python tools/flow.py @games
 python tests/differential.py @games
-python tests/render_diff.py @games
+python tests/render_diff.py --also-model build/fvp-model-x86.exe --jobs 3 @games
+python tests/matrix_diff.py --jobs 3 @games
 python tests/mixed_diff.py @games --also-model build/fvp-model-x86.exe --system --strict
 python tests/cycle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 4
 python tests/graph_diff.py @games --also-model build/fvp-model-x86.exe
@@ -181,7 +185,7 @@ python tests/text_stage_diff.py @games --also-model build/fvp-model-x86.exe
 
 [原版存档测试](tools/save_oracle.py)在内存里模拟菜单和槽文件。实际执行原版快照写入和恢复时，另对照[31 段](db/save_layout.json)的边界及定长段大小。不访问用户存档或调用真实系统写入。
 
-`tools/images.py` 还需要原始图包。`tools/cg_path.py` 只做静态解析。渲染对照使用[原创输入](tests/render_cases.py)，模拟 Direct3D 接口并记录原版请求。[逐条比较](tests/render_diff.py)对 UV 按 float32 位模式核对，旋转和部分投影 XY 允许小于 1/1024 像素的误差，观测最大值 1/8192。离线摘要另将 XY 量化到 1/64 像素，便于跨编译器回归。完整复核见[显卡和副本测试](experiments.md#显卡重放与原引擎副本)。
+`tools/images.py` 还需要原始图包。`tools/cg_path.py` 只做静态解析。渲染对照使用[原创输入](tests/render_cases.py)，模拟 Direct3D 接口并记录原版请求。[逐条比较](tests/render_diff.py)按 float32 位模式核对 XY 和 UV，包含[旋转、投影和雪花](renderer.md#旋转的单位与运算顺序)。离线摘要另将 XY 量化到 1/64 像素，便于跨编译器回归。完整复核见[显卡和副本测试](experiments.md#显卡重放与原引擎副本)。
 
 ### 可选的页面和 Studio 交叉检查
 

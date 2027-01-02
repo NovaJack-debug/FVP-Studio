@@ -1,0 +1,72 @@
+{
+  "angles": {
+    "entries": 65536,
+    "radians_sha256": "9192c70f1699cc03369d9e80a89fddef09a58224ce916cd910a84786b6182089",
+    "triples_sha256": "d551968bcaf3abfed54e8f50aee8d0d601debfe7a73008cc86a8b254f61d1a77"
+  },
+  "call_inputs_sha256": "6c9f46e52bf3c228642461f4f39e9b4c019e3a734a983ee2247a45d3bb02c088",
+  "x86": {
+    "control_before": "0x8001f",
+    "control_after": "0xa001f",
+    "rotations_different": 0,
+    "examples": [],
+    "coordinates": 50000,
+    "differences_x_then_translation": 0,
+    "differences_x_then_y": 3559,
+    "native_xy_sha256": "7fb1751a4b7b833d30a8ca619dd984ffd77a5b325118efd1a1d7b8c54e5149e3",
+    "portable_xy_sha256": "7fb1751a4b7b833d30a8ca619dd984ffd77a5b325118efd1a1d7b8c54e5149e3",
+    "replayed": {
+      "operations": {
+        "M": 76,
+        "R": 22,
+        "S": 22,
+        "T": 32,
+        "V": 124
+      },
+      "bytes": 11712,
+      "different": {},
+      "peak": 0.0,
+      "expected": "a667a83c780cc6c22c1971f7accaec63eb3d82f62969e1741d0d10db677d099d",
+      "actual": "a667a83c780cc6c22c1971f7accaec63eb3d82f62969e1741d0d10db677d099d"
+    }
+  },
+  "x64": {
+    "control_before": "0x8001f",
+    "control_after": "0x8001f",
+    "rotations_different": 2,
+    "examples": [
+      -25831,
+      25831
+    ],
+    "coordinates": 50000,
+    "differences_x_then_translation": 3559,
+    "differences_x_then_y": 0,
+    "native_xy_sha256": "d77190db27a7e73e005d05f284a8e4e0ab5b8cad7e368fdc9dea3f5c658f7433",
+    "portable_xy_sha256": "7fb1751a4b7b833d30a8ca619dd984ffd77a5b325118efd1a1d7b8c54e5149e3",
+    "replayed": {
+      "operations": {
+        "M": 76,
+        "R": 22,
+        "S": 22,
+        "T": 32,
+        "V": 124
+      },
+      "bytes": 11712,
+      "different": {
+        "V": 31
+      },
+      "peak": 0.000244140625,
+      "expected": "a667a83c780cc6c22c1971f7accaec63eb3d82f62969e1741d0d10db677d099d",
+      "actual": "2da1a74b8c746bef0313f0dea7daa5184717bf2a1b20dcbb7ad81efddd99dc99"
+    }
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

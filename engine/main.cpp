@@ -443,6 +443,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     auto& d = vm->host.display;
     d.presentation.select(req.canvas, {monitor});
     d.graphCapture = edits;
+    d.devicePrecision = true;
     for (const auto& b : bindings) vm->host.declaredImages.emplace(b.slot, b.size);
     for (const auto& entry : vm->host.images)
         check(!declared.test(entry.first), "duplicate Graph slot");

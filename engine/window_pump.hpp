@@ -58,6 +58,7 @@ struct WindowPump {
         request.traceReleases = true;
         request.traceMoviePixels = !bridge;
         const auto& initial = renderer.initialize();
+        vm.host.display.devicePrecision = true;
         vm.host.display.graphCapture = bridge ? GraphCapture::Pixels : GraphCapture::Layout;
         if (bridge) bridge->submit(initial, vm.host, Bridge::Initial);
         vm.host.exitPrompt = device.screen.option80 = true;

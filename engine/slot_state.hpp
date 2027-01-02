@@ -267,7 +267,7 @@ struct SaveState {
         host.display.exitGroup = exitGroup;
         host.display.snow = snow;
         for (auto& field : host.display.snow)
-            field.populate(host.display.presentation.canvas, host.randomState);
+            field.populate(host.display.presentation.canvas, host.randomState, host.display.devicePrecision);
         host.display.dissolve.kind = 0;
         host.input.mask = mask;
         host.input.visible = cursor;

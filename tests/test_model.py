@@ -14,6 +14,7 @@ from hcb import analyse, bind
 from generate import generate, generate_layout
 from read import lift, pseudocode, query
 import render_cases as rc
+import matrix_cases as mx
 from hardware_report import validate as validate_hardware
 from device_cases import CASES as DEVICE_CASES, device_results, device_summary
 import progress
@@ -2504,6 +2505,49 @@ class MaskTests(unittest.TestCase):
         self.assertIn(["alloc", 1, 4096, 4096, 0, 2], adapted[0]["calls"])
 
 
+class MatrixTests(unittest.TestCase):
+    def test_full_rotation_table(self):
+        saved = read_json("matrices")
+        table = mx.rotation_table()
+        self.assertEqual(mx.signatures(table), saved["angles"])
+        self.assertEqual(len(table), 65536*12)
+        self.assertEqual(saved["x86"]["rotations_different"],0)
+        self.assertEqual(mx.TRIPLE.unpack_from(table,32768*12),(0,1,0))
+        self.assertAlmostEqual(mx.TRIPLE.unpack_from(table,(32768+900)*12)[0],0.7853981634,6)
+        self.assertAlmostEqual(mx.TRIPLE.unpack_from(table,(32768+1800)*12)[2],1,6)
+
+    def test_vector_order(self):
+        from hashlib import sha256
+        saved = read_json("matrices")
+        hashes = [sha256(),sha256()]
+        count = changed = 0
+        for point in mx.point_set():
+            for a,b in mx.projected(point):
+                hashes[0].update(mx.F32.pack(a))
+                hashes[1].update(mx.F32.pack(b))
+                count += 1
+                changed += a!=b
+        self.assertEqual(count,50000)
+        self.assertEqual(changed,3559)
+        for index,key in enumerate(("x86","x64")):
+            data = saved[key]
+            self.assertEqual(count,data["coordinates"])
+            self.assertEqual(hashes[index].hexdigest(),data["native_xy_sha256"])
+            self.assertEqual(hashes[0].hexdigest(),data["portable_xy_sha256"])
+            self.assertEqual(data["differences_x_then_translation"],changed if index else 0)
+            self.assertEqual(data["differences_x_then_y"],0 if index else changed)
+
+    def test_library_replay(self):
+        saved = read_json("matrices")
+        self.assertEqual(saved["verified_profiles"],read_json("renderer")["verified_profiles"])
+        data = saved["x86"]["replayed"]
+        self.assertEqual(data["different"],{})
+        self.assertEqual(data["expected"],data["actual"])
+        self.assertEqual(data["operations"],dict(M=76,R=22,S=22,T=32,V=124))
+        self.assertEqual(data["bytes"],11712)
+        self.assertEqual(data["peak"],0)
+
+
 class RendererTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -2517,7 +2561,7 @@ class RendererTests(unittest.TestCase):
         for key, value in rc.summary(self.frames).items():
             self.assertEqual(value, recorded[key], key)
         self.assertEqual(recorded["verified_profiles"], read_json("verification")["verified_profiles"])
-        self.assertLess(recorded["max_xy_error_px"], recorded["xy_tolerance_px"])
+        self.assertEqual((recorded["max_xy_error_px"],recorded["xy_tolerance_px"]),(0,0))
         schema = read_json("render_trace")
         self.assertEqual(set(schema["arguments"]), set(recorded["commands"]))
         for frame in self.frames.values():

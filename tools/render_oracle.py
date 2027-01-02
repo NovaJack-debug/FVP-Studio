@@ -8,7 +8,7 @@ import math
 import struct
 
 from unicorn import UC_HOOK_CODE, UC_PROT_EXEC, UC_PROT_READ
-from oracle import (ADAPTER, EAX, EBX, ECX, EDI, EIP, ESI, ESP, ENGINE, HEAP, MANAGER, RW, STACK,
+from oracle import (ADAPTER, EAX, EBX, ECX, EDI, EIP, ESI, ESP, ENGINE, FPCW, HEAP, MANAGER, RW, STACK,
                     TEXT, THREAD, VIDEO, Reference)
 from layout import BASE, require
 
@@ -57,6 +57,16 @@ def matrix(x, y, z, w):
 
 def mul_row(row, m):
     return [sum(a * b for a, b in zip(row, m[i::4])) for i in range(4)]
+
+
+def rounded(value):
+    return struct.unpack("<f",struct.pack("<f",value))[0]
+
+
+def vec2_transform(x, y, m):
+    # Verified against the local 32-bit D3DX9_31 export. The intermediate
+    # sum starts with x*m0 + translation, then adds the y term.
+    return [rounded(rounded(x*m[i])+m[i+12])+rounded(y*m[i+4]) for i in range(4)]
 
 
 class RenderReference(Reference):
@@ -138,8 +148,7 @@ class RenderReference(Reference):
             self.event("alloc", self.count, b, c, usage, pool)
             return self.ret(8)
         if name == "D3DXVec2Transform":
-            row = (*self.read(b, "<2f"), 0, 1)
-            self.pack(a, "<4f", *mul_row(row, self.read(c, "<16f")))
+            self.pack(a, "<4f", *vec2_transform(*self.read(b, "<2f"),self.read(c, "<16f")))
             return self.ret(3, a)
         if name == "D3DXMatrixMultiply":
             lhs, rhs = self.read(b, "<16f"), self.read(c, "<16f")
@@ -226,6 +235,9 @@ class RenderReference(Reference):
                 return self.ret(3)
             require(method == 0x40 and (a, b, c, d) == (0, 1, CHILD, 0x24), "CreateDevice")
             self.parameters("device", e)
+            # 0x24 omits D3DCREATE_FPU_PRESERVE. The 32-bit HAL probe
+            # observes a 24-bit significand after the successful creation.
+            cpu.reg_write(FPCW,cpu.reg_read(FPCW) & ~0x300)
             self.pack(f, "<I", DEVICE)
             return self.ret(7)
         if sender == OBJECTS + 20 and method in (0x34, 0x38):

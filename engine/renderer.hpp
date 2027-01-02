@@ -2,6 +2,7 @@
 #include "display.hpp"
 #include "load_fade.hpp"
 #include "movie_frame.hpp"
+#include "transform.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -367,21 +368,21 @@ class Builder {
             int alpha = s.nearAlpha;
             if (f.depth > s.nearZ) {
                 if (f.depth < s.midZ) {
-                    alpha = int(s.nearAlpha + (double(f.depth) - s.nearZ) *
-                                (s.midAlpha - s.nearAlpha) / (s.midZ - s.nearZ));
+                    alpha = int(single(float(s.nearAlpha) + single(single((f.depth - s.nearZ) *
+                                (s.midAlpha - s.nearAlpha)) / (s.midZ - s.nearZ))));
                 } else if (f.depth < s.farZ) {
-                    alpha = int(s.midAlpha + (double(f.depth) - s.midZ) *
-                                (s.farAlpha - s.midAlpha) / (s.farZ - s.midZ));
+                    alpha = int(single(float(s.midAlpha) + single(single((f.depth - s.midZ) *
+                                (s.farAlpha - s.midAlpha)) / (s.farZ - s.midZ))));
                 } else alpha = s.farAlpha;
             }
             const auto color = (U32(alpha) << 24) | 0xFFFFFFu;
             const float k = 1000.f / f.depth;
-            const double hw = (s.cellW - 1) * 0.5 * k, hh = (s.cellH - 1) * 0.5 * k;
+            const float hw = single((s.cellW - 1) * 0.5f * k), hh = single((s.cellH - 1) * 0.5f * k);
             auto corner = [&](bool right, bool bottom) {
                 const float u = float(f.sprite * s.cellW + (right ? s.cellW - 1 : 0)) / 256;
                 const float v = bottom ? float(s.cellH - 1) / 256 : 0.f;
-                return Vertex{float(f.x + (right ? hw : -hw) + req.center.offset),
-                              float(f.y + (bottom ? hh : -hh) + req.center.offset), .5f, 1, color, u, v};
+                return Vertex{single(f.x + (right ? hw : -hw)) + req.center.offset,
+                              single(f.y + (bottom ? hh : -hh)) + req.center.offset, .5f, 1, color, u, v};
             };
             add(Op::Draw);
             plan.calls.back().vertices = {corner(false, false), corner(true, false),
@@ -423,8 +424,6 @@ class Builder {
         const int u = !history && (p.flags & 1) ? p.u - image.origin.x : 0;
         const int v = !history && (p.flags & 1) ? p.v - image.origin.y : 0;
         const int w = p.flags & 1 ? p.width : s.width, h = p.flags & 1 ? p.height : s.height;
-        const float a = float(double(p.angle) / 3600. * 3.1415927410125732);
-        const float co = std::cos(a), si = std::sin(a);
         const int x0 = image.parent.x + p.x, y0 = image.parent.y + p.y;
         float kx = p.scaleX / 1000.f, ky = p.scaleY / 1000.f;
         float tx = float(x0 + pivot.x), ty = float(y0 + pivot.y);
@@ -432,13 +431,12 @@ class Builder {
             const auto eye = image.camera;
             const auto depth = std::int64_t(p.z) - eye[2];
             check(depth != 0 && p.scaleX && p.scaleY, "singular layer projection");
-            kx = float(p.scaleX / double(depth));
-            ky = float(p.scaleY / double(depth));
-            const float dx = float(x0 - eye[0] * 1000. / p.scaleX);
-            const float dy = float(y0 - eye[1] * 1000. / p.scaleY);
-            tx = dx * kx + float(req.canvas.width / 2);
-            ty = dy * ky + float(req.canvas.height / 2);
+            kx = single(float(p.scaleX) / float(depth));
+            ky = single(float(p.scaleY) / float(depth));
+            tx = Affine::projected(x0,eye[0],p.scaleX,kx,req.canvas.width/2);
+            ty = Affine::projected(y0,eye[1],p.scaleY,ky,req.canvas.height/2);
         }
+        const Affine transform(p.angle,kx,ky,tx,ty);
         const U32 diffuse = (U32(p.alpha) << 24) | 0xFFFFFFu;
         U32 id = first;
         for (int row = 0; row < rows; ++row) {
@@ -450,8 +448,7 @@ class Builder {
                 auto point = [&](int i, int j) {
                     const float dx = float(image.origin.x - pivot.x + i - u);
                     const float dy = float(image.origin.y - pivot.y + j - v);
-                    const float px = dx * (co * kx) - dy * (si * kx) + tx;
-                    const float py = dx * (si * ky) + dy * (co * ky) + ty;
+                    const float px = transform.x(dx,dy), py = transform.y(dx,dy);
                     return Vertex{px + req.center.offset, py + req.center.offset, .5f, 1, diffuse,
                                   float(i - x) / tex.width, float(j - y) / tex.height};
                 };
