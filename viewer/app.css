@@ -331,3 +331,18 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
 #filmFacts dt{white-space:normal}
 @media(max-width:1100px){#filmStrip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){#filmStrip{grid-template-columns:repeat(3,minmax(0,1fr))}#filmStrip button{font-size:11px;padding:4px}}
+
+#wmvModes,.wmvControl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#wmvModes [aria-pressed=true]{color:white;background:var(--green)}
+.wmvSamples{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:16px 0 8px}
+.wmvSamples .btn{display:block;padding:4px;min-width:0;font-size:12px}
+.wmvSamples svg,#wmvStage svg{width:100%;display:block;border-radius:4px}
+.wmvSamples .active{outline:2px solid var(--green);outline-offset:1px}
+.wmvSamples .replaced{background:#fff3d9;border-color:#be8735}
+.wmvSamples span{display:block;padding-top:4px}
+.wmvControl{margin-top:12px}
+#wmvAt{min-width:70px;width:0;flex:1;accent-color:var(--green)}
+#wmvCount{font:13px var(--mono);white-space:nowrap}
+#wmvFields dt{white-space:normal}
+@media(max-width:950px){.wmvSamples{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:460px){.wmvSamples{gap:4px}.wmvSamples .btn{padding:2px}.wmvControl .btn{padding:6px 10px}}

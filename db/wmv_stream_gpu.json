@@ -1,0 +1,213 @@
+{
+  "uhd": {
+    "source": {
+      "size": [
+        3840,
+        2160
+      ],
+      "bytes": 149299200,
+      "duration": 6000000,
+      "starts": [
+        0,
+        1000000,
+        2000000,
+        3000000,
+        4000000,
+        5000000
+      ],
+      "selected": {
+        "0": "7c55cc9156a789f80c9f06dc9e73660c4dd27237762d34b90ee14ad9ebc07b74",
+        "1": "5c5f48cdf8effa531dfd092b4db318ea9562b245148cf3a81c9410183c4a5e69",
+        "2": "420bbbdf23a5e612c36c931cffb66540bd9c683237eac21ef7607955cc37cd2a",
+        "3": "b8043f0d9f9adcd5de9a480322e06495a8cbdfcbe0008de5ffaa32b48a6f351e",
+        "4": "3aa810aff69a0e8d04a25301486989db2d98b6323d7abb8711edd0736b788ad6",
+        "5": "be31a6c8a460f9ca64998b895f6c5dfbf8eef44f25a351557572cf9c71a89cac"
+      }
+    },
+    "native": {
+      "frames": 9,
+      "resets": 0,
+      "sweeps": 7,
+      "paints": 2,
+      "messages": 2,
+      "steps": 10,
+      "last": 1,
+      "states": "fa31488858401ad4ca615552386bfbf3e633fa3070b34ba437aab676f37d8ec0",
+      "hardware": "a9e2f96544d6e205df3445fab03ce5e5a9b80f4057541a97c86b1d9102a200cc",
+      "peak_bytes": 301678592,
+      "cache": 74649600,
+      "video": {
+        "received": 7,
+        "overwritten": 0,
+        "complete": 1,
+        "seeks": 1
+      },
+      "captures": {
+        "1": "875500e4445f5bd9ff4efe7d2d4b74b116cb61964f6b7304fafe72471c925f58",
+        "2": "fa0c58fed319fdf690f6f63414988112ede5c5266d0954f9bac75b9a3aeb3e81",
+        "3": "d66fb90ed035242b98c381e2be4e2fb929b43e9cc1b90d0524663bda0eb9da14",
+        "4": "8c1819029ca0429384674eec1f0b9b1d6bff1509874ad557a2bad0713e5a0049",
+        "5": "71bfe8fce53d2925ed276723b956243367ea8a4ecd2b244f00d9f9d57534be2a",
+        "6": "8eb68c2da046c12abdd47c4ab356b906c70c59a8118ae72ff6adbb0b166bf8a4",
+        "7": "a53814092d7bf8c38ec568ab94fe7643b3d50f67cc7b0e8240058ca1427f1ef3",
+        "8": "a53814092d7bf8c38ec568ab94fe7643b3d50f67cc7b0e8240058ca1427f1ef3",
+        "9": "fa0c58fed319fdf690f6f63414988112ede5c5266d0954f9bac75b9a3aeb3e81"
+      },
+      "pixels": 74649600
+    },
+    "align": {
+      "frames": 9,
+      "resets": 0,
+      "sweeps": 7,
+      "paints": 2,
+      "messages": 2,
+      "steps": 10,
+      "last": 1,
+      "states": "542fc1c6ee4d3a02211a7a0b54fcbcfc11ae9694906b327f72ee44b29ef8046b",
+      "hardware": "fdb44cc73f8d315dc6395b4ae9a608cfafa29174da5f915fc0076ce956c3fa0a",
+      "peak_bytes": 301678592,
+      "cache": 74649600,
+      "video": {
+        "received": 7,
+        "overwritten": 0,
+        "complete": 1,
+        "seeks": 1
+      },
+      "captures": {
+        "1": "875500e4445f5bd9ff4efe7d2d4b74b116cb61964f6b7304fafe72471c925f58",
+        "2": "fa0c58fed319fdf690f6f63414988112ede5c5266d0954f9bac75b9a3aeb3e81",
+        "3": "d66fb90ed035242b98c381e2be4e2fb929b43e9cc1b90d0524663bda0eb9da14",
+        "4": "8c1819029ca0429384674eec1f0b9b1d6bff1509874ad557a2bad0713e5a0049",
+        "5": "71bfe8fce53d2925ed276723b956243367ea8a4ecd2b244f00d9f9d57534be2a",
+        "6": "8eb68c2da046c12abdd47c4ab356b906c70c59a8118ae72ff6adbb0b166bf8a4",
+        "7": "a53814092d7bf8c38ec568ab94fe7643b3d50f67cc7b0e8240058ca1427f1ef3",
+        "8": "a53814092d7bf8c38ec568ab94fe7643b3d50f67cc7b0e8240058ca1427f1ef3",
+        "9": "fa0c58fed319fdf690f6f63414988112ede5c5266d0954f9bac75b9a3aeb3e81"
+      },
+      "pixels": 74649600
+    },
+    "interrupt": {
+      "frames": 11,
+      "resets": 0,
+      "sweeps": 7,
+      "paints": 4,
+      "messages": 4,
+      "steps": 12,
+      "last": 1,
+      "states": "c88fe0c9c2c7d32803b93978eaf65627729e9a15a9b2ae9d73df27d34510b23a",
+      "hardware": "8b41f409ca7ce22d5bce9179c1ce65ea09b5cb2cdcf5f7c59565281d975084a0",
+      "peak_bytes": 41631744
+    }
+  },
+  "long": {
+    "source": {
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 132710400,
+      "duration": 48000000,
+      "starts": [
+        0,
+        1000000,
+        2000000,
+        3000000,
+        4000000,
+        5000000,
+        6000000,
+        7000000,
+        8000000,
+        9000000,
+        10000000,
+        11000000,
+        12000000,
+        13000000,
+        14000000,
+        15000000,
+        16000000,
+        17000000,
+        18000000,
+        19000000,
+        20000000,
+        21000000,
+        22000000,
+        23000000,
+        24000000,
+        25000000,
+        26000000,
+        27000000,
+        28000000,
+        29000000,
+        30000000,
+        31000000,
+        32000000,
+        33000000,
+        34000000,
+        35000000,
+        36000000,
+        37000000,
+        38000000,
+        39000000,
+        40000000,
+        41000000,
+        42000000,
+        43000000,
+        44000000,
+        45000000,
+        46000000,
+        47000000
+      ],
+      "selected": {
+        "0": "8e436e0a2ccc1967e807f1415cc2fc54d2d63c60a28db80960dc494bfb0826f8",
+        "1": "2de138460e4ad351770b13d73123a67a4f3be4b31f292ea4ada5e0e3c4debdc7",
+        "2": "53ea8cd879d8705be7d8ec07447ce3b81c353636ba0d1cd266e57132b875b595",
+        "13": "cf18de1154b0f2759e129206bdf5041b810cdb2631c253ecd2dee45c2bf41357",
+        "31": "58b374fdc017d8fa0f159715573a5302fe1f81c5391ed488d3261fb2ccd9dea9",
+        "47": "c375818cd89239496538f2ed6f5a346a70dcef0075aa4215da460b978fad4772"
+      }
+    },
+    "native": {
+      "frames": 51,
+      "resets": 0,
+      "sweeps": 49,
+      "paints": 2,
+      "messages": 2,
+      "steps": 52,
+      "last": 1,
+      "states": "802ea8a7c3e29ea81910797c08773f7238da3d925e2dc6b8c8b7bf5f6037019f",
+      "hardware": "de5b6b5d6863379cb361b91f68040147ec5fb97e77282f15ae404e59e9b45fce",
+      "peak_bytes": 37306368,
+      "cache": 8294400,
+      "video": {
+        "received": 49,
+        "overwritten": 0,
+        "complete": 1,
+        "seeks": 1
+      },
+      "captures": {
+        "1": "771fa16b358e3195e00973cb8baa582a84f3c38d9ab2218742169515211b9889",
+        "2": "a0fa347eb6e43ab4e7193c4bef95db924be2898d3097a21c82ccd3da600df34e",
+        "3": "2492c7b694bec7e7238a412bbfa207e7a529e543ce89ff719cccbb0f42addbf5",
+        "4": "196a06e09913b823c6beb8634cb2edf320e21eb44a411aff57a87f23dc22b504",
+        "15": "0341e3707e1e7417629d2f70a9bc004a8c35813241f5134df4bea4c9ba840f18",
+        "33": "0d846234d4cb1304913f6be0a3448de10a3ecb0377fdfd086c61cd83437a9bf0",
+        "49": "f5a964aa4ebf4a6497b7b845bb00bbabd0e59639ad5d6027c73a5eafec707822",
+        "50": "f5a964aa4ebf4a6497b7b845bb00bbabd0e59639ad5d6027c73a5eafec707822",
+        "51": "a0fa347eb6e43ab4e7193c4bef95db924be2898d3097a21c82ccd3da600df34e"
+      },
+      "pixels": 8294400
+    },
+    "interrupt": {
+      "frames": 11,
+      "resets": 0,
+      "sweeps": 7,
+      "paints": 4,
+      "messages": 4,
+      "steps": 12,
+      "last": 1,
+      "states": "c88fe0c9c2c7d32803b93978eaf65627729e9a15a9b2ae9d73df27d34510b23a",
+      "hardware": "9afea56ccfd4b0dfeb96069a6621473a9b632774ebb492e88e8391c2ede5e5df",
+      "peak_bytes": 12140544
+    }
+  }
+}

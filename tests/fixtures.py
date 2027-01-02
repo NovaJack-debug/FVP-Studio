@@ -2099,6 +2099,17 @@ if __name__ == "__main__":
     (output.parent / "movie-reload.hcb").write_bytes(clip.script)
     (output.parent / "movie-reload.steps").write_bytes(film_cases.messages(clip.steps))
     (output.parent / "movie-rgb24.bin").write_bytes(clip.clips["clip"].raw())
+    import timed_movies
+    (output.parent / "wmv-once.hcb").write_bytes(timed_movies.play_once())
+    clock = timed_movies.cases()["skip"][0]
+    (output.parent / "wmv-clock.hcb").write_bytes(clock.script)
+    (output.parent / "wmv-clock.steps").write_bytes(film_cases.messages(clock.steps))
+    (output.parent / "wmv-clock.bin").write_bytes(clock.clips["clip"].raw())
+    (output.parent / "wmv-clock.frames").write_text(" ".join(map(str,timed_movies.TIMES)),encoding="ascii")
+    import wmv_streams
+    uhd,_ = wmv_streams.full(wmv_streams.TestClip(output.parent,*wmv_streams.SIZES["uhd"]),film_cases.HD)
+    (output.parent / "wmv-uhd.hcb").write_bytes(uhd.script)
+    (output.parent / "wmv-uhd.steps").write_bytes(film_cases.messages(uhd.steps))
     import slider_cases
     slider_cases.write_demo(output.parent)
     import mixed_cases

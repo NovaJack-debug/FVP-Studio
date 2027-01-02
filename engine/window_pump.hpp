@@ -302,7 +302,13 @@ struct WindowPump {
         tail.clear();
         updates.clear();
         device.event("peek", {s.kind != Step::Idle});
-        if (s.kind == Step::Idle) return idle(s);
+        if (s.kind == Step::Idle) {
+            idle(s);
+            // Only replay has a supplied wall interval. Interactive playback
+            // uses the monotonic window clock, independent of VM pause/speed.
+            vm.host.movie.elapse(std::int64_t(s.elapsed)*media::Clip::ticksPerMs);
+            return;
+        }
         if (s.kind == Step::Quit) { end = 1; return; }
         device.event("accelerator", {U32(s.alt)});
         if (s.alt) {

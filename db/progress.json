@@ -1,5 +1,5 @@
 {
-  "estimated_completion": 87,
+  "estimated_completion": 88,
   "scope": [
     {
       "name": "脚本与虚拟机",
@@ -60,9 +60,9 @@
     {
       "name": "音视频",
       "weight": 10,
-      "assessment": 78,
-      "done": "256 个通道、PCM、Vorbis 流式补充与逐样本对照、四路连续写入、跨文件循环点、音量渐变与恢复、口型、4K 影片帧上传、重绘、换片、循环和读档重开",
-      "todo": "更多编码组合、真实线程竞争、混音和输出设备、影片解码与音画同步"
+      "assessment": 84,
+      "done": "256 个通道、PCM、Vorbis 流式补充与逐样本对照、四路连续写入、跨文件循环点、音量渐变与恢复、口型、4K 影片帧上传、重绘、换片、循环和读档重开、DirectShow 格式协商、WMV3 流式解码与逐帧时钟",
+      "todo": "更多编码组合、变分辨率和长片稳定性、真实线程竞争、混音和输出设备、音画同步"
     }
   ],
   "opcodes": 40,
@@ -110,8 +110,8 @@
     "sweeps": 18,
     "starts": 15
   },
-  "functions": 587,
-  "layouts": 64,
+  "functions": 595,
+  "layouts": 65,
   "profiles": {
     "iroseka": {
       "done": 5064,
@@ -300,6 +300,24 @@
     "pixels": 109977600,
     "captures": 46
   },
+  "wmv_types": 57,
+  "wmv_clock": {
+    "steps": 49,
+    "presents": 44,
+    "samples": 27,
+    "overwritten": 8,
+    "pixels": 414720,
+    "events": 2,
+    "seeks": 1
+  },
+  "wmv_uhd": {
+    "presents": 9,
+    "samples": 7,
+    "textures": 1,
+    "seeks": 1,
+    "pixels": 58060800
+  },
+  "wmv_pixels": 149299200,
   "voice_cases": 5,
   "voice_checks": {
     "sweeps": 121,

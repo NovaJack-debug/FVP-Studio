@@ -23,7 +23,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'films', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'films', 'films/wmv', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -44,6 +44,22 @@ frame.onload = () => {
     film[6].click();
     check(pixel()===11 && get("filmBack").innerText.includes("de4ceeea87") &&
           get("filmFacts").innerText.includes("1 次"),"film loop");
+    page("films/wmv");
+    const barStrip=get("wmvSamples");
+    check(barStrip.querySelectorAll("button").length===12 &&
+          barStrip.querySelectorAll(".replaced").length===4 &&
+          get("wmvTitle").innerText.includes("820 毫秒") && get("wmvFields").innerText.includes("4 张"),
+          "overwritten WMV samples");
+    get("wmvModes").querySelectorAll("button")[1].click();
+    check(get("wmvTitle").innerText.includes("1199") && get("wmvNote").innerText.includes("1,101"),
+          "WMV last timestamp");
+    get("wmvNext").click();
+    get("wmvNext").click();
+    check(get("wmvFields").innerText.includes("已结束"),"WMV completion");
+    barStrip.querySelectorAll("button")[0].click();
+    check(get("wmvTitle").innerText.includes("清屏"),"WMV pending");
+    get("wmvNext").click();
+    check(get("wmvTitle").innerText.includes("第 1 张"),"WMV first");
     page("signals/voices");
     const switches=get("voiceTabs").querySelectorAll("button");
     check(switches.length===9 && get("voiceState").innerText.includes("23,688") &&

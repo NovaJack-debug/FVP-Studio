@@ -15,6 +15,7 @@ from fixtures import (demo, motion_curves, thread_order, text_wait, sound_fades,
 from support import DEFAULT_MODEL, trace, digest, options  # noqa: E402
 import thread_cases  # noqa: E402
 import film_cases  # noqa: E402
+import timed_movies  # noqa: E402
 import session_cases  # noqa: E402
 import signal_cases  # noqa: E402
 import voice_cases  # noqa: E402
@@ -160,9 +161,17 @@ def main():
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
           "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "system_cells", "sessions", "session_gpu",
-          "window", "streams", "signals", "voices", "films", "film_gpu", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
+          "window", "streams", "signals", "voices", "films", "film_gpu", "wmv", "wmv_gpu", "wmv_uhd", "wmv_stream_gpu", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
     require(db["progress"] == report(), "regenerate progress.json first")
     db["filmReplay"] = movie_timeline(args.model.resolve(), db["films"], db["film_gpu"])
+    db["wmvReplay"] = {}
+    for key,(case,draws) in timed_movies.cases().items():
+        results=timed_movies.predict(args.model.resolve(),case,draws)
+        require(timed_movies.summary(draws,results)==db["wmv"]["raw"][key],"WMV timing changed")
+        rows=timed_movies.validate(case,draws,results)
+        db["wmvReplay"][key]=[dict(ms=d.ms,arrive=list(d.indices),shown=d.visible,done=d.end,
+                                    tick=row["state"][4],playing=row["film"][1],seek=row["film"][8])
+                              for d,row in zip(draws,rows,strict=True)]
     db["voiceReplay"] = voice_timeline(args.model.resolve(), db["voices"])
     db["signalReplay"] = signal_plots(args.model.resolve(), db["signals"])
     samples = session_cases.trials(args.model.resolve())

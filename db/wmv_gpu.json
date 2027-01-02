@@ -1,0 +1,125 @@
+{
+  "wmv": {
+    "size": [
+      160,
+      96
+    ],
+    "bytes": 552960,
+    "duration": 12000000,
+    "starts": [
+      0,
+      1000000,
+      2000000,
+      3000000,
+      4000000,
+      5000000,
+      6000000,
+      7000000,
+      8000000,
+      9000000,
+      10000000,
+      11000000
+    ],
+    "rgb_sha256": "f5f752d53ef1395051f3cd13dcc509ab5b864fd6d05a40fadf9cac041cdc89ec"
+  },
+  "cases": {
+    "pace": {
+      "frames": 31,
+      "resets": 0,
+      "sweeps": 16,
+      "paints": 15,
+      "messages": 15,
+      "steps": 32,
+      "last": 1,
+      "states": "c8e940fb1253c4fb0c96bed2688884daf8022cff95e436d6123d08d465d456d8",
+      "hardware": "994b73bfcd32ff613d960892afd8e8e09b60256d9606a56abdc1615d846585ed",
+      "peak_bytes": 8515584,
+      "video": {
+        "received": 12,
+        "overwritten": 0,
+        "complete": 1,
+        "seeks": 0
+      },
+      "captures": [
+        "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "334a97dfd90f4909bb7fcfb6ae97b66cb4bc06130411bfcc9873bea4cfc3998c",
+        "334a97dfd90f4909bb7fcfb6ae97b66cb4bc06130411bfcc9873bea4cfc3998c",
+        "eed6611e2390f44c1638278c274ec69c4d9bcc4d9fdde240e050be865acfa6c7",
+        "eed6611e2390f44c1638278c274ec69c4d9bcc4d9fdde240e050be865acfa6c7",
+        "ebf35064054800570255638dbabfcfbb33a303340d73107a7426ec73e543d678",
+        "ebf35064054800570255638dbabfcfbb33a303340d73107a7426ec73e543d678",
+        "3d4ab5bfe5fe6e88e96af91403307e51b3554f78f0efabf6b02b3b62506997c8",
+        "3d4ab5bfe5fe6e88e96af91403307e51b3554f78f0efabf6b02b3b62506997c8",
+        "bf823bb1369e88ea426d2fdb23d37208d492309e2efad5f68c50c790ff2a515c",
+        "bf823bb1369e88ea426d2fdb23d37208d492309e2efad5f68c50c790ff2a515c",
+        "3044b29d7e3373c903e53515528d3d4d6d24a3e0b50eaaac21969a27016e1fbd",
+        "3044b29d7e3373c903e53515528d3d4d6d24a3e0b50eaaac21969a27016e1fbd",
+        "a316bf9474d4f4e81e02a72436c44da103b032d68f7b27dbb87de6afc5ae2896",
+        "a316bf9474d4f4e81e02a72436c44da103b032d68f7b27dbb87de6afc5ae2896",
+        "df561814881cc0a8e1863b081bdfc3265e5ac0fc44eb4e2cdaf8f3a42ace6c31",
+        "df561814881cc0a8e1863b081bdfc3265e5ac0fc44eb4e2cdaf8f3a42ace6c31",
+        "5ffb6a36b7ca00096a7ddc4cb9658f88d604830ab386e4ca31633a92abdbf506",
+        "5ffb6a36b7ca00096a7ddc4cb9658f88d604830ab386e4ca31633a92abdbf506",
+        "381b84863be9e27d8dd75c82b85567ba6669a79deded4e6cbedf7f3f3e39be26",
+        "381b84863be9e27d8dd75c82b85567ba6669a79deded4e6cbedf7f3f3e39be26",
+        "a77972ca5ac52bf6b3449920cce284ff6c3d9f8016d32517809feb33f886dc98",
+        "a77972ca5ac52bf6b3449920cce284ff6c3d9f8016d32517809feb33f886dc98",
+        "a77972ca5ac52bf6b3449920cce284ff6c3d9f8016d32517809feb33f886dc98",
+        "a77972ca5ac52bf6b3449920cce284ff6c3d9f8016d32517809feb33f886dc98",
+        "a77972ca5ac52bf6b3449920cce284ff6c3d9f8016d32517809feb33f886dc98",
+        "a77972ca5ac52bf6b3449920cce284ff6c3d9f8016d32517809feb33f886dc98"
+      ],
+      "pixels": 9523200
+    },
+    "skip": {
+      "frames": 13,
+      "resets": 0,
+      "sweeps": 6,
+      "paints": 7,
+      "messages": 9,
+      "steps": 17,
+      "last": 1,
+      "states": "fdb4c5204917145776bc8f089524c4ffe72a3628553d82c29560c2d80d4d45d7",
+      "hardware": "176e7085e26d29839c8ff6cb8fe4efa713ca9bcb0624549f0b7019a6e9ea555c",
+      "peak_bytes": 8515584,
+      "video": {
+        "received": 15,
+        "overwritten": 8,
+        "complete": 1,
+        "seeks": 1
+      },
+      "captures": [
+        "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "ebf35064054800570255638dbabfcfbb33a303340d73107a7426ec73e543d678",
+        "df561814881cc0a8e1863b081bdfc3265e5ac0fc44eb4e2cdaf8f3a42ace6c31",
+        "df561814881cc0a8e1863b081bdfc3265e5ac0fc44eb4e2cdaf8f3a42ace6c31",
+        "a77972ca5ac52bf6b3449920cce284ff6c3d9f8016d32517809feb33f886dc98",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "cadbd8b9d188229311dafdc3a15baa6b894b5214584e1d75b6ae7fc1a716a5d6",
+        "334a97dfd90f4909bb7fcfb6ae97b66cb4bc06130411bfcc9873bea4cfc3998c",
+        "334a97dfd90f4909bb7fcfb6ae97b66cb4bc06130411bfcc9873bea4cfc3998c",
+        "eed6611e2390f44c1638278c274ec69c4d9bcc4d9fdde240e050be865acfa6c7"
+      ],
+      "pixels": 3993600
+    }
+  },
+  "total": {
+    "frames": 44,
+    "messages": 24,
+    "sweeps": 22,
+    "paints": 22,
+    "pixels": 13516800
+  },
+  "live": {
+    "complete": 1,
+    "received": 12,
+    "seeks": 0
+  }
+}

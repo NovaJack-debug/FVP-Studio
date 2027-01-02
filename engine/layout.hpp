@@ -1486,8 +1486,25 @@ static_assert(offsetof(Media, ready) == 0x24);
 static_assert(offsetof(Media, playing) == 0x25);
 static_assert(offsetof(Media, loop) == 0x26);
 
+struct MovieMediaType {
+    std::uint8_t major[16]; // +0x0
+    std::uint8_t subtype[16]; // +0x10
+    std::uint8_t gap_20[0xc];
+    std::uint8_t format[16]; // +0x2c
+    std::uint8_t gap_3C[0x8];
+    ptr32 formatBlock; // +0x44
+};
+static_assert(sizeof(MovieMediaType) == 0x48);
+static_assert(offsetof(MovieMediaType, major) == 0x0);
+static_assert(offsetof(MovieMediaType, subtype) == 0x10);
+static_assert(offsetof(MovieMediaType, format) == 0x2c);
+static_assert(offsetof(MovieMediaType, formatBlock) == 0x44);
+
 struct MovieSurface {
-    std::uint8_t gap_0[0x160];
+    ptr32 vtable; // +0x0
+    std::uint8_t gap_4[0x8];
+    ptr32 filterTable; // +0xc
+    std::uint8_t gap_10[0x150];
     ptr32 device; // +0x160
     ptr32 texture; // +0x164
     float uv[8]; // +0x168
@@ -1502,6 +1519,8 @@ struct MovieSurface {
     std::uint8_t gap_1A4[0x4];
 };
 static_assert(sizeof(MovieSurface) == 0x1a8);
+static_assert(offsetof(MovieSurface, vtable) == 0x0);
+static_assert(offsetof(MovieSurface, filterTable) == 0xc);
 static_assert(offsetof(MovieSurface, device) == 0x160);
 static_assert(offsetof(MovieSurface, texture) == 0x164);
 static_assert(offsetof(MovieSurface, uv) == 0x168);

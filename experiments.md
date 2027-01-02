@@ -67,8 +67,8 @@ python tests/session_gpu.py --strict --also-model build/fvp-model-x86.exe
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
-x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp engine/stream.cpp engine/system_font.cpp -lgdi32 -o build/fvp-d3d9-probe.exe -ld3d9 -luser32
-i686-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp engine/stream.cpp engine/system_font.cpp -lgdi32 -o build/fvp-d3d9-probe-x86.exe -ld3d9 -luser32
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp engine/stream.cpp engine/system_font.cpp engine/wmv.cpp -lgdi32 -lstrmiids -lole32 -loleaut32 -luuid -o build/fvp-d3d9-probe.exe -ld3d9 -luser32
+i686-w64-mingw32-clang++ -std=c++17 -O2 -static -s engine/d3d9_probe.cpp engine/stream.cpp engine/system_font.cpp engine/wmv.cpp -lgdi32 -lstrmiids -lole32 -loleaut32 -luuid -o build/fvp-d3d9-probe-x86.exe -ld3d9 -luser32
 $lab = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory $lab | Out-Null
 .\build\fvp-d3d9-probe.exe | Set-Content -Encoding utf8 "$lab\x64.jsonl"

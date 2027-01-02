@@ -11,6 +11,7 @@
 #include "window_pump.hpp"
 #include "scene_assets.hpp"
 #include "player.hpp"
+#include "wmv.hpp"
 #include <cstdio>
 #ifdef _WIN32
 #include <fcntl.h>
@@ -425,8 +426,8 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     textOptions.apply(vm->host);
     vm->host.typeset.hd = hdPass != 0;
     vm->host.movie = std::move(movie);
-    const bool rawMovie = !vm->host.movie.clips.empty();
-    if (rawMovie) {
+    const bool rawMovie = vm->host.movie.mounted();
+    if (rawMovie || vm->host.movie.timed()) {
         check(!req.movie.size.width && !req.movie.upload && !pendingMovie, "choose a single movie source");
         vm->host.movie.validateClips();
     }
@@ -520,7 +521,9 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         while (std::cin >> std::ws && !std::cin.eof()) {
             check(++frame <= 10000, "sequence frame limit reached");
             check(!vm->exitRequested, "sample after ThreadExit(0)");
-            vm->runFrame(readSample(std::cin), [](const Vm&, Address) {}, remaining, true);
+            const auto sample = readSample(std::cin);
+            vm->host.movie.elapse(std::int64_t(sample.ticks)*media::Clip::ticksPerMs);
+            vm->runFrame(sample, [](const Vm&, Address) {}, remaining, true);
             draw();
             if (presenter && presenter->done()) break;
         }
@@ -1277,7 +1280,7 @@ static void windowSnapshot(const WindowPump& loop) {
         const auto v = loop.vm.globals[i];
         numbers(unsigned(v.tag), v.is(Tag::Int) ? v.bits : 0u);
     }
-    if (!h.movie.clips.empty()) {
+    if (h.movie.mounted()) {
         const auto& m = h.movie;
         std::cout << "],\"film\":["
                   << m.ready << ',' << m.playing << ',' << m.loop << ',' << m.attached << ','
@@ -1346,6 +1349,53 @@ int main(int argc, char** argv) {
             return 0;
         }
         const fs::path command = argc >= 2 ? fs::path(argv[1]) : fs::path{};
+        if (command == "wmv" && (argc==3 || argc==4)) {
+            const auto option=argc==4 ? fs::path(argv[3]).string() : std::string{};
+            if (option.substr(0,6)=="--rgb=") {
+                const auto index=number(option.substr(6));
+                check(index>=1 && index<=1000000,"expected one-based WMV frame number");
+                auto source=media::openWmv(fs::path(argv[2]));
+                media::Sample sample;
+                for (int i=0;i<index;++i)
+                    check(source->take(media::Source::limit,sample),"WMV frame out of range");
+                emitBinary(*sample.data);
+                return 0;
+            }
+            check(argc==3 || option=="--rgb","expected --rgb or --rgb=N");
+            const auto clip=media::decodeWmv(fs::path(argv[2]),argc==4);
+            if (argc==4) emitBinary(clip.data);
+            else {
+                std::cout << "{\"size\":";
+                numbers(clip.size.width,clip.size.height);
+                std::cout << ",\"bytes\":" << std::uint64_t(clip.starts.size())*render::MovieFrame{clip.size}.sampleBytes()
+                          << ",\"duration\":" << clip.duration << ",\"starts\":[";
+                for (std::size_t i=0;i<clip.starts.size();++i)
+                    std::cout << (i ? "," : "") << clip.starts[i];
+                std::cout << "]}\n";
+            }
+            return 0;
+        }
+        if (command == "movie-types" && argc==2) {
+            std::string raw;
+            unsigned count=0;
+            while (std::cin>>raw) {
+                check(++count<=10000,"movie type limit");
+                if (raw=="null") { std::cout << media::Type::inspect(nullptr) << '\n'; continue; }
+                check(raw.size()==96,"expected three consecutive 16-byte GUIDs");
+                media::Type type;
+                auto* p=raw.data();
+                for (auto* id:{&type.major,&type.subtype,&type.format}) {
+                    for (auto& byte:*id) {
+                        const auto r=std::from_chars(p,p+2,byte,16);
+                        check(r.ec==std::errc{} && r.ptr==p+2,"invalid GUID bytes");
+                        p+=2;
+                    }
+                }
+                std::cout << media::Type::inspect(&type) << '\n';
+            }
+            check(count && std::cin.eof(),"expected a movie type");
+            return 0;
+        }
         if (command == "mask-surface" && argc == 5) {
             const auto canvas = parseResolution(fs::path(argv[3]).string());
             const auto dest = parseResolution(fs::path(argv[4]).string());
@@ -1398,6 +1448,28 @@ int main(int argc, char** argv) {
                 return true;
             }
             const auto opt = fs::path(argv[i]).string();
+            if (opt=="--movie-wmv" || opt=="--movie-times") {
+                check(command=="pump" || command=="play" || command=="sequence" || command=="scene",
+                      "movie source requires a renderer");
+                check(i+2<argc,"expected movie name and file");
+                const auto name=fs::path(argv[i+1]).string();
+                const auto file=fs::path(argv[i+2]);
+                if (opt=="--movie-wmv") movie.file(name,file);
+                else {
+                    const auto bytes=load(file,256<<10,1);
+                    std::istringstream input(std::string(bytes.begin(),bytes.end()));
+                    Movie::Timeline stamps;
+                    while (input>>std::ws && !input.eof()) {
+                        std::int64_t stamp;
+                        check(stamps.size()<=media::Clip::maxFrames && bool(input>>stamp),
+                              "invalid movie timestamp");
+                        stamps.push_back(stamp);
+                    }
+                    movie.timeline(name,std::move(stamps));
+                }
+                i+=2;
+                return true;
+            }
             if (opt == "--movie-rgb") {
                 check(command == "pump" || command == "play" || command == "sequence" || command == "scene",
                       "RGB24 frames require a renderer");
@@ -1519,7 +1591,8 @@ int main(int argc, char** argv) {
                     check(capture == GraphCapture::Layout, "choose one Graph detail level");
                     capture = opt == "--graph-pixels" ? GraphCapture::Pixels : GraphCapture::Summary;
                 } else check(startupArg(i,opt) || ((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose" ||
-                            opt == "--movie-rgb" || opt == "--movie-events") && addOptions(i)),
+                            opt == "--movie-rgb" || opt == "--movie-wmv" || opt == "--movie-times" ||
+                            opt == "--movie-events") && addOptions(i)),
                             "expected --hold, settings or resource mount");
             }
             pump(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
@@ -1657,9 +1730,9 @@ int main(int argc, char** argv) {
             || ((command == "inspect" || command == "threads") && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect|threads <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
-                         " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-rgb NAME WxH FILE] [--movie-events NAME DIGITS] [resources...]"
-                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-rgb NAME WxH FILE] [--movie-events NAME DIGITS] [resources...]"
-                         " | stream <fixture.ogg> once|loop [--pcm] | mask-surface <file> <canvas> <target>"
+                         " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
+                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
+                         " | wmv FILE [--rgb|--rgb=N] | movie-types | stream <fixture.ogg> once|loop [--pcm] | mask-surface <file> <canvas> <target>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"
                          " | settings|settings-repack <file> <system global count>"
@@ -1670,7 +1743,7 @@ int main(int argc, char** argv) {
                          " | font-list 128|134 [--system] | codepage <number>"
                          " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [--text-pixels] [--hd-text]"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [--graph-updates|--graph-pixels|--d3d9 [--bmp=N]] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-rgb NAME WxH FILE] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [--graph-updates|--graph-pixels|--d3d9 [--bmp=N]] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;

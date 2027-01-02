@@ -1,0 +1,74 @@
+{
+  "source": {
+    "size": [
+      3840,
+      2160
+    ],
+    "bytes": 149299200,
+    "duration": 6000000,
+    "starts": [
+      0,
+      1000000,
+      2000000,
+      3000000,
+      4000000,
+      5000000
+    ],
+    "selected": {
+      "0": "7c55cc9156a789f80c9f06dc9e73660c4dd27237762d34b90ee14ad9ebc07b74",
+      "1": "5c5f48cdf8effa531dfd092b4db318ea9562b245148cf3a81c9410183c4a5e69",
+      "2": "420bbbdf23a5e612c36c931cffb66540bd9c683237eac21ef7607955cc37cd2a",
+      "3": "b8043f0d9f9adcd5de9a480322e06495a8cbdfcbe0008de5ffaa32b48a6f351e",
+      "4": "3aa810aff69a0e8d04a25301486989db2d98b6323d7abb8711edd0736b788ad6",
+      "5": "be31a6c8a460f9ca64998b895f6c5dfbf8eef44f25a351557572cf9c71a89cac"
+    }
+  },
+  "playback": {
+    "steps": 10,
+    "frames": 9,
+    "samples": 7,
+    "uploads": 7,
+    "records": 411,
+    "ends": 1,
+    "seeks": 1,
+    "digest": "cc2491d3c261fd3bb833578d0eeb54fa32d898d90ed74ed814bf323786fac7d2",
+    "clock": [
+      0,
+      0,
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      0
+    ],
+    "visible": [
+      null,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      5,
+      0
+    ]
+  },
+  "native": {
+    "presents": 9,
+    "samples": 7,
+    "textures": 1,
+    "seeks": 1,
+    "pixels": 58060800
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

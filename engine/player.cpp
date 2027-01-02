@@ -195,7 +195,7 @@ class WinPlayer final : public Player, public WindowPump::Bridge {
     Views windows;
     std::unique_ptr<render::Presenter> gpu;
     std::unique_ptr<WindowPump> loop;
-    Steady::time_point start{};
+    Steady::time_point start{}, moviePoll{};
     unsigned sweeps = 0, paints = 0, resets = 0, submitted = 0;
     bool running = false;
     Size lastBack{}, lastScene{};
@@ -253,9 +253,19 @@ class WinPlayer final : public Player, public WindowPump::Bridge {
         ++resets;
     }
     void step(const Step& s) {
+        const auto& movie = loop->vm.host.movie;
+        const auto starts=movie.starts, seeks=movie.seeks;
+        if (!option.scripted() && movie.timed()) {
+            const auto now = Steady::now();
+            if (moviePoll!=Steady::time_point{})
+                loop->vm.host.movie.elapse(std::chrono::duration_cast<std::chrono::nanoseconds>(now-moviePoll).count()/100);
+            moviePoll = now;
+        }
         running = s.kind == Step::Idle;
         loop->remaining = 100000; // per sweep, including scripts with long interactive loops
         loop->step(s);
+        if (!option.scripted() && movie.timed() &&
+            (movie.starts!=starts || movie.seeks!=seeks)) moviePoll=Steady::now();
         running = false;
     }
     void message(Step& s) {
@@ -386,6 +396,12 @@ public:
         size(lastScene);
         std::cout << ",\"last_back\":";
         size(lastBack);
+        const auto& movie = loop->vm.host.movie;
+        if (!movie.files.empty()) std::cout << ",\"video_cache\":" << movie.peakStreamBytes;
+        if (movie.timed())
+            std::cout << ",\"video\":{\"received\":" << movie.arrivals
+                      << ",\"overwritten\":" << movie.replacements << ",\"complete\":" << movie.completed
+                      << ",\"seeks\":" << movie.seeks << '}';
         std::cout << ",\"routed\":" << windows.routed << ",\"frames\":" << gpu->frames()
                   << ",\"sweeps\":" << sweeps << ",\"paints\":" << paints << ",\"resets\":" << resets
                   << ",\"delta\":" << loop->delta << ",\"end\":" << loop->end << "}\n";

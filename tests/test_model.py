@@ -24,6 +24,8 @@ import system_access
 import window_cases
 import session_cases as sessions
 import film_cases as films
+import movie_types
+import timed_movies
 import idle_cases
 import declaration_cases as names
 import pool_cases as pools
@@ -1669,6 +1671,180 @@ class FilmTests(unittest.TestCase):
             bad(["--movie-rgb","clip","1x1",file],"complete RGB24")
             file.write_bytes(b"")
             bad(opts,"unsupported input length")
+
+
+class TimedMovieTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.db=read_json("wmv")
+        cls.gpu=read_json("wmv_gpu")
+        cls.cases=timed_movies.cases()
+        cls.rows={name:timed_movies.predict(MODEL,*test) for name,test in cls.cases.items()}
+
+    def test_media_types(self):
+        outputs=movie_types.predictions(MODEL)
+        self.assertEqual(movie_types.summary(outputs),self.db["types"])
+        self.assertEqual([k for k,v in outputs.items() if v==0],["rgb24"])
+        self.assertEqual(outputs["null"],0x80004003)
+        self.assertEqual(outputs["unknown"],0x80070057)
+        for i in range(48):
+            self.assertEqual(outputs[f"field_{i}"],0x80004005 if i<32 else 0x80070057)
+
+    def test_invalid_guid_input(self):
+        for data,error in [(b"","expected a movie type"),(b"0"*95,"16-byte GUIDs"),
+                           (b"G0"*48,"invalid GUID bytes")]:
+            run(MODEL,["movie-types"],stdin=data,expected_error=error)
+
+    def test_media_dispatch(self):
+        life=self.db["native"]["lifecycle"]
+        self.assertEqual(life["slots"],{"check":[176,0x21EE0],"format":[144,0x21F50],"sample":[172,0x21C90]})
+        self.assertEqual(life["status"],dict(missing="0x80004003",unbound="0x8000FFFF",
+                                              format="0x00000000",sample="0x00000000"))
+        self.assertEqual(life["hits"]["check"],self.db["types"]["count"]+1)
+        for stage in ("create","base","close","texture_release","destroy"):
+            self.assertEqual(life["hits"][stage],1)
+
+    def test_timed_traces(self):
+        for name,(_case,draws) in self.cases.items():
+            report=timed_movies.summary(draws,self.rows[name])
+            self.assertEqual(report,self.db["raw"][name])
+            for key in ("steps","samples","uploads","clock","visible","seeks","ends"):
+                self.assertEqual(report[key],self.db["decoded"][name][key])
+        self.assertEqual(len(set(self.db["verified_profiles"])),7)
+
+    def test_completion_and_seek(self):
+        pace=self.rows["pace"]
+        self.assertEqual(pace[-4]["film"][:4],[1,1,0,1])
+        self.assertEqual(pace[-3]["film"][:4],[1,0,0,1])
+        self.assertEqual(pace[-3]["film"][-1],12)
+        skip=self.rows["skip"]
+        self.assertEqual(skip[9]["film"][7:],[1,1,0,0])
+        self.assertEqual(skip[10]["film"][-1],1)
+        self.assertEqual([r["film"][-1] for r in skip[:7]],[1,1,1,4,4,4,9])
+
+    def test_overwritten_samples(self):
+        expected=[None,0,0,3,8,8,11,0,0,0,1,1,2]
+        self.assertEqual([d.visible for d in self.cases["skip"][1]],expected)
+        seen=self.db["native"]["per_image"]
+        self.assertEqual((seen["samples"],seen["overwritten"]),(27,8))
+        self.assertEqual(sum(c[0]=="movie_pixels" for row in self.rows.values()
+                             for r in row for c in r["calls"]),seen["samples"]-seen["overwritten"])
+
+    def test_delayed_first_sample(self):
+        case,_=self.cases["pace"]
+        with TemporaryDirectory() as tmp:
+            script,opts=timed_movies.prepare(Path(tmp),case)
+            Path(opts[-1]).write_text(" ".join(str(t+400000) for t in timed_movies.TIMES),encoding="ascii")
+            rows=run(MODEL,["pump",script,"640x480","960x760",*opts],stdin=films.messages(case.steps))
+            self.assertEqual([r["film"][-1] for r in rows[:3]],[0,1,1])
+            self.assertEqual([["texture",6] in r["calls"] for r in rows[:3]],[False,False,True])
+
+    def test_variable_timestamps(self):
+        case,_=self.cases["pace"]
+        with TemporaryDirectory() as tmp:
+            script,opts=timed_movies.prepare(Path(tmp),case)
+            Path(opts[-1]).write_text("0 100 200 400000 400001 500000 600000 700000 800000 "
+                                     "900000 1000000 1100000 1200000",encoding="ascii")
+            rows=run(MODEL,["pump",script,"640x480","960x760",*opts],stdin=films.messages(case.steps))
+            self.assertEqual([r["film"][-1] for r in rows[:6]],[1,4,4,10,10,11])
+            self.assertEqual(rows[-1]["film"][7],1)
+
+    def test_reject_bad_timestamps(self):
+        case,_=self.cases["pace"]
+        with TemporaryDirectory() as tmp:
+            script,opts=timed_movies.prepare(Path(tmp),case)
+            cmd=["pump",script,"640x480","960x760"]
+            for data,msg in [("3","increasing"),("0 0","increasing"),("5 2","increasing"),
+                             ("2 3","do not match"),("0 864000000001","increasing"),
+                             ("x","invalid movie timestamp"),("-1 2","increasing")]:
+                Path(opts[-1]).write_text(data,encoding="ascii")
+                run(MODEL,[*cmd,*opts],stdin=b"",expected_error=msg)
+            opts=timed_movies.prepare(Path(tmp),case)[1]
+            run(MODEL,[*cmd,*opts,*opts[-3:]],stdin=b"",expected_error="duplicate")
+            run(MODEL,[*cmd,*opts,"--movie-events","clip","1"],stdin=b"",expected_error="timestamps or events")
+            run(MODEL,[*cmd,*opts[-3:]],stdin=b"",expected_error="do not match")
+
+    def test_movie_times_without_source(self):
+        with TemporaryDirectory() as tmp:
+            script,opts=timed_movies.prepare(Path(tmp),self.cases["pace"][0])
+            for cmd in ("scene","sequence"):
+                run(MODEL,[cmd,script,"640x480",*opts[-3:]],stdin=b"",expected_error="do not match")
+
+    def test_movie_sequence_clock(self):
+        with TemporaryDirectory() as tmp:
+            script,opts=timed_movies.prepare(Path(tmp),self.cases["pace"][0])
+            ticks=[90,10,90,50,175,0,75,800]
+            data="".join(f"{n} 0 0 0 0 0 640 480 1 0\n" for n in ticks).encode()
+            rows=run(MODEL,["sequence",script,"640x480",*opts],stdin=data)
+            # The movie opens during the first tick. The 90 ms preceding
+            # that opening must not count towards the video clock.
+            def updates(items):
+                return [next((c[-1] for c in r["calls"] if c[0]=="movie_pixels"),None) for r in items]
+            self.assertEqual([v is not None for v in updates(rows)],
+                             [True,False,True,False,True,False,True,True])
+            reference=[x for x in updates(self.rows["pace"]) if x is not None]
+            self.assertEqual([v for v in updates(rows) if v is not None],
+                             [reference[i] for i in (0,1,3,4,11)])
+
+    def test_clocked_save_restore(self):
+        with TemporaryDirectory() as tmp:
+            script,opts=timed_movies.prepare(Path(tmp),self.cases["pace"][0])
+            restore=films.cases()["restore"]
+            script.write_bytes(restore.script)
+            steps=[films.idle(100) if s[0]=="idle" else s for s in restore.steps]
+            rows=run(MODEL,["pump",script,"640x480","960x760",*opts],stdin=films.messages(steps))
+            self.assertEqual([row["film"][-1] for row in rows],[1,2,3,0,2,2,3,4,4,5,5])
+            self.assertEqual(rows[3]["film"][:7],[0,1,1,1,2,2,1])
+            self.assertEqual(rows[-1]["variables"][2],[2,7])
+
+    def test_uhd_video(self):
+        data=read_json("wmv_uhd")
+        gpu=read_json("wmv_stream_gpu")["uhd"]
+        self.assertEqual(len(set(data["verified_profiles"])),7)
+        self.assertEqual(data["source"],gpu["source"])
+        self.assertEqual(data["native"],dict(presents=9,samples=7,textures=1,seeks=1,pixels=3840*2160*7))
+        self.assertEqual(data["playback"]["visible"],[None,0,1,2,3,4,5,5,0])
+        self.assertEqual(gpu["native"]["captures"],gpu["align"]["captures"])
+        self.assertEqual(gpu["native"]["pixels"]+gpu["align"]["pixels"],3840*2160*18)
+
+    def test_stream_storage(self):
+        for mode,report in read_json("wmv_stream_gpu").items():
+            source=report["source"]
+            w,h=source["size"]
+            n=len(source["starts"])
+            self.assertEqual(source["bytes"],w*h*3*n)
+            self.assertEqual(source["duration"],n*1000000)
+            self.assertGreater(source["bytes"],64<<20)
+            self.assertEqual(report["interrupt"]["frames"],11)
+            for kind in (("native","align") if mode=="uhd" else ("native",)):
+                series=report[kind]
+                self.assertEqual(series["video"],dict(received=n+1,overwritten=0,complete=1,seeks=1))
+                self.assertEqual(series["cache"],w*h*3*3)
+                self.assertEqual(series["frames"],n+3)
+                self.assertEqual(series["pixels"],len(series["captures"])*w*h)
+
+    def test_wmv_probe_records(self):
+        self.assertEqual(self.gpu["wmv"],self.db["wmv"])
+        n=self.db["native"]["per_image"]
+        self.assertEqual(n["pixels"],n["samples"]*160*96)
+        self.assertEqual(self.gpu["total"]["frames"],n["presents"])
+        self.assertEqual(self.gpu["total"]["pixels"],n["presents"]*640*480)
+        for name,g in self.gpu["cases"].items():
+            expected=self.db["decoded"][name]
+            self.assertEqual(len(g["captures"]),expected["frames"])
+            self.assertEqual(g["video"]["received"],expected["samples"])
+            self.assertEqual(g["video"]["overwritten"],expected["samples"]-expected["uploads"])
+            self.assertEqual(len(set(g["captures"])),len(set(expected["visible"])))
+        self.assertEqual(self.gpu["live"],dict(complete=1,received=12,seeks=0))
+
+    def test_binary_options(self):
+        run(MODEL,["wmv","unused","--rgb=0"],expected_error="one-based")
+        run(MODEL,["wmv","unused","--bad"],expected_error="expected --rgb")
+        if sys.platform=="win32":
+            with TemporaryDirectory() as tmp:
+                wrong=Path(tmp)/"clip.wmv"
+                wrong.write_bytes(b"plain text"*5)
+                run(MODEL,["wmv",wrong],expected_error="WMV/ASF header")
 
 
 class PlayerTests(unittest.TestCase):

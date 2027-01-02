@@ -58,7 +58,7 @@ class FilmCase(Case):
 
 
 def layer(canvas, loop=False, name="clip"):
-    f = Fixture({SMALL:0, HD:14, UHD:17}[canvas],(8,12)).label("main").emit("init",0,0)
+    f = Fixture({SMALL:0, (1280,720):8, HD:14, UHD:17}[canvas],(8,12)).label("main").emit("init",0,0)
     f.call("PrimSetSprt",14,-2,0,0).call("PrimGroupIn",14,0)
     f.call("Movie", name, True if loop else None)
     return f

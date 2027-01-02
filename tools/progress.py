@@ -38,6 +38,8 @@ def report():
     voices = read_json("voices")
     films = read_json("films")
     film_gpu = read_json("film_gpu")
+    wmv, wmv_gpu = read_json("wmv"), read_json("wmv_gpu")
+    uhd, videos = read_json("wmv_uhd"), read_json("wmv_stream_gpu")
     fonts = read_json("fonts")
     catalog = read_json("catalog")
     pages = read_json("codepages")
@@ -177,6 +179,26 @@ def report():
                 for name,c in film_data.items()) and
             all(film_data["align"]["captures"][i]==v for i,v in film_data["native"]["captures"].items()),
             "incomplete movie GPU probes")
+    clock = wmv["native"]["per_image"]
+    require(profiles == set(wmv["verified_profiles"]) == set(uhd["verified_profiles"]) and
+            wmv["types"]["checked"] == 48 and wmv["wmv"] == wmv_gpu["wmv"] and
+            len(wmv["centers"]) == len(wmv["wmv"]["starts"]) == 12 and
+            all(len(c)==20 for c in wmv["centers"]) and
+            clock["samples"] == sum(row["samples"] for row in wmv["decoded"].values()) and
+            clock["overwritten"] == clock["samples"] - sum(row["uploads"] for row in wmv["decoded"].values()) and
+            clock["presents"] == wmv_gpu["total"]["frames"] == sum(
+                len(r["captures"]) for r in wmv_gpu["cases"].values()) and
+            uhd["source"] == videos["uhd"]["source"] and
+            uhd["native"]["pixels"] == uhd["native"]["samples"]*3840*2160 and
+            uhd["native"]["presents"] == videos["uhd"]["native"]["frames"] and
+            videos["uhd"]["native"]["captures"] == videos["uhd"]["align"]["captures"],
+            "incomplete WMV tests")
+    for v in videos.values():
+        w,h=v["source"]["size"]
+        require(v["source"]["bytes"] == w*h*3*len(v["source"]["starts"]) > (64<<20) and
+                v["native"]["cache"] == 3*w*h*3 and v["native"]["video"]["seeks"]==1 and
+                v["native"]["pixels"] == w*h*len(v["native"]["captures"]),
+                "incomplete streaming movie test")
     mixer = voices["per_image"]
     events = voices["native"]["events"]
     require(profiles == set(voices["verified_profiles"]) and
@@ -265,6 +287,8 @@ def report():
                 texture_checks=textures["gdi"]["per_image"], texture_clips=len(textures["gdi"]["clip_cases"]),
                 text_readbacks=sum(len(textures[t]["gpu"])*5 for t in ("fixture","gdi")),
                 films=movie,film_gpu=film_gpu["total"],
+                wmv_types=wmv["types"]["count"],wmv_clock=clock,wmv_uhd=uhd["native"],
+                wmv_pixels=videos["uhd"]["native"]["pixels"]+videos["uhd"]["align"]["pixels"],
                 voice_cases=len(voices["cases"]), voice_checks=mixer,
                 signal_cases=len(signals["cases"]), signal_checks=sound, transforms=sum(native["blocks"].values()),
                 stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
@@ -312,6 +336,7 @@ def markdown(r):
         f"- [可交互窗口](player.md)的脚本在七个 EXE 各核对 {r['slider_records']:,} 条记录。双架构各在隐藏 Win32 窗口投递 {r['live']['messages']} 条消息、呈现 {r['live']['frames']} 帧，另测 {r['live_clock']} 帧实时时钟。四个分隔位置比对 {r['slider_pixels']:,} 个像素。",
         f"- [读档与消息循环](idle.md)每作 {r['idle_cases']} 组、{r['idle_checks']['steps']} 轮，在同一调用栈内验证 {r['idle_checks']['writes']} 次写入、{r['idle_checks']['loads']} 次恢复和 {r['idle_checks']['presents']} 次画面提交。",
         f"- [影片与窗口](films.md)每个原版 EXE 对照 {r['films']['steps']} 轮、{r['films']['samples']} 次上传，含 {r['films']['uhd']} 次 4K 输入。独立播放器每种架构回读 {r['film_gpu']['captures']} 张图，逐行检查 {r['film_gpu']['pixels']:,} 个像素。",
+        f"- [WMV 流式解码](wmv.md)每作检查 {r['wmv_types']} 组格式，以定时回调送入 {r['wmv_clock']['samples']} 张样本。另核对 {r['wmv_uhd']['samples']} 次完整 4K 上传。两种架构的独立播放器各检查 {r['wmv_pixels']:,} 个 4K 后缓冲像素。",
         f"- [多路声音](voices.md)每作 {r['voice_cases']} 段原创脚本、{r['voice_checks']['sweeps']} 轮、{r['voice_checks']['wakes']} 次唤醒，逐路核对 {r['voice_checks']['transfers']} 次写入的 {r['voice_checks']['filled']:,} 字节。四个工作线程按指定次序执行。",
         f"- 每作另跑 [{r['signal_cases']} 组非静音解码实验](signals.md)，逐字节核对 {r['signal_checks']['filled']:,} 字节，其中 {r['signal_checks']['nonzero']:,} 个非零样本。八种块长合计 {r['transforms']:,} 次逆变换。",
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",

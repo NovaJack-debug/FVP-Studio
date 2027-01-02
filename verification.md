@@ -4,7 +4,7 @@
 
 ## 直接看示例
 
-本地研究包的 `build` 目录包含离线页面 `FVP-Engine-Research.html`、Windows x64 和 x86 模型、D3D9 显卡探针与原创 HCB 示例。解压后可以双击页面，不需要网络、游戏或服务器。从源码检出时，按下一节生成所需文件。
+本地研究包的 `build` 目录包含离线页面 `FVP-Engine-Research.html`、Windows x64 和 x86 模型、D3D9 显卡探针、无声测试片生成器与原创 HCB 示例。解压后可以双击页面，不需要网络、游戏或服务器。从源码检出时，按下一节生成所需文件。
 
 * 在「还原进度」中展开模块查看已完成和剩余工作。切换[22 份存档的 31 段字段、双线程帧号和 4K 八帧场景和八次读档呈现](save.md)，观察读档时的变量与线程变化。从「动画与线程」切换连续帧，核对移动、暂停、输入和恢复的先后关系。参见[九帧实验和输入格式](runtime.md)。
 * 在「逐步执行」里点「字号越界」。比较第 39 步和第 43 步，查看两次 TextSize 调用后的 size 和 rubySize。
@@ -13,7 +13,7 @@
 * 在「系统调用」中输入 `PrimSetXY` 或 `0x43BFA0`。点击处理入口进入函数索引。页面只含接口、结构、汇总数据和原创示例轨迹。
 * 在「4K 渲染实测」的「独立模型能画出什么？」里切换文字采样方式。保持在第 4 帧可见差异从 0 变为 4,419。选择窗口重置，查看第 7、8 次的尺寸变化。详见[独立渲染器](presenter.md)。
 * 在「4K 渲染实测」切换原生画布、透明前景、全屏适配、上一帧、影片原尺寸和补齐、遮罩、预览和放大对照。选择图块查看坐标与 UV。下方可切换 1440p 和 4K 对比两项实验修复。拖动[换图实验](graphics.md)的帧号，观察跨四块纹理的局部变动。将纹理、图层透明度分别设为 129、173，检查本机回读值与简单取整的差别。
-* 在「影片与重绘」切换第 1、2、4、7 次提交，对照[影片的到达与呈现](films.md)、循环回零和两种坐标下的后缓冲尺寸。
+* 在「影片与重绘」切换第 1、2、4、7 次提交，对照[影片的到达与呈现](films.md)、循环回零和两种坐标下的后缓冲尺寸。选择 [WMV 解码与跳帧](wmv.md)，观察 820 ms 时的五次上传。
 * 在「动画与线程」里选择渐入与淡出、[流式缓冲](streams.md)、口型切换或影片事件。「解码与循环」可以逐样本查看[五个信号边界](signals.md)，选择「换音源与四路回放」对照[跨文件循环点](voices.md)。复现命令及注入的输入见[音视频实验](media.md)。
 
 ## 从源码生成
@@ -22,7 +22,8 @@ C++17 模型使用标准库、[stb_vorbis 1.22](third_party/stb_vorbis.c) 和 [X
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
-x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -municode -s engine/main.cpp engine/stream.cpp engine/system_font.cpp engine/d3d9_presenter.cpp engine/player.cpp -ld3d9 -lgdi32 -luser32 -o build/fvp-model.exe
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -municode -s engine/main.cpp engine/stream.cpp engine/system_font.cpp engine/d3d9_presenter.cpp engine/player.cpp engine/wmv.cpp -ld3d9 -lgdi32 -luser32 -lstrmiids -lole32 -loleaut32 -luuid -o build/fvp-model.exe
+x86_64-w64-mingw32-clang++ -std=c++17 -O2 -static -s -municode tests/wmv_fixture.cpp -o build/fvp-wmv-fixture.exe -lmfplat -lmfreadwrite -lmfuuid -lole32
 python tests/fixtures.py
 python tests/test_model.py
 python tools/progress.py
@@ -32,7 +33,7 @@ python tools/viewer.py
 32 位版本使用 LLVM-MinGW 另行验证。两个程序读取同一份脚本，比较同一组预期结果。
 
 ```powershell
-i686-w64-mingw32-clang++ -std=c++17 -O2 -municode -static -s engine/main.cpp engine/stream.cpp engine/system_font.cpp engine/d3d9_presenter.cpp engine/player.cpp -ld3d9 -lgdi32 -luser32 -o build/fvp-model-x86.exe
+i686-w64-mingw32-clang++ "-Wl,--large-address-aware" -std=c++17 -O2 -municode -static -s engine/main.cpp engine/stream.cpp engine/system_font.cpp engine/d3d9_presenter.cpp engine/player.cpp engine/wmv.cpp -ld3d9 -lgdi32 -luser32 -lstrmiids -lole32 -loleaut32 -luuid -o build/fvp-model-x86.exe
 python tests/test_model.py build/fvp-model-x86.exe
 ```
 
@@ -44,7 +45,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-也可以直接使用本地的 C++17 编译器。Windows 构建还需要编译 `engine/system_font.cpp`、`engine/d3d9_presenter.cpp` 和 `engine/player.cpp`，链接 `gdi32`、`user32` 与 `d3d9`。其他平台保留 `engine/system_font.cpp`，采用无 GDI 的实现，省略 `engine/d3d9_presenter.cpp` 和 `engine/player.cpp`。Windows 的入口为 `wmain`，MinGW 需要 `-municode`。其他平台的入口为 `main`，默认程序名为 `build/fvp-model`。下文的 `python` 指向本地解释器即可。
+也可以直接使用本地的 C++17 编译器。Windows 构建还需要编译 `engine/system_font.cpp`、`engine/d3d9_presenter.cpp`、`engine/player.cpp` 和 `engine/wmv.cpp`，链接 `gdi32`、`user32`、`d3d9`、`strmiids`、`ole32`、`oleaut32` 与 `uuid`。其他平台保留 `engine/system_font.cpp`，采用无 GDI 的实现，省略 `engine/d3d9_presenter.cpp`、`engine/player.cpp` 和 `engine/wmv.cpp`。Windows 的入口为 `wmain`，MinGW 需要 `-municode`。其他平台的入口为 `main`，默认程序名为 `build/fvp-model`。下文的 `python` 指向本地解释器即可。
 
 ## 查接口、看伪代码和运行示例
 
@@ -84,16 +85,17 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
 | [文字纹理尺寸](tests/text_extent.cpp) | CTest 单独核对仅有绑定、显式申请、同帧替换和沿用旧纹理四种情况。 | 不需要显卡或字体。 |
-| [离线回归](tests/test_model.py) | 219 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 235 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
 | [追加名称表](tests/declaration_diff.py) | 每作 8 组、142 条记录，对照名称查重、32 项扩容、释放顺序和实际脚本执行。 | 自制非空表，原作七份表均为空。 |
-| [函数索引](tools/flow.py) | 追踪指定的 587 个入口，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
+| [函数索引](tools/flow.py) | 追踪指定的 595 个入口与 2,624 条关系，检查记录的证据地址为指令边界或直接目标。 | 未声称恢复全部函数、调用图或原符号。 |
 | [字体列表](tests/catalog_diff.py) | 每作重放 289 条回调，比较 116 次选字和 732,608 个文字像素。另有 4 次跨启动检查。 | 模拟回调可重复验证。真实枚举在本机调用，列表不入库。 |
 | [前导字节](tests/codepage_diff.py) | 每作实跑初始化与判定，七种代码页下核对 1,792 个标志及 354 次脚本判定。 | 系统代码页为测试输入，大小写转换走 ASCII 回退。 |
 | [系统字体](tests/font_diff.py) | 每作 90 组字形、15 段原创 HCB。先比较尺寸和分类掩模，再比较字形及完整文本框。 | 两个实现从本机 GDI 取得原始数据，可能因系统和字体版本而异。 |
 | [文字上传与高清输出](tests/text_stage_diff.py) | 原版逐行上传、重绘和清空。另对照双倍采样及 [80 帧窗口回读](experiments.md#文字显卡对照)。 | 原版与研究扩展分开计算。显卡使用固定脚本，未重放商业剧情。 |
+| [WMV 计时](tests/wmv_diff.py)和 [4K 回调](tests/wmv_uhd_diff.py) | 七作各核对 57 组格式、27 个定时样本和 7 次完整 4K 上传。 | [窗口实测](tests/wmv_gpu.py)与[流式回读](tests/wmv_stream_gpu.py)分别检查跳帧和缓存。只连接视频。 |
 | [影片与窗口](tests/film_diff.py) | 每作 88 轮、69 次提交，逐行核对 34 次 RGB24 上传，其中 6 次为完整 4K。 | [显卡回读](tests/film_gpu.py)每种架构 46 张截图、109,977,600 个像素。 |
 | [多路声音](tests/voice_diff.py) | 每作 5 段 HCB、121 轮调度、362 次指定唤醒、27,871,200 字节解锁数据。 | 单一实例内共享原版混音管理器，四个独立工作线程按指定次序执行。 |
 | [Vorbis 非静音](tests/signal_diff.py) | 每作 32 组测量，6,414 次逆变换，逐字节核对 9,172,800 字节 PCM 写入，复算 8,160 个窗系数。 | 只用自制信号和内存端点，含循环、分段锁定和恢复。 |
@@ -152,6 +154,10 @@ python tests/slider_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/stream_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/signal_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
 python tests/film_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
+python tests/wmv_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
+python tests/wmv_uhd_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
+python tests/wmv_gpu.py --also-model build/fvp-model-x86.exe
+python tests/wmv_stream_gpu.py --also-model build/fvp-model-x86.exe
 python tests/voice_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
 python tests/codepage_diff.py @games --also-model build/fvp-model-x86.exe --system
 python tests/catalog_diff.py @games --also-model build/fvp-model-x86.exe --system
@@ -165,7 +171,7 @@ python tests/text_stage_diff.py @games --also-model build/fvp-model-x86.exe
 
 [原版片段执行器](tools/oracle.py)使用隔离的 32 位内存。只将代码节映成可执行，未启动游戏进程或执行 PE 入口。登记阶段观察调用实参，代替实际分配。绑定阶段保留原版名称查找、参数比较和写表代码，用确定的 ASCII 顺序替代系统排序。文件载入从已经在内存中的原创 HCB 开始。[资源对照](tools/resources_oracle.py)提供原创 BIN 和散文件的只读内存句柄，保留原版索引查找、解压和图像上传代码。字体目录、分配器、GPU 对象和适配器枚举由测试夹具提供。常规文字对照在 GDI 接口提供合成度量与黑白位图，原版完整执行所测文字流的排版、图像外字和分帧更新。两个独立的字形函数直接使用合成掩模、颜色和缓冲进行比对。
 
-[声音](tools/sound_oracle.py)和[影片](tools/movie_oracle.py)使用内存端点。声音输入是原创静音 PCM 以及测试代码生成的 Vorbis 静音流和测量信号，影片输入是测试程序生成的 RGB24 样本及到达和结束事件。
+[声音](tools/sound_oracle.py)和[影片](tools/movie_oracle.py)使用内存端点。声音输入是原创静音 PCM 以及测试代码生成的 Vorbis 静音流和测量信号，影片输入是测试程序生成的 RGB24 样本及到达和结束事件。另有[无声 WMV3 测试片](tests/wmv_fixture.cpp)，Windows 上用 Media Foundation 编码并用 DirectShow 解码。显卡实验可加 `--strict` 对照本机记录，不同系统滤镜可能影响解码像素。
 
 每个构建对照 256 个模式字节、8 组显示列表、8 组文字缓冲边界、6 种调用表输入、101 组脚本轨迹共 22,469 步，另有 25 组字形。逐步比较 PC、SP、BP、暂停位、结果寄存器、有效栈、前 8 个全局槽及选定的调用后字段。nil 和 true 的无意义负载按 0 表示。调度样例另外检查线程号、状态位、等待值和 208 份帧末摘要，摘要不计入步数。没有逐字节比较整个引擎内存。
 
