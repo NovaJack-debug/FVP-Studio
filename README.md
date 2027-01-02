@@ -47,6 +47,7 @@
 | 想做什么 | 入口 |
 | --- | --- |
 | 对照两份脚本的线程目标 | [三处偏移](threads.md#对应脚本中的三个位置) · [C++ 对照](engine/thread_pair.hpp) · [EXE 选文件实测](tools/script_oracle.py) · [结果](db/thread_pairs.json) |
+| 查明启动点来自哪个线程 | [调用来源](routes.md) · [原版初始化循环](tools/route_oracle.py) · [598 处汇总](db/thread_routes.json) |
 | 比较主入口、线程入口和实际运行顺序 | [线程调用图](threads.md) · [双读取器验证](tests/thread_diff.py) · [七作统计](db/threads.json) |
 | 追踪表、字符串和函数返回后留在栈上的数据 | [引用与栈](pools.md) · [逐步核验](tests/pool_diff.py) · [七作记录](db/pools.json) |
 | 检查 HCB 末尾的第二张表 | [格式与限制](declarations.md) · [原版对照](tools/declaration_oracle.py) · [核验统计](db/declarations.json) |

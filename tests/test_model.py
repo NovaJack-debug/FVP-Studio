@@ -654,6 +654,92 @@ class ThreadGraphTests(unittest.TestCase):
         self.assertEqual(analyse(demo(),threads=True)["thread_graph"]["sites"], [])
 
 
+class ThreadRouteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import route_cases as cases
+        cls.cases=cases
+        cls.examples=cases.predictions(MODEL)
+        cls.db=read_json("thread_routes")
+
+    def test_slot_initialization(self):
+        self.assertEqual({k:v["report"] for k,v in self.examples.items()},self.db["cases"])
+        actual=self.db["native"]
+        self.assertEqual(actual["initializations"],32*actual["boots"])
+        self.assertEqual(actual["observed"],[[0,9,31]])
+        self.assertEqual(actual["steps"],sum(v["steps"] for v in self.db["cases"].values()))
+        self.assertEqual(actual["frames"],sum(v["frames"] for v in self.db["cases"].values()))
+        self.assertEqual([call["at"] for call in actual["direct"]],[0x37C57,0x40F6C])
+        self.assertEqual((actual["requests"],actual["starts"]),(55,51))
+        self.assertEqual(set(self.db["cases"]["all_slots"]["summary"]["slots"]),set(map(str,range(32))))
+
+    def test_provenance_with_common_helper(self):
+        from thread_routes import explain,scan
+        test=self.examples["shared"]
+        report=scan(test["data"])
+        reached=[s for s in report["sites"] if len(s["sources"])>1]
+        self.assertEqual(len(reached),1)
+        site=reached[0]
+        self.assertEqual(site["sources"],[0,9,31])
+        self.assertEqual(self.cases.observed(test["rows"])[site["at"]],site["sources"])
+        row=explain(test["data"],site["at"])
+        self.assertEqual([item["kind"] for item in row["witnesses"]["31"]],["main","ThreadStart","call"])
+        self.assertEqual(row["slot"],2)
+        self.assertEqual(row["witnesses"]["0"][-1]["function"],row["owner"])
+        self.assertFalse(row["same_slot"])
+        with self.assertRaisesRegex(ValueError,"ThreadStart"):
+            explain(test["data"],5)
+
+    def test_route_classes_and_cycles(self):
+        from thread_routes import scan
+        dormant=scan(self.examples["dormant"]["data"])
+        self.assertEqual(dormant["summary"]["reasons"],{"no_path_to_function":2})
+        self.assertEqual(dormant["sites"][0]["incoming"]["literal"],1)
+        self.assertEqual(dormant["sites"][1]["incoming"]["call"],1)
+        shared=scan(self.examples["shared"]["data"])
+        self.assertEqual(shared["summary"]["reasons"],
+                         dict(unreferenced_function=1,inside_reached_function=1,reachable=3))
+        self.assertEqual(scan(self.examples["join_static"]["data"])["sites"][0]["incoming"]["jump"],1)
+        cycle=scan(self.examples["cycle_static"]["data"])
+        self.assertEqual(cycle["summary"]["same_slot"],2)
+        self.assertEqual(cycle["sites"][1]["sources"],[0,31])
+        self.assertEqual(scan(self.examples["dynamic"]["data"])["sites"][0]["status"],"dynamic")
+
+    def test_alignment_and_cli(self):
+        from pair_cases import sample_pair
+        from thread_routes import scan
+        import json,subprocess
+        data,ref,clean,_,_=sample_pair("inside")
+        self.assertEqual(self.cases.model_routes(MODEL,data,ref),scan(clean))
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"stub.hcb"
+            path.write_bytes(self.examples["shared"]["data"])
+            command=[sys.executable,"-B","-S",ROOT/"tools/read.py","thread-routes",path]
+            summary=json.loads(subprocess.check_output([*command,"--summary"]))
+            self.assertEqual(summary,self.db["cases"]["shared"]["summary"])
+            witness=json.loads(subprocess.check_output([*command,"--at","0x69"]))
+            self.assertEqual(witness["sources"],[0,9,31])
+
+    def test_seven_origins(self):
+        total=self.db["totals"]
+        self.assertEqual(total["reasons"],dict(reachable=491,unreferenced_function=106,
+                                              inside_reached_function=1))
+        self.assertEqual((total["shared"],total["same_slot"],total["unreferenced_functions"]),(22,0,56))
+        samples=self.db["samples"]
+        self.assertEqual(len(samples),7)
+        for name,info in samples.items():
+            shared=info["shared"]
+            self.assertEqual(sum(s["sources"]==[0,1] and s["slot"]==15 for s in shared),3)
+            self.assertEqual(sum(s["sources"]==[0,9] and s["slot"]==5 for s in shared),int(name=="hoshi"))
+            example=info["example"]
+            self.assertEqual(set(map(str,example["sources"])),set(example["witnesses"]))
+            self.assertEqual(sum(r["sites"] for r in info["groups"]),
+                             info["summary"]["reasons"]["unreferenced_function"])
+        cut,=samples["iroseka"]["cuts"]
+        self.assertEqual(cut["at"],0x7E653)
+        self.assertEqual(cut["last_reached_before"],dict(at=0x7E46B,op="jmp",to=0x7E740))
+
+
 class ThreadPairTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

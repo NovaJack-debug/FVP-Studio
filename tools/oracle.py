@@ -394,11 +394,17 @@ class Reference:
         self.cpu.mem_write(THREAD, bytes(0xB28))
 
     def start_thread(self, entry):
-        for method, arg in [(0x4454E0, ENGINE), (0x4453F0, entry)]:
-            self.regs([(ECX, THREAD), (ESP, STACK)])
-            self.pack(STACK, "<II", 0x41A550, arg)
-            self.run(method, 0x41A550)
-        require(self.word(THREAD + 0x808) == 1, "thread is not runnable")
+        # The original initialization loop constructs all 32 slots before
+        # it reads the entry from the script metadata and starts slot zero.
+        require(self.word(ENGINE+0x6A66D4)==entry,"unexpected loaded script entry")
+        self.regs([(ESI,ENGINE),(ESP,STACK)])
+        self.run(0x440F3F,0x440F71,100000)
+        require(self.cpu.reg_read(ESP)==STACK,"unbalanced thread initialization")
+        for i in range(32):
+            t = THREAD + i*0xB28
+            require(self.read(t,"<II")== (ENGINE,HCB) and self.word(t+0x808)==int(i==0),
+                    "unexpected slot initialization")
+        require(self.word(THREAD+0x81C)==entry,"main thread entry")
 
     def resume(self):
         self.regs([(ECX, THREAD), (ESP, STACK)])

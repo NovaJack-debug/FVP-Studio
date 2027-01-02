@@ -488,8 +488,6 @@ class RenderReference(Reference):
             self.film = MovieSurface(self, DEVICE, TABLE, OBJECTS, **movie)
         self.graph_source()
         self.start_thread(h.entry)
-        for i in range(1, 32):
-            controls.invoke(0x4454E0, THREAD + i * 0xB28, ENGINE)
         # 0x43F699 doubles as the loop boundary and the start of the 32-slot
         # text update. Keep this stop even after Unicorn caches that block.
         sweeping = False

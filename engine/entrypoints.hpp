@@ -11,6 +11,7 @@ namespace fvp {
 // to a registered ThreadStart can contribute a new traversal edge.
 class ThreadMap {
     friend struct ThreadPair;
+    friend struct ThreadRoutes;
     using Maybe = std::optional<std::int32_t>;
     struct Site {
         Address owner;

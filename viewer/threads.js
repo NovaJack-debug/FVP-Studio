@@ -29,7 +29,7 @@ function threadPage(){
     <section class="card">
       <div class="line"><h2>${escapeText(sampleName)}</h2>${pill("api/ThreadStart","ThreadStart")}</div>
       <p class="note">下方是当前作品的原始静态统计。切换顶部作品可查看其他构建。</p>
-      <div class="tiles thread-pair-link">${pill("threads/pairs","核对三处线程偏移","btn")}${pill("threads/rotate","旋转与 4K 读档","btn")}</div>
+      <div class="tiles thread-pair-link">${pill("threads/routes","谁启动了线程","btn")}${pill("threads/pairs","核对三处线程偏移","btn")}${pill("threads/rotate","旋转与 4K 读档","btn")}</div>
       <div class="stats" id="routeStats">
       ${metric("启动调用点",s.sites,(s.reach.direct||0)+" 处从主入口可达")}
       ${metric("指向函数入口",s.status.entry,"按调用位置计数")}
@@ -157,4 +157,59 @@ function threadPairPage(){
   $("pairCases").onclick=e=>{if(e.target.dataset.pick!==undefined){selected=Number(e.target.dataset.pick);draw()}};
   $("pairMethods").onclick=e=>{if(e.target.dataset.way){method=e.target.dataset.way;draw()}};
   draw();
+}
+
+function threadRoutePage(){
+  const routes=db.thread_routes, totals=routes.totals, d=routes.samples[profile], s=d.summary;
+  const item=d.example, game=db.profiles.find(p=>p.id===profile).title;
+  const reasons=s.reasons, n=reasons.reachable, gap=reasons.inside_reached_function||0;
+  const groups=d.groups.slice().sort((a,b)=>b.sites-a.sites||a.at-b.at);
+  const cell=(label,value,detail)=>`<div class="metric"><small>${label}</small><b>${value}</b><span>${detail}</span></div>`;
+  const jump=d.cuts.map(q=>{
+    const last=q.last_reached_before;
+    return `<p class="notice">函数 ${hex(q.owner)} 可以进入，但 ${hex(last.at)} 的跳转直接到 ${hex(last.to)}，跨过 ${hex(q.at)} 的 ${q.slot} 号线程请求。当前没有找到其他进入该段的路径。</p>`;
+  }).join("");
+  $("view").innerHTML=`<div class="stack thread-lab">
+    <section class="card">
+      <div class="line"><h2>谁启动了线程</h2>${pill("threads","线程调度","btn")}</div>
+      <p class="note">${escapeText(game)}　切换顶部作品，查看每个启动位置可能来自哪些线程。</p>
+      <div class="stats" id="originStats">
+        ${cell("找到路径",n+" / "+s.sites,"从主入口沿调用、跳转和启动关系追踪")}
+        ${cell("来源不止一个",s.shared,"已包含在找到路径的调用中")}
+        ${cell("函数缺少引用",reasons.unreferenced_function,s.unreferenced_functions+" 个函数内的启动位置")}
+        ${cell("函数内被跳过",gap,"函数可以进入，调用位置没有路径")}
+      </div>
+      ${jump}
+      <details class="space"><summary>查看 ${groups.length} 个缺少入口引用的函数</summary>
+        ${table(["函数位置","参数个数","启动调用点"],groups.map(a=>[hex(a.at),a.args,a.sites]))}
+      </details>
+    </section>
+    <section class="card">
+      <div class="line"><h2>同一个位置的两条调用路径</h2>${pill("api/ThreadStart","ThreadStart")}</div>
+      <p class="note">${hex(item.at)} 可在 ${item.sources.join(" 号或 ")} 号线程执行。两条路径最终都请求启动 ${item.slot} 号线程，目标为 ${hex(item.target)}。</p>
+      <div id="originTabs" class="tiles">${item.sources.map(n=>`<button class="btn" data-origin="${n}">来自 ${n} 号线程</button>`).join("")}</div>
+      <div id="originSteps" class="source-path space" aria-live="polite"></div>
+      <p class="hint space">按函数列出一条可行的静态路径。普通调用保留当前槽号，ThreadStart 切换到目标槽。没有模拟条件表达式的实际取值。</p>
+      <details class="space"><summary>本作所有共享启动点</summary>
+        ${table(["调用位置","可能的来源","目标槽号"],d.shared.map(a=>[hex(a.at),a.sources.join("、"),a.slot]))}
+      </details>
+    </section>
+    <section class="card">
+      <div class="line"><h2>七作合计</h2>${pill("fn/"+0x453f0,"原版启动函数")}</div>
+      <p class="note">七作 ${totals.sites} 处启动中可以追到 ${totals.reasons.reachable} 处，没有发现来源与目标槽相同的路径。其余 ${totals.sites-totals.reasons.reachable} 处按上面的两种原因分别统计。</p>
+      <p>用原创脚本实际请求启动线程时，0、9、31 号都在同一个位置启动了 2 号。每作原版分别核对了 ${routes.native.boots} 次初始化、${routes.native.frames} 轮和 ${routes.native.steps} 步。</p>
+      ${source("engine/thread_routes.hpp · tools/thread_routes.py · tests/route_diff.py")}
+    </section>
+  </div>`;
+  function choose(n){
+    const rows=item.witnesses[n];
+    $("originSteps").innerHTML=rows.map(row=>`<div><small>${row.slot} 号 · ${row.kind==="main"?"主入口":row.kind}</small><b>${hex(row.function)}</b></div>`).join("")+
+      `<div class="dest"><small>启动 ${item.slot} 号</small><b>${hex(item.target)}</b></div>`;
+    for(const b of $("originTabs").children){
+      b.classList.toggle("active",b.dataset.origin===n);
+      b.setAttribute("aria-pressed",String(b.dataset.origin===n));
+    }
+  }
+  for(const b of $("originTabs").children)b.onclick=()=>choose(b.dataset.origin);
+  choose(String(item.sources[0]));
 }

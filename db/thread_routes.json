@@ -1,0 +1,2974 @@
+{
+  "cases": {
+    "tree": {
+      "summary": {
+        "sites": 4,
+        "reasons": {
+          "reachable": 3,
+          "unreferenced_function": 1
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 1,
+        "slots": {
+          "0": {
+            "instructions": 15,
+            "functions": 3,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          },
+          "9": {
+            "instructions": 10,
+            "functions": 1,
+            "entries": 1
+          },
+          "31": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "0ea8ab03e25f304581b084390d5938d7c93ff5f89823a857c1cbe7db118f83d1",
+      "steps": 33,
+      "frames": 3,
+      "trace_sha256": "c4452f29881f1446414b775d787882aac96a0d308019fda662cd454057bebf55"
+    },
+    "replace": {
+      "summary": {
+        "sites": 2,
+        "reasons": {
+          "reachable": 2
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 9,
+            "functions": 1,
+            "entries": 1
+          },
+          "9": {
+            "instructions": 8,
+            "functions": 2,
+            "entries": 2
+          }
+        }
+      },
+      "sha256": "254eef8de8bea8901835a272381c02be14db19f6a4480ef6a4f0f6f2d267491b",
+      "steps": 13,
+      "frames": 2,
+      "trace_sha256": "92d3a0389b187d4e8777affc38353697c726d9507ace337183b03f908e4e2190"
+    },
+    "cancel": {
+      "summary": {
+        "sites": 1,
+        "reasons": {
+          "reachable": 1
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 8,
+            "functions": 1,
+            "entries": 1
+          },
+          "9": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "694e59cdba8fa0961f8010daf24dc34c7bfae722ef17bc66ccc1247d5ea55192",
+      "steps": 8,
+      "frames": 2,
+      "trace_sha256": "0e68ca6e2fcd1556671cc2bdab93c5294e6096ae3eefe9591c53b5e602e1935f"
+    },
+    "dynamic": {
+      "summary": {
+        "sites": 1,
+        "reasons": {
+          "reachable": 1
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 8,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "5ecd6cd67a9bf9d3a12a93a29ca504b93c554116561dba63331d60ed0191a990",
+      "steps": 12,
+      "frames": 2,
+      "trace_sha256": "ccfa557959e66b0894ba77e05781f2499fce1948476a224d6c6e74b0a0997c36"
+    },
+    "left": {
+      "summary": {
+        "sites": 1,
+        "reasons": {
+          "reachable": 1
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 10,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "cc52520e09c6c9c636d22844c5cb6b36bd63d4ec8b73b7557dac3d599561e9b2",
+      "steps": 13,
+      "frames": 2,
+      "trace_sha256": "c8d089ff0b1a94a04ac00456c084d7286f670ddbf217933413fb81393f3e12d4"
+    },
+    "right": {
+      "summary": {
+        "sites": 1,
+        "reasons": {
+          "reachable": 1
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 10,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "cc52520e09c6c9c636d22844c5cb6b36bd63d4ec8b73b7557dac3d599561e9b2",
+      "steps": 12,
+      "frames": 2,
+      "trace_sha256": "a31b405e9b051218a28878796bcd2ab1998eeb8d55ef94d9188f9e49f85e13ff"
+    },
+    "widths": {
+      "summary": {
+        "sites": 7,
+        "reasons": {
+          "reachable": 7
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 24,
+            "functions": 1,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "0eb604ae0471001aa41fdc74a58585b5c8c587cfd8e76eadc96607a0767f7b30",
+      "steps": 36,
+      "frames": 2,
+      "trace_sha256": "1632cd4e584278619f5e73d80bf73512227edc2591a2fa77260e707aeb6bd9da"
+    },
+    "reset": {
+      "summary": {
+        "sites": 3,
+        "reasons": {
+          "reachable": 3
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 13,
+            "functions": 2,
+            "entries": 2
+          },
+          "3": {
+            "instructions": 5,
+            "functions": 1,
+            "entries": 1
+          },
+          "6": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "159d07424179b29e8747b4531491d75f8fb0febc9a3c4af6256995685d29b89e",
+      "steps": 16,
+      "frames": 3,
+      "trace_sha256": "21bab7465d04a6139b0dbd1dec166fd5b8724d09708eaedbe4e7c142ffaaf41c"
+    },
+    "shape": {
+      "summary": {
+        "sites": 4,
+        "reasons": {
+          "reachable": 4
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 17,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "7024e086eab87ffe990fbdcd828c995c29ba7b8a154762d77fb3b4ef96733f19",
+      "steps": 0,
+      "frames": 0,
+      "trace_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "loop": {
+      "summary": {
+        "sites": 1,
+        "reasons": {
+          "reachable": 1
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 5,
+            "functions": 1,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 2,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "f26169f9ad49bca55099592116a3149ea8b052bbedaebe31c7feb6392e03ea0a",
+      "steps": 0,
+      "frames": 0,
+      "trace_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "shared": {
+      "summary": {
+        "sites": 5,
+        "reasons": {
+          "inside_reached_function": 1,
+          "reachable": 3,
+          "unreferenced_function": 1
+        },
+        "shared": 1,
+        "same_slot": 0,
+        "unreferenced_functions": 1,
+        "slots": {
+          "0": {
+            "instructions": 18,
+            "functions": 2,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          },
+          "9": {
+            "instructions": 8,
+            "functions": 2,
+            "entries": 1
+          },
+          "31": {
+            "instructions": 8,
+            "functions": 2,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "650016fe77c91f06c6b681699996eb97e4b67ae7efcab10c9c7d44bdc1fc742a",
+      "steps": 42,
+      "frames": 4,
+      "trace_sha256": "6ec15ef3d398c8fa06026b5c667eecbff28414444ba0e09fa88a6d2798a243a5"
+    },
+    "all_slots": {
+      "summary": {
+        "sites": 31,
+        "reasons": {
+          "reachable": 31
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 97,
+            "functions": 1,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "4": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "5": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "6": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "7": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "8": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "9": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "10": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "11": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "12": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "13": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "14": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "15": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "16": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "17": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "18": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "19": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "20": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "21": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "22": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "23": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "24": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "25": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "26": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "27": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "28": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "29": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "30": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          },
+          "31": {
+            "instructions": 6,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "06b9bd893da83cb0054e2f2a2884b00069b26eb9c06c46f720643e02161aa947",
+      "steps": 283,
+      "frames": 3,
+      "trace_sha256": "561f09d3d0197c2fcfec1c52127864fbddfc773175fd9b49923b45feaa8220b6"
+    },
+    "dormant": {
+      "summary": {
+        "sites": 2,
+        "reasons": {
+          "no_path_to_function": 2
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 4,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "72435f4d5a62891fcc2cf0dfc1e89b8c222738b2f5150f314edc483a702dee4e",
+      "steps": 4,
+      "frames": 1,
+      "trace_sha256": "43a3d51d58612b25f7101ad1afc47ddf381b50c6b714a6be8bcc96f0c86960f6"
+    },
+    "cycle_static": {
+      "summary": {
+        "sites": 2,
+        "reasons": {
+          "reachable": 2
+        },
+        "shared": 2,
+        "same_slot": 2,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 12,
+            "functions": 2,
+            "entries": 1
+          },
+          "31": {
+            "instructions": 14,
+            "functions": 3,
+            "entries": 2
+          }
+        }
+      },
+      "sha256": "435dbca1dccd56535fbe540845415444db7acd08b3ee2d5845cd4c044d51f5b4",
+      "steps": 0,
+      "frames": 0,
+      "trace_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "join_static": {
+      "summary": {
+        "sites": 1,
+        "reasons": {
+          "reachable": 1
+        },
+        "shared": 0,
+        "same_slot": 0,
+        "unreferenced_functions": 0,
+        "slots": {
+          "0": {
+            "instructions": 8,
+            "functions": 1,
+            "entries": 1
+          },
+          "9": {
+            "instructions": 2,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "6b8c6d8ceb1f3601a87c292f80d451560cf222dd92a999017f208b369fb917c2",
+      "steps": 0,
+      "frames": 0,
+      "trace_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "native": {
+    "direct": [
+      {
+        "at": 228439,
+        "kind": "call"
+      },
+      {
+        "at": 266092,
+        "kind": "call"
+      }
+    ],
+    "observed": [
+      [
+        0,
+        9,
+        31
+      ]
+    ],
+    "boots": 11,
+    "initializations": 352,
+    "starts": 51,
+    "requests": 55,
+    "frames": 26,
+    "steps": 472
+  },
+  "samples": {
+    "iroseka": {
+      "summary": {
+        "sites": 39,
+        "reasons": {
+          "inside_reached_function": 1,
+          "reachable": 32,
+          "unreferenced_function": 6
+        },
+        "shared": 3,
+        "same_slot": 0,
+        "unreferenced_functions": 4,
+        "slots": {
+          "0": {
+            "instructions": 900258,
+            "functions": 2182,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 49422,
+            "functions": 283,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 13600,
+            "functions": 75,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 564,
+            "functions": 3,
+            "entries": 1
+          },
+          "4": {
+            "instructions": 5795,
+            "functions": 33,
+            "entries": 1
+          },
+          "5": {
+            "instructions": 958,
+            "functions": 4,
+            "entries": 1
+          },
+          "8": {
+            "instructions": 472,
+            "functions": 13,
+            "entries": 8
+          },
+          "11": {
+            "instructions": 5464,
+            "functions": 15,
+            "entries": 1
+          },
+          "12": {
+            "instructions": 89,
+            "functions": 3,
+            "entries": 1
+          },
+          "13": {
+            "instructions": 102,
+            "functions": 3,
+            "entries": 1
+          },
+          "14": {
+            "instructions": 102,
+            "functions": 3,
+            "entries": 1
+          },
+          "15": {
+            "instructions": 11,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "461404edc1412936b4e34f58856534e8b4dcc7f1b0e5663d49846053dd6a60a6",
+      "raw_sha256": "461404edc1412936b4e34f58856534e8b4dcc7f1b0e5663d49846053dd6a60a6",
+      "unreferenced_args": {
+        "1": 1,
+        "5": 2,
+        "10": 1
+      },
+      "groups": [
+        {
+          "at": 86255,
+          "sites": 3,
+          "args": 1
+        },
+        {
+          "at": 262989,
+          "sites": 1,
+          "args": 10
+        },
+        {
+          "at": 264700,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 266362,
+          "sites": 1,
+          "args": 5
+        }
+      ],
+      "shared": [
+        {
+          "at": 462906,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 463164,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 471613,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        }
+      ],
+      "cuts": [
+        {
+          "at": 517715,
+          "owner": 516097,
+          "slot": 8,
+          "target": 489452,
+          "status": "entry",
+          "sources": [],
+          "same_slot": false,
+          "reason": "inside_reached_function",
+          "incoming": {
+            "entry": 0,
+            "call": 1,
+            "jump": 0,
+            "flow": 0,
+            "thread": 0,
+            "literal": 0
+          },
+          "last_reached_before": {
+            "at": 517227,
+            "op": "jmp",
+            "to": 517952
+          },
+          "witnesses": {}
+        }
+      ],
+      "example": {
+        "at": 462906,
+        "owner": 462666,
+        "slot": 15,
+        "target": 470999,
+        "status": "entry",
+        "sources": [
+          0,
+          1
+        ],
+        "same_slot": false,
+        "reason": "reachable",
+        "incoming": {
+          "entry": 0,
+          "call": 1,
+          "jump": 0,
+          "flow": 0,
+          "thread": 0,
+          "literal": 0
+        },
+        "witnesses": {
+          "0": [
+            {
+              "slot": 0,
+              "function": 143176,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 364679,
+              "via": 144160,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 460929,
+              "via": 367824,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 460650,
+              "via": 460934,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 463479,
+              "via": 460681,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 464929,
+              "via": 464140,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 462666,
+              "via": 465241,
+              "kind": "call"
+            }
+          ],
+          "1": [
+            {
+              "slot": 0,
+              "function": 143176,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 222124,
+              "via": 144083,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 371436,
+              "via": 222270,
+              "kind": "ThreadStart"
+            },
+            {
+              "slot": 1,
+              "function": 460905,
+              "via": 375524,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 460650,
+              "via": 460910,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 463479,
+              "via": 460681,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 464929,
+              "via": 464140,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 462666,
+              "via": 465241,
+              "kind": "call"
+            }
+          ]
+        }
+      },
+      "routes": [
+        {
+          "source": 0,
+          "slot": 1,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 2,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 3,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 4,
+          "sites": 11
+        },
+        {
+          "source": 0,
+          "slot": 5,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 8,
+          "sites": 10
+        },
+        {
+          "source": 0,
+          "slot": 11,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 12,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 13,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 14,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 15,
+          "sites": 3
+        },
+        {
+          "source": 1,
+          "slot": 15,
+          "sites": 3
+        }
+      ]
+    },
+    "irohika": {
+      "summary": {
+        "sites": 55,
+        "reasons": {
+          "reachable": 52,
+          "unreferenced_function": 3
+        },
+        "shared": 3,
+        "same_slot": 0,
+        "unreferenced_functions": 3,
+        "slots": {
+          "0": {
+            "instructions": 826159,
+            "functions": 2316,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 52161,
+            "functions": 283,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 15988,
+            "functions": 75,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 564,
+            "functions": 3,
+            "entries": 1
+          },
+          "4": {
+            "instructions": 7284,
+            "functions": 38,
+            "entries": 1
+          },
+          "5": {
+            "instructions": 958,
+            "functions": 4,
+            "entries": 1
+          },
+          "8": {
+            "instructions": 561,
+            "functions": 16,
+            "entries": 12
+          },
+          "9": {
+            "instructions": 522,
+            "functions": 12,
+            "entries": 6
+          },
+          "10": {
+            "instructions": 223,
+            "functions": 5,
+            "entries": 3
+          },
+          "11": {
+            "instructions": 5511,
+            "functions": 15,
+            "entries": 1
+          },
+          "12": {
+            "instructions": 89,
+            "functions": 3,
+            "entries": 1
+          },
+          "13": {
+            "instructions": 102,
+            "functions": 3,
+            "entries": 1
+          },
+          "14": {
+            "instructions": 102,
+            "functions": 3,
+            "entries": 1
+          },
+          "15": {
+            "instructions": 11,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "c56ece8ba680f318166ea64371b68438d0bc6d058137421d2d14fe9b63149e58",
+      "raw_sha256": "c56ece8ba680f318166ea64371b68438d0bc6d058137421d2d14fe9b63149e58",
+      "unreferenced_args": {
+        "5": 2,
+        "10": 1
+      },
+      "groups": [
+        {
+          "at": 304315,
+          "sites": 1,
+          "args": 10
+        },
+        {
+          "at": 306026,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 307894,
+          "sites": 1,
+          "args": 5
+        }
+      ],
+      "shared": [
+        {
+          "at": 529986,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 530244,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 538693,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        }
+      ],
+      "cuts": [],
+      "example": {
+        "at": 529986,
+        "owner": 529746,
+        "slot": 15,
+        "target": 538079,
+        "status": "entry",
+        "sources": [
+          0,
+          1
+        ],
+        "same_slot": false,
+        "reason": "reachable",
+        "incoming": {
+          "entry": 0,
+          "call": 1,
+          "jump": 0,
+          "flow": 0,
+          "thread": 0,
+          "literal": 0
+        },
+        "witnesses": {
+          "0": [
+            {
+              "slot": 0,
+              "function": 179056,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 421975,
+              "via": 180162,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 528009,
+              "via": 424855,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 527730,
+              "via": 528014,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 530559,
+              "via": 527761,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 532009,
+              "via": 531220,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 529746,
+              "via": 532321,
+              "kind": "call"
+            }
+          ],
+          "1": [
+            {
+              "slot": 0,
+              "function": 179056,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 263662,
+              "via": 180085,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 428314,
+              "via": 263808,
+              "kind": "ThreadStart"
+            },
+            {
+              "slot": 1,
+              "function": 527985,
+              "via": 432292,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 527730,
+              "via": 527990,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 530559,
+              "via": 527761,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 532009,
+              "via": 531220,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 529746,
+              "via": 532321,
+              "kind": "call"
+            }
+          ]
+        }
+      },
+      "routes": [
+        {
+          "source": 0,
+          "slot": 1,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 2,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 3,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 4,
+          "sites": 18
+        },
+        {
+          "source": 0,
+          "slot": 5,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 8,
+          "sites": 13
+        },
+        {
+          "source": 0,
+          "slot": 9,
+          "sites": 7
+        },
+        {
+          "source": 0,
+          "slot": 10,
+          "sites": 3
+        },
+        {
+          "source": 0,
+          "slot": 11,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 12,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 13,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 14,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 15,
+          "sites": 3
+        },
+        {
+          "source": 1,
+          "slot": 15,
+          "sites": 3
+        }
+      ]
+    },
+    "akaseka": {
+      "summary": {
+        "sites": 59,
+        "reasons": {
+          "reachable": 53,
+          "unreferenced_function": 6
+        },
+        "shared": 3,
+        "same_slot": 0,
+        "unreferenced_functions": 5,
+        "slots": {
+          "0": {
+            "instructions": 277415,
+            "functions": 1279,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 51938,
+            "functions": 283,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 16137,
+            "functions": 75,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 564,
+            "functions": 3,
+            "entries": 1
+          },
+          "4": {
+            "instructions": 7614,
+            "functions": 40,
+            "entries": 1
+          },
+          "5": {
+            "instructions": 958,
+            "functions": 4,
+            "entries": 1
+          },
+          "8": {
+            "instructions": 851,
+            "functions": 17,
+            "entries": 13
+          },
+          "9": {
+            "instructions": 423,
+            "functions": 11,
+            "entries": 8
+          },
+          "10": {
+            "instructions": 223,
+            "functions": 5,
+            "entries": 3
+          },
+          "11": {
+            "instructions": 5566,
+            "functions": 15,
+            "entries": 1
+          },
+          "12": {
+            "instructions": 89,
+            "functions": 3,
+            "entries": 1
+          },
+          "15": {
+            "instructions": 11,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "9e46d5ff4f0493e312bbea3964b899b915d0eac8aa9eb58279844d6abac3a391",
+      "raw_sha256": "9e46d5ff4f0493e312bbea3964b899b915d0eac8aa9eb58279844d6abac3a391",
+      "unreferenced_args": {
+        "1": 1,
+        "5": 3,
+        "10": 1
+      },
+      "groups": [
+        {
+          "at": 324765,
+          "sites": 1,
+          "args": 10
+        },
+        {
+          "at": 326476,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 328379,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 335904,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 567341,
+          "sites": 2,
+          "args": 1
+        }
+      ],
+      "shared": [
+        {
+          "at": 532107,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 532365,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 540813,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        }
+      ],
+      "cuts": [],
+      "example": {
+        "at": 532107,
+        "owner": 531867,
+        "slot": 15,
+        "target": 540199,
+        "status": "entry",
+        "sources": [
+          0,
+          1
+        ],
+        "same_slot": false,
+        "reason": "reachable",
+        "incoming": {
+          "entry": 0,
+          "call": 1,
+          "jump": 0,
+          "flow": 0,
+          "thread": 0,
+          "literal": 0
+        },
+        "witnesses": {
+          "0": [
+            {
+              "slot": 0,
+              "function": 224554,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 444976,
+              "via": 225414,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 530130,
+              "via": 447893,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 529852,
+              "via": 530135,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 532680,
+              "via": 529883,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 534129,
+              "via": 533341,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 531867,
+              "via": 534441,
+              "kind": "call"
+            }
+          ],
+          "1": [
+            {
+              "slot": 0,
+              "function": 224554,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 286079,
+              "via": 225337,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 451265,
+              "via": 286225,
+              "kind": "ThreadStart"
+            },
+            {
+              "slot": 1,
+              "function": 530106,
+              "via": 455243,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 529852,
+              "via": 530111,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 532680,
+              "via": 529883,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 534129,
+              "via": 533341,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 531867,
+              "via": 534441,
+              "kind": "call"
+            }
+          ]
+        }
+      },
+      "routes": [
+        {
+          "source": 0,
+          "slot": 1,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 2,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 3,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 4,
+          "sites": 19
+        },
+        {
+          "source": 0,
+          "slot": 5,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 8,
+          "sites": 13
+        },
+        {
+          "source": 0,
+          "slot": 9,
+          "sites": 9
+        },
+        {
+          "source": 0,
+          "slot": 10,
+          "sites": 3
+        },
+        {
+          "source": 0,
+          "slot": 11,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 12,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 15,
+          "sites": 3
+        },
+        {
+          "source": 1,
+          "slot": 15,
+          "sites": 3
+        }
+      ]
+    },
+    "hoshi": {
+      "summary": {
+        "sites": 103,
+        "reasons": {
+          "reachable": 99,
+          "unreferenced_function": 4
+        },
+        "shared": 4,
+        "same_slot": 0,
+        "unreferenced_functions": 4,
+        "slots": {
+          "0": {
+            "instructions": 1083051,
+            "functions": 3100,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 51555,
+            "functions": 269,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 15990,
+            "functions": 67,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 346,
+            "functions": 3,
+            "entries": 1
+          },
+          "4": {
+            "instructions": 5681,
+            "functions": 31,
+            "entries": 1
+          },
+          "5": {
+            "instructions": 958,
+            "functions": 4,
+            "entries": 1
+          },
+          "6": {
+            "instructions": 102,
+            "functions": 3,
+            "entries": 1
+          },
+          "7": {
+            "instructions": 102,
+            "functions": 3,
+            "entries": 1
+          },
+          "8": {
+            "instructions": 3644,
+            "functions": 48,
+            "entries": 26
+          },
+          "9": {
+            "instructions": 4692,
+            "functions": 51,
+            "entries": 17
+          },
+          "10": {
+            "instructions": 223,
+            "functions": 5,
+            "entries": 3
+          },
+          "11": {
+            "instructions": 4694,
+            "functions": 15,
+            "entries": 1
+          },
+          "12": {
+            "instructions": 89,
+            "functions": 3,
+            "entries": 1
+          },
+          "15": {
+            "instructions": 11,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "032ebcc48cd59e9ac37acab51d592daeb060db6dbde1a6fc03764f500d914b35",
+      "raw_sha256": "032ebcc48cd59e9ac37acab51d592daeb060db6dbde1a6fc03764f500d914b35",
+      "unreferenced_args": {
+        "0": 1,
+        "5": 2,
+        "10": 1
+      },
+      "groups": [
+        {
+          "at": 348907,
+          "sites": 1,
+          "args": 10
+        },
+        {
+          "at": 350618,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 352482,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 570075,
+          "sites": 1,
+          "args": 0
+        }
+      ],
+      "shared": [
+        {
+          "at": 346961,
+          "slot": 5,
+          "sources": [
+            0,
+            9
+          ]
+        },
+        {
+          "at": 556918,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 557144,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 565964,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        }
+      ],
+      "cuts": [],
+      "example": {
+        "at": 346961,
+        "owner": 346905,
+        "slot": 5,
+        "target": 347002,
+        "status": "entry",
+        "sources": [
+          0,
+          9
+        ],
+        "same_slot": false,
+        "reason": "reachable",
+        "incoming": {
+          "entry": 0,
+          "call": 328,
+          "jump": 0,
+          "flow": 0,
+          "thread": 0,
+          "literal": 0
+        },
+        "witnesses": {
+          "0": [
+            {
+              "slot": 0,
+              "function": 223891,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 457937,
+              "via": 225148,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 868029,
+              "via": 461150,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 4378739,
+              "via": 868032,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 346905,
+              "via": 4390481,
+              "kind": "call"
+            }
+          ],
+          "9": [
+            {
+              "slot": 0,
+              "function": 223891,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 225191,
+              "via": 225157,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 630473,
+              "via": 225194,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 631899,
+              "via": 630852,
+              "kind": "call"
+            },
+            {
+              "slot": 9,
+              "function": 867777,
+              "via": 801908,
+              "kind": "ThreadStart"
+            },
+            {
+              "slot": 9,
+              "function": 346905,
+              "via": 867806,
+              "kind": "call"
+            }
+          ]
+        }
+      },
+      "routes": [
+        {
+          "source": 0,
+          "slot": 1,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 2,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 3,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 4,
+          "sites": 19
+        },
+        {
+          "source": 0,
+          "slot": 5,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 6,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 7,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 8,
+          "sites": 38
+        },
+        {
+          "source": 0,
+          "slot": 9,
+          "sites": 28
+        },
+        {
+          "source": 0,
+          "slot": 10,
+          "sites": 3
+        },
+        {
+          "source": 0,
+          "slot": 11,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 12,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 15,
+          "sites": 3
+        },
+        {
+          "source": 1,
+          "slot": 15,
+          "sites": 3
+        },
+        {
+          "source": 9,
+          "slot": 5,
+          "sites": 1
+        }
+      ]
+    },
+    "hoshi-eh": {
+      "summary": {
+        "sites": 62,
+        "reasons": {
+          "reachable": 56,
+          "unreferenced_function": 6
+        },
+        "shared": 3,
+        "same_slot": 0,
+        "unreferenced_functions": 5,
+        "slots": {
+          "0": {
+            "instructions": 428900,
+            "functions": 2137,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 51606,
+            "functions": 269,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 16110,
+            "functions": 67,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 346,
+            "functions": 3,
+            "entries": 1
+          },
+          "4": {
+            "instructions": 5987,
+            "functions": 33,
+            "entries": 1
+          },
+          "5": {
+            "instructions": 958,
+            "functions": 4,
+            "entries": 1
+          },
+          "8": {
+            "instructions": 633,
+            "functions": 18,
+            "entries": 12
+          },
+          "9": {
+            "instructions": 774,
+            "functions": 17,
+            "entries": 11
+          },
+          "10": {
+            "instructions": 223,
+            "functions": 5,
+            "entries": 3
+          },
+          "11": {
+            "instructions": 4698,
+            "functions": 15,
+            "entries": 1
+          },
+          "12": {
+            "instructions": 89,
+            "functions": 3,
+            "entries": 1
+          },
+          "15": {
+            "instructions": 11,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "20c7f52a69c7bd9b5ce60d8f585c5fc962615cd858440cedbcb6cd9e82f783bf",
+      "raw_sha256": "20c7f52a69c7bd9b5ce60d8f585c5fc962615cd858440cedbcb6cd9e82f783bf",
+      "unreferenced_args": {
+        "0": 1,
+        "1": 1,
+        "5": 2,
+        "10": 1
+      },
+      "groups": [
+        {
+          "at": 370542,
+          "sites": 1,
+          "args": 10
+        },
+        {
+          "at": 372253,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 374117,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 593479,
+          "sites": 1,
+          "args": 0
+        },
+        {
+          "at": 615208,
+          "sites": 2,
+          "args": 1
+        }
+      ],
+      "shared": [
+        {
+          "at": 580344,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 580570,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 589368,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        }
+      ],
+      "cuts": [],
+      "example": {
+        "at": 580344,
+        "owner": 580136,
+        "slot": 15,
+        "target": 588772,
+        "status": "entry",
+        "sources": [
+          0,
+          1
+        ],
+        "same_slot": false,
+        "reason": "reachable",
+        "incoming": {
+          "entry": 0,
+          "call": 1,
+          "jump": 0,
+          "flow": 0,
+          "thread": 0,
+          "literal": 0
+        },
+        "witnesses": {
+          "0": [
+            {
+              "slot": 0,
+              "function": 268235,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 480185,
+              "via": 269350,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 578441,
+              "via": 483150,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 578162,
+              "via": 578446,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 580913,
+              "via": 578193,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 582576,
+              "via": 581715,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 580136,
+              "via": 582884,
+              "kind": "call"
+            }
+          ],
+          "1": [
+            {
+              "slot": 0,
+              "function": 268235,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 333456,
+              "via": 269252,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 485301,
+              "via": 333602,
+              "kind": "ThreadStart"
+            },
+            {
+              "slot": 1,
+              "function": 578417,
+              "via": 488971,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 578162,
+              "via": 578422,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 580913,
+              "via": 578193,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 582576,
+              "via": 581715,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 580136,
+              "via": 582884,
+              "kind": "call"
+            }
+          ]
+        }
+      },
+      "routes": [
+        {
+          "source": 0,
+          "slot": 1,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 2,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 3,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 4,
+          "sites": 19
+        },
+        {
+          "source": 0,
+          "slot": 5,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 8,
+          "sites": 14
+        },
+        {
+          "source": 0,
+          "slot": 9,
+          "sites": 11
+        },
+        {
+          "source": 0,
+          "slot": 10,
+          "sites": 3
+        },
+        {
+          "source": 0,
+          "slot": 11,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 12,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 15,
+          "sites": 3
+        },
+        {
+          "source": 1,
+          "slot": 15,
+          "sites": 3
+        }
+      ]
+    },
+    "astral": {
+      "summary": {
+        "sites": 115,
+        "reasons": {
+          "reachable": 110,
+          "unreferenced_function": 5
+        },
+        "shared": 3,
+        "same_slot": 0,
+        "unreferenced_functions": 4,
+        "slots": {
+          "0": {
+            "instructions": 1385760,
+            "functions": 3071,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 58763,
+            "functions": 288,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 24834,
+            "functions": 76,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 1211,
+            "functions": 4,
+            "entries": 1
+          },
+          "4": {
+            "instructions": 14005,
+            "functions": 43,
+            "entries": 1
+          },
+          "5": {
+            "instructions": 1020,
+            "functions": 4,
+            "entries": 1
+          },
+          "8": {
+            "instructions": 2590,
+            "functions": 50,
+            "entries": 44
+          },
+          "9": {
+            "instructions": 1225,
+            "functions": 29,
+            "entries": 23
+          },
+          "10": {
+            "instructions": 516,
+            "functions": 8,
+            "entries": 6
+          },
+          "11": {
+            "instructions": 8073,
+            "functions": 15,
+            "entries": 1
+          },
+          "12": {
+            "instructions": 89,
+            "functions": 3,
+            "entries": 1
+          },
+          "15": {
+            "instructions": 11,
+            "functions": 1,
+            "entries": 1
+          },
+          "16": {
+            "instructions": 499,
+            "functions": 10,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "8f97c2d92df790f6f5808842b4e3b863bba8318c295d3bbd1d7a44df99ba449d",
+      "raw_sha256": "8c8f693ce0d55e9b07418bf6eaac09f9e008bdd112353aca55dc32cce6f1e313",
+      "unreferenced_args": {
+        "1": 1,
+        "5": 2,
+        "10": 1
+      },
+      "groups": [
+        {
+          "at": 403500,
+          "sites": 1,
+          "args": 10
+        },
+        {
+          "at": 405211,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 407219,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 760945,
+          "sites": 2,
+          "args": 1
+        }
+      ],
+      "shared": [
+        {
+          "at": 687286,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 687544,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 696081,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        }
+      ],
+      "cuts": [],
+      "example": {
+        "at": 687286,
+        "owner": 687046,
+        "slot": 15,
+        "target": 695463,
+        "status": "entry",
+        "sources": [
+          0,
+          1
+        ],
+        "same_slot": false,
+        "reason": "reachable",
+        "incoming": {
+          "entry": 0,
+          "call": 1,
+          "jump": 0,
+          "flow": 0,
+          "thread": 0,
+          "literal": 0
+        },
+        "witnesses": {
+          "0": [
+            {
+              "slot": 0,
+              "function": 263109,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 570480,
+              "via": 264754,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 685356,
+              "via": 573346,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 685072,
+              "via": 685361,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 687928,
+              "via": 685108,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 689386,
+              "via": 688597,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 687046,
+              "via": 689705,
+              "kind": "call"
+            }
+          ],
+          "1": [
+            {
+              "slot": 0,
+              "function": 263109,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 359004,
+              "via": 264677,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 577970,
+              "via": 359150,
+              "kind": "ThreadStart"
+            },
+            {
+              "slot": 1,
+              "function": 685332,
+              "via": 581556,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 685072,
+              "via": 685337,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 687928,
+              "via": 685108,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 689386,
+              "via": 688597,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 687046,
+              "via": 689705,
+              "kind": "call"
+            }
+          ]
+        }
+      },
+      "routes": [
+        {
+          "source": 0,
+          "slot": 1,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 2,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 3,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 4,
+          "sites": 22
+        },
+        {
+          "source": 0,
+          "slot": 5,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 8,
+          "sites": 48
+        },
+        {
+          "source": 0,
+          "slot": 9,
+          "sites": 23
+        },
+        {
+          "source": 0,
+          "slot": 10,
+          "sites": 7
+        },
+        {
+          "source": 0,
+          "slot": 11,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 12,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 15,
+          "sites": 3
+        },
+        {
+          "source": 0,
+          "slot": 16,
+          "sites": 1
+        },
+        {
+          "source": 1,
+          "slot": 15,
+          "sites": 3
+        }
+      ]
+    },
+    "finale": {
+      "summary": {
+        "sites": 165,
+        "reasons": {
+          "reachable": 89,
+          "unreferenced_function": 76
+        },
+        "shared": 3,
+        "same_slot": 0,
+        "unreferenced_functions": 31,
+        "slots": {
+          "0": {
+            "instructions": 536455,
+            "functions": 2443,
+            "entries": 1
+          },
+          "1": {
+            "instructions": 60070,
+            "functions": 287,
+            "entries": 1
+          },
+          "2": {
+            "instructions": 26812,
+            "functions": 76,
+            "entries": 1
+          },
+          "3": {
+            "instructions": 1231,
+            "functions": 4,
+            "entries": 1
+          },
+          "4": {
+            "instructions": 13598,
+            "functions": 43,
+            "entries": 1
+          },
+          "5": {
+            "instructions": 1020,
+            "functions": 4,
+            "entries": 1
+          },
+          "8": {
+            "instructions": 2015,
+            "functions": 30,
+            "entries": 22
+          },
+          "9": {
+            "instructions": 1981,
+            "functions": 22,
+            "entries": 15
+          },
+          "10": {
+            "instructions": 1003,
+            "functions": 15,
+            "entries": 12
+          },
+          "11": {
+            "instructions": 8397,
+            "functions": 15,
+            "entries": 1
+          },
+          "12": {
+            "instructions": 89,
+            "functions": 3,
+            "entries": 1
+          },
+          "15": {
+            "instructions": 11,
+            "functions": 1,
+            "entries": 1
+          }
+        }
+      },
+      "sha256": "b03155846de0e4b9da3462e0833285f8e28ba96f5e17ce4d7aa4f9d9e2df14e3",
+      "raw_sha256": "6f4c15f40bbfbe14c6e2f5119aa3b5c80a61f26a21494d0aacd0640ffcc4284c",
+      "unreferenced_args": {
+        "1": 1,
+        "2": 26,
+        "5": 3,
+        "10": 1
+      },
+      "groups": [
+        {
+          "at": 494877,
+          "sites": 1,
+          "args": 10
+        },
+        {
+          "at": 496588,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 498666,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 640088,
+          "sites": 1,
+          "args": 5
+        },
+        {
+          "at": 858059,
+          "sites": 1,
+          "args": 2
+        },
+        {
+          "at": 858620,
+          "sites": 3,
+          "args": 2
+        },
+        {
+          "at": 860002,
+          "sites": 3,
+          "args": 2
+        },
+        {
+          "at": 861638,
+          "sites": 2,
+          "args": 2
+        },
+        {
+          "at": 863371,
+          "sites": 1,
+          "args": 2
+        },
+        {
+          "at": 864116,
+          "sites": 3,
+          "args": 2
+        },
+        {
+          "at": 865796,
+          "sites": 1,
+          "args": 2
+        },
+        {
+          "at": 866715,
+          "sites": 1,
+          "args": 2
+        },
+        {
+          "at": 867062,
+          "sites": 3,
+          "args": 2
+        },
+        {
+          "at": 869588,
+          "sites": 4,
+          "args": 2
+        },
+        {
+          "at": 871113,
+          "sites": 1,
+          "args": 2
+        },
+        {
+          "at": 872323,
+          "sites": 3,
+          "args": 2
+        },
+        {
+          "at": 875574,
+          "sites": 2,
+          "args": 2
+        },
+        {
+          "at": 876171,
+          "sites": 3,
+          "args": 2
+        },
+        {
+          "at": 877616,
+          "sites": 7,
+          "args": 2
+        },
+        {
+          "at": 879493,
+          "sites": 5,
+          "args": 2
+        },
+        {
+          "at": 884130,
+          "sites": 1,
+          "args": 2
+        },
+        {
+          "at": 886106,
+          "sites": 8,
+          "args": 2
+        },
+        {
+          "at": 888793,
+          "sites": 1,
+          "args": 2
+        },
+        {
+          "at": 889407,
+          "sites": 3,
+          "args": 2
+        },
+        {
+          "at": 891245,
+          "sites": 2,
+          "args": 2
+        },
+        {
+          "at": 891869,
+          "sites": 1,
+          "args": 2
+        },
+        {
+          "at": 892156,
+          "sites": 2,
+          "args": 2
+        },
+        {
+          "at": 893609,
+          "sites": 4,
+          "args": 2
+        },
+        {
+          "at": 895392,
+          "sites": 2,
+          "args": 2
+        },
+        {
+          "at": 897019,
+          "sites": 3,
+          "args": 2
+        },
+        {
+          "at": 909616,
+          "sites": 2,
+          "args": 1
+        }
+      ],
+      "shared": [
+        {
+          "at": 810572,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 810830,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        },
+        {
+          "at": 819287,
+          "slot": 15,
+          "sources": [
+            0,
+            1
+          ]
+        }
+      ],
+      "cuts": [],
+      "example": {
+        "at": 810572,
+        "owner": 810332,
+        "slot": 15,
+        "target": 818665,
+        "status": "entry",
+        "sources": [
+          0,
+          1
+        ],
+        "same_slot": false,
+        "reason": "reachable",
+        "incoming": {
+          "entry": 0,
+          "call": 1,
+          "jump": 0,
+          "flow": 0,
+          "thread": 0,
+          "literal": 0
+        },
+        "witnesses": {
+          "0": [
+            {
+              "slot": 0,
+              "function": 366098,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 680362,
+              "via": 367793,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 808595,
+              "via": 683195,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 808311,
+              "via": 808600,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 811145,
+              "via": 808347,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 812595,
+              "via": 811806,
+              "kind": "call"
+            },
+            {
+              "slot": 0,
+              "function": 810332,
+              "via": 812907,
+              "kind": "call"
+            }
+          ],
+          "1": [
+            {
+              "slot": 0,
+              "function": 366098,
+              "kind": "main"
+            },
+            {
+              "slot": 0,
+              "function": 451768,
+              "via": 367716,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 687653,
+              "via": 451914,
+              "kind": "ThreadStart"
+            },
+            {
+              "slot": 1,
+              "function": 808571,
+              "via": 691239,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 808311,
+              "via": 808576,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 811145,
+              "via": 808347,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 812595,
+              "via": 811806,
+              "kind": "call"
+            },
+            {
+              "slot": 1,
+              "function": 810332,
+              "via": 812907,
+              "kind": "call"
+            }
+          ]
+        }
+      },
+      "routes": [
+        {
+          "source": 0,
+          "slot": 1,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 2,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 3,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 4,
+          "sites": 24
+        },
+        {
+          "source": 0,
+          "slot": 5,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 8,
+          "sites": 24
+        },
+        {
+          "source": 0,
+          "slot": 9,
+          "sites": 18
+        },
+        {
+          "source": 0,
+          "slot": 10,
+          "sites": 14
+        },
+        {
+          "source": 0,
+          "slot": 11,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 12,
+          "sites": 1
+        },
+        {
+          "source": 0,
+          "slot": 15,
+          "sites": 3
+        },
+        {
+          "source": 1,
+          "slot": 15,
+          "sites": 3
+        }
+      ]
+    }
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ],
+  "totals": {
+    "sites": 598,
+    "same_slot": 0,
+    "shared": 22,
+    "unreferenced_functions": 56,
+    "reasons": {
+      "inside_reached_function": 1,
+      "reachable": 491,
+      "unreferenced_function": 106
+    }
+  }
+}

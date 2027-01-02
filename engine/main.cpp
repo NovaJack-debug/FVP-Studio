@@ -1,6 +1,7 @@
 #include "vm.hpp"
 #include "references.hpp"
 #include "thread_pair.hpp"
+#include "thread_routes.hpp"
 #include "layout.hpp"
 #include "glyph.hpp"
 #include "text_layer.hpp"
@@ -1771,12 +1772,12 @@ int main(int argc, char** argv) {
             fontProbe(fs::path(argv[2]).string(), argc == 4);
             return 0;
         }
-        if (argc < 3 || (command != "inspect" && command != "threads" && command != "trace" && command != "frames"
+        if (argc < 3 || (command != "inspect" && command != "threads" && command != "thread-routes" && command != "trace" && command != "frames"
                          && command != "schedule" && command != "slot-export" && command != "display"
                          && command != "settings-export" && command != "settings-boot")
-            || ((command == "inspect" || command == "threads") && argc != 3 &&
+            || ((command == "inspect" || command == "threads" || command == "thread-routes") && argc != 3 &&
                 !(argc==5 && fs::path(argv[3])=="--thread-reference"))) {
-            std::cerr << "Usage: fvp-model modes | thread-map <file.hcb> <reference.hcb> | inspect|threads <file.hcb> [--thread-reference FILE] | display <mode> [WxH ...]"
+            std::cerr << "Usage: fvp-model modes | thread-map <file.hcb> <reference.hcb> | inspect|threads|thread-routes <file.hcb> [--thread-reference FILE] | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
                          " | play <fixture.hcb> [studio] [align-2x [--uhd-preview]] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
                          " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
@@ -1856,6 +1857,10 @@ int main(int argc, char** argv) {
             return 0;
         }
         const Program program = script();
+        if (command == "thread-routes") {
+            ThreadRoutes(program).write(std::cout);
+            return 0;
+        }
         if (command == "threads") {
             ThreadMap(program).write(std::cout);
             return 0;

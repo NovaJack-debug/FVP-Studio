@@ -91,6 +91,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [离线回归](tests/test_model.py) | 246 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [旋转读档](tests/rotation_diff.py) | 每作两组各 24 帧，对照线程、图层、矩阵、存档和纹理。另核对 16 次不同尺寸的预览写入。 | 需要 32 位系统 D3DX 和矩阵测试程序。另用[4K 位图](tests/rotation_gpu.py)和[缩略图](tests/preview_gpu.py)分别比较像素。 |
+| [线程来源](tests/route_diff.py) | 七作共核对 598 处。每个 EXE 运行 11 次完整线程初始化、26 轮、472 步。 | 两种读取器静态跟踪，另用原创脚本实测。可按下一条的方式提供两份参考文件。 |
 | [脚本对齐](tests/thread_pair_diff.py) | 两组合计逐条匹配 2,165,098 条指令和 386,047 处控制流。每个 EXE 另测文件选择和三份原创脚本。 | [双读取器](threads.md#对应脚本中的三个位置)核对三个目标。实际触发条件待查。 |
 | [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
@@ -156,6 +157,7 @@ python tests/declaration_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/pool_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/thread_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/thread_pair_diff.py @games --also-model build/fvp-model-x86.exe
+python tests/route_diff.py @games --also-model build/fvp-model-x86.exe --jobs 2
 python tests/rotation_diff.py @games --also-model build/fvp-model-x86.exe --jobs 3
 python tests/rotation_gpu.py --also-model build/fvp-model-x86.exe --strict
 python tests/preview_gpu.py --also-model build/fvp-model-x86.exe --strict
@@ -178,7 +180,7 @@ python tests/text_stage_diff.py @games --also-model build/fvp-model-x86.exe
 
 最后三项使用 Windows GDI。代码页对照的 `--system` 选项另外调用 Windows 的前导字节函数。默认核对同机的原版与模型，另加 `--strict` 会比较库中记录的字体和数值。要重建文字上传记录还需提供[两组显卡日志](experiments.md#文字显卡对照)。
 
-在 `tests/thread_pair_diff.py` 后加 `--references 本篇参考.chb Finale参考.chb` 可额外比对两份已登记摘要的本地文件。省略该参数仍可逐作复核 EXE 的脚本选择和三份自制脚本。成对对照写入记录时需要两种架构和两份引用文件。
+在 `tests/thread_pair_diff.py` 或 `tests/route_diff.py` 后加 `--references 本篇参考.chb Finale参考.chb` 可额外比对两份已登记摘要的本地文件。省略该参数仍可逐作复核 EXE 的脚本选择和三份自制脚本。成对对照写入记录时需要两种架构和两份引用文件。
 
 静态扫描和普通离线回归只需要 Python 标准库。Capstone 用于函数索引，Unicorn 用于原版片段对照。传入全部七组目录并加 `--write` 才会更新各自负责的数据库记录。修改结构、注册或指令清单后，用 `python tools/generate.py --write` 重建头文件，再重新编译和测试。不带 `--write` 的生成器仅核对差异。确认七个样本的行为和语义表一致后，运行 `python tools/progress.py --write` 同步进度表与离线页面数据，再生成查看器。模块估计来自 [scope.json](db/scope.json)，需人工复核。
 

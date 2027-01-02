@@ -216,6 +216,12 @@ def main():
     pair = sub.add_parser("thread-map", help="verify two layouts and report only confirmed target changes")
     pair.add_argument("file", type=Path)
     pair.add_argument("reference", type=Path)
+    routes = sub.add_parser("thread-routes", help="find possible callers of each thread launch")
+    routes.add_argument("file",type=Path)
+    selection = routes.add_mutually_exclusive_group()
+    selection.add_argument("--summary",action="store_true")
+    selection.add_argument("--at",type=lambda value:int(value,0),
+                           help="one structural path per originating slot")
     threads = sub.add_parser("threads")
     threads.add_argument("file", type=Path)
     threads.add_argument("--at", type=lambda value: int(value, 0),
@@ -230,7 +236,7 @@ def main():
     show.add_argument("file", type=Path)
     show.add_argument("--at", type=lambda value: int(value, 0))
     show.add_argument("--json", action="store_true")
-    for cmd in (show, threads):
+    for cmd in (show, threads, routes):
         cmd.add_argument("--thread-reference", type=Path, help="use corresponding thread entries in memory")
     args = parser.parse_args()
     def input_bytes():
@@ -249,6 +255,12 @@ def main():
     elif args.command == "thread-map":
         from thread_pair import compare
         output, _ = compare(read_script(args.file), read_script(args.reference))
+    elif args.command == "thread-routes":
+        import thread_routes
+        data = input_bytes()
+        output = thread_routes.scan(data) if args.at is None else thread_routes.explain(data,args.at)
+        if args.summary:
+            output = output["summary"]
     elif args.command == "threads":
         from entrypoints import first_yield
         data = input_bytes()

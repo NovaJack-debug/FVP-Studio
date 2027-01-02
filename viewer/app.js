@@ -465,7 +465,7 @@ function render(){
   else if(page==="films")id==="wmv"?wmvPage():filmPage();
   else if(page==="signals")id==="voices"?voicePage():signalPage();
   else if(page==="runtime")runtimePage();
-  else if(page==="threads")id==="pairs"?threadPairPage():id==="rotate"?rotationPage():threadPage();
+  else if(page==="threads")id==="pairs"?threadPairPage():id==="rotate"?rotationPage():id==="routes"?threadRoutePage():threadPage();
   else if(page==="glyph")glyph();
   else if(page==="display")display();
   else if(page==="render")rendererPage(id);

@@ -23,7 +23,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'threads', 'threads/pairs', 'threads/rotate', 'sessions', 'films', 'films/wmv', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'threads/pairs', 'threads/rotate', 'threads/routes', 'sessions', 'films', 'films/wmv', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -126,6 +126,17 @@ frame.onload = () => {
     get("profile").value="finale";get("profile").onchange();
     check(get("routeStats").innerText.includes("163") && get("routeNote").innerText.includes("172 步"),
           "thread graph for alternate script");
+    page("threads/routes");
+    check(get("originStats").innerText.includes("89 / 165"),"alternate thread entry count");
+    get("originTabs").children[1].click();
+    check(get("originSteps").innerText.includes("ThreadStart") &&
+          get("originSteps").innerText.includes("启动 15 号"),"thread provenance");
+    get("profile").value="hoshi"; get("profile").onchange();
+    get("originTabs").children[1].click();
+    check(get("originSteps").innerText.includes("9 号") &&
+          get("originSteps").innerText.includes("启动 5 号"),"different shared launch");
+    get("profile").value="iroseka"; get("profile").onchange();
+    check(get("view").innerText.includes("0x7E653"),"skipped thread start");
     page("threads/pairs");
     check(!get("profile").getClientRects().length,"paired page should not show unrelated profile");
     check(get("pairCompare").innerText.includes("0x21ADF0") && get("pairAnswer").innerText.includes("已对齐"),"paired thread target");

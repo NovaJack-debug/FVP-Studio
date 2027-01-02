@@ -208,8 +208,6 @@ def native_trace(image, fixture, available=(), limit=20000, frames=None, cards=N
 def scheduled(r, h, fixture, frames, limit, slot_check=None, voices=False):
     """Run the actual 32-slot sweep. Observe the interpreter before/after dispatch."""
     from oracle import STEP, AFTER, ESI, EBX, ESP, STACK, UC_HOOK_CODE
-    for i in range(1, 32):
-        r.controls.invoke(0x4454E0, THREAD + i * 0xB28, ENGINE)
     pending = None
 
     def observe(cpu, pc, size, _):

@@ -9,7 +9,7 @@ from controls_oracle import Controls
 from device_oracle import DeviceReference, RESULT
 from graph_oracle import TRACKS, PARTS
 from hcb import header
-from oracle import (EAX, ECX, EIP, ESP, STACK, MANAGER, ENGINE, THREAD, VIDEO,
+from oracle import (EAX, ECX, EIP, ESP, STACK, MANAGER, ENGINE, VIDEO,
                     GLOBALS, require)
 from render_oracle import (RenderReference, METHODS, BACK, RETURN, PARENT, CHILD, PRIM)
 from sound_oracle import SoundProbe
@@ -64,8 +64,6 @@ class WindowReference(DeviceReference):
         for i in range(64):
             self.controls.invoke(0x441C50, PARTS + i*0x34)
         self.start_thread(h.entry)
-        for i in range(1, 32):
-            self.controls.invoke(0x4454E0, THREAD + i*0xB28, ENGINE)
         self.pack(MANAGER + 0x118, "<BB", 1, int(hold))
         self.pack(MANAGER + 0x6A7E71, "<B", 1)
         self.pack(MANAGER + 0x80, "<BB", 1, 1)

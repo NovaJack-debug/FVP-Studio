@@ -127,6 +127,42 @@
     "preview_pixels": 139524,
     "preview_changes": 1818
   },
+  "thread_routes": {
+    "sites": 598,
+    "same_slot": 0,
+    "shared": 22,
+    "unreferenced_functions": 56,
+    "reasons": {
+      "inside_reached_function": 1,
+      "reachable": 491,
+      "unreferenced_function": 106
+    }
+  },
+  "thread_boot": {
+    "direct": [
+      {
+        "at": 228439,
+        "kind": "call"
+      },
+      {
+        "at": 266092,
+        "kind": "call"
+      }
+    ],
+    "observed": [
+      [
+        0,
+        9,
+        31
+      ]
+    ],
+    "boots": 11,
+    "initializations": 352,
+    "starts": 51,
+    "requests": 55,
+    "frames": 26,
+    "steps": 472
+  },
   "functions": 595,
   "layouts": 65,
   "profiles": {
