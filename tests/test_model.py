@@ -23,6 +23,7 @@ import cell_cases as cells
 import system_access
 import window_cases
 import session_cases as sessions
+import film_cases as films
 import idle_cases
 import declaration_cases as names
 import pool_cases as pools
@@ -1548,6 +1549,128 @@ class SessionTests(unittest.TestCase):
                 expected_error="BMP or settings",stdin=b"quit\n")
 
 
+class FilmTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = films.predictions(MODEL)
+        cls.gpu = read_json("film_gpu")
+        cls.ref = read_json("films")
+
+    def test_exe_traces(self):
+        report = films.summary(self.data)
+        for k,v in report.items():
+            self.assertEqual(v,self.ref[k])
+        self.assertEqual(len(set(self.ref["verified_profiles"])),7)
+        n = report["per_image"]
+        seen = self.ref["checks"]
+        self.assertEqual(n["pixels"],seen["pixels"])
+        self.assertEqual(n["samples"],seen["sites"]["0x00421C90"])
+        self.assertEqual(n["textures"],seen["sites"]["0x00421F50"])
+        self.assertEqual(n["completed"],seen["sites"]["0x004222D7"])
+        self.assertEqual(n["seeks"],seen["sites"]["0x004222B7"])
+        self.assertEqual((n["uhd"],n["loads"]),(6,1))
+
+    def test_gpu_profiles(self):
+        profiles = self.gpu["cases"]
+        self.assertEqual(set(profiles),set(self.data)-{"device"})
+        for key,g in profiles.items():
+            n = self.ref["cases"][key]["counts"]
+            self.assertEqual([g["frames"],g["steps"],g["resets"]],[n["presents"],n["steps"],n["resets"]])
+            self.assertEqual(len(g["back"]),g["frames"])
+            self.assertEqual(sum(w*h for j,(w,h) in enumerate(g["back"],1) if str(j) in g["captures"]),
+                             g["pixels"])
+        self.assertEqual(self.gpu["total"]["captures"],sum(len(g["captures"]) for g in profiles.values()))
+        self.assertEqual(self.gpu["total"]["pixels"],sum(g["pixels"] for g in profiles.values()))
+        self.assertEqual(profiles["align"]["back"],[list(films.UHD)]*7)
+        self.assertEqual(profiles["native"]["back"][3:5],[[2560,1440]]*2)
+        for n,sha in profiles["native"]["captures"].items():
+            self.assertEqual(profiles["align"]["captures"][n],sha)
+        self.assertEqual(len(set(profiles["align"]["captures"].values())),3)
+
+    def test_pending_first_sample(self):
+        a,b,c,d = self.data["hold"][:4]
+        self.assertEqual([r["film"][0] for r in (a,b,c,d)],[0,1,1,1])
+        self.assertEqual([["texture",6] in r["calls"] for r in (a,b,c,d)],[False,False,True,True])
+        self.assertEqual([r["variables"][0][0] for r in (a,b,c,d)],[0,0,0,1])
+        self.assertIn(["movie_pixels",6,31,17,96,405996946],b["calls"])
+        quad, = [e for e in c["calls"] if e[0]=="draw"]
+        self.assertEqual([pt[-1] for pt in quad[1:]],[1,1,0,0])
+
+    def test_background_paints(self):
+        previous,sleep,paint,_,resume = self.data["hold"][4:9]
+        self.assertEqual(sleep["film"],previous["film"])
+        self.assertEqual(sleep["state"][4],0)
+        self.assertEqual(paint["state"][4],0)
+        self.assertEqual(paint["film"][:4],[1,0,0,1])
+        self.assertEqual(paint["film"][7:9],[1,0])
+        self.assertEqual(paint["variables"][1],[0,0])
+        self.assertIn(["texture",6],paint["calls"])
+        self.assertEqual(resume["variables"][1],[1,0])
+
+    def test_restart_and_replacement(self):
+        rows = self.data["replace"]
+        self.assertEqual(rows[3]["film"][:7],[0,0,0,0,2,1,1])
+        self.assertEqual(rows[4]["film"][4:],[3,2,1,0,0,-665,1])
+        self.assertIn(["movie_texture",7,42,13,22,1],rows[4]["calls"])
+        self.assertEqual(rows[7]["film"][7:],[1,1,-665,0])
+        self.assertEqual(rows[9]["film"][:7],[0,0,0,0,3,2,2])
+        self.assertEqual(rows[-1]["film"][4:7],[4,3,2])
+
+    def test_slot_reopens_graph(self):
+        rows = self.data["restore"]
+        self.assertEqual(rows[3]["checkpoint"][:3],[1,1,1])
+        self.assertEqual(rows[3]["film"][:7],[0,1,1,1,2,2,1])
+        self.assertIn(["movie_texture",11,31,17,22,1],rows[4]["calls"])
+        self.assertNotIn(["texture",11],rows[4]["calls"])
+        self.assertIn(["texture",11],rows[5]["calls"])
+        self.assertEqual(rows[5]["checkpoint"][:3],[1,1,0])
+
+    def test_reset_keeps_surface(self):
+        rows = self.data["device"]
+        self.assertEqual(rows[0]["film"],rows[1]["film"])
+        self.assertFalse(any(c[0]=="present" for c in rows[1]["calls"]))
+        self.assertEqual(sum(c[0]=="reset" for r in rows for c in r["calls"]),2)
+        self.assertEqual(sum(c[0]=="movie_texture" for r in rows for c in r["calls"]),1)
+        self.assertTrue(all(["texture",6] in r["calls"] for r in rows[2:8]))
+
+    def test_automatic_sequence(self):
+        rows = self.data["automatic"]
+        self.assertEqual([r["film"][-1] for r in rows],[1,2,3,0,0,0,1,1,2,3,0,1,1])
+        self.assertEqual(rows[-1]["film"][7:9],[2,2])
+        with TemporaryDirectory() as tmp:
+            script,opts = films.prepare(Path(tmp),films.cases()["automatic"])
+            steps = fixtures.frame_text([sample(10,client=(640,480))]*5).encode("ascii")
+            plans = run(MODEL,["sequence",script,"960x760","studio",*opts],stdin=steps)
+            keys = ("texture","movie_texture","movie_pixels")
+            keep = lambda r: [c for c in r["calls"] if c[0] in keys]
+            self.assertEqual(list(map(keep,plans)),[keep(rows[j]) for j in (0,1,2,3,6)])
+            single, = run(MODEL,["scene",script,"960x760","studio",*opts])
+            self.assertEqual(keep(plans[0]),keep(single))
+
+    def test_bad_movie_inputs(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            script,opts = films.prepare(path,films.cases()["automatic"])
+            file = path/"clip.bgr"
+            pump = ["pump",script,"640x480","960x760"]
+            def bad(args,message):
+                run(MODEL,[*pump,*args],expected_error=message,
+                    stdin=films.messages([films.idle()]*4))
+            bad(["--movie-rgb","clip"],"expected --movie-rgb")
+            bad(["--movie-events","clip","1"],"matching RGB24")
+            bad([*opts,"--movie-events","x","0"],"matching RGB24")
+            bad([*opts,*opts],"duplicate movie")
+            bad([*opts,"--movie-events","clip","1111"],"exceeds RGB24")
+            bad(["--movie-rgb","clip","31x16",file],"complete RGB24")
+            run(MODEL,["trace",script,*opts],expected_error="require a renderer")
+            run(MODEL,["scene",script,"960x760","studio","movie=32x15",*opts],
+                expected_error="single movie source")
+            file.write_bytes(b"x"*(4*10001))
+            bad(["--movie-rgb","clip","1x1",file],"complete RGB24")
+            file.write_bytes(b"")
+            bad(opts,"unsupported input length")
+
+
 class PlayerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -1621,7 +1744,7 @@ class PlayerTests(unittest.TestCase):
                                 (["--hidden=1","--replay=640x480"],"choose one hidden mode"),
                                 (["--replay=9999x1080"],"replay monitor too large"),
                                 (["--bmp=2"],"--bmp needs"),(["align-2x"],"needs 1080p"),
-                                (["--movie-events"],"expected a display option")]:
+                                (["--movie-events"],"expected --movie-events")]:
                 run(MODEL,["play",p,*args],reason)
 
 

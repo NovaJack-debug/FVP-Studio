@@ -3,8 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import argparse
 import json
-import re
-import subprocess
+from browser_check import SIGNAL, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +23,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'sessions', 'films', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -32,6 +31,19 @@ frame.onload = () => {
                           'render/movie_rounded', 'display']) page(slug);
       results.push(width);
     }
+    page("films");
+    const film=get("filmStrip").querySelectorAll("button");
+    check(film.length===7 && get("filmCaption").innerText.includes("样本 A") &&
+          get("filmKind").innerText.includes("重绘"),"film first visible");
+    film[0].click();
+    const pixel=()=>get("filmCorner").getContext("2d").getImageData(0,0,1,1).data[0];
+    check(pixel()===0 && get("filmFacts").innerText.includes("清屏"),"film first pending");
+    film[3].click();
+    check(pixel()===245 && get("filmBack").innerText.includes("2560 × 1440") &&
+          get("filmBack").innerText.includes("缩放帧未截图"),"film fit vs native");
+    film[6].click();
+    check(pixel()===11 && get("filmBack").innerText.includes("de4ceeea87") &&
+          get("filmFacts").innerText.includes("1 次"),"film loop");
     page("signals/voices");
     const switches=get("voiceTabs").querySelectorAll("button");
     check(switches.length===9 && get("voiceState").innerText.includes("23,688") &&
@@ -395,20 +407,11 @@ def main():
     args = parser.parse_args()
     html = (ROOT / "build/FVP-Engine-Research.html").read_text(encoding="utf-8")
     payload = json.dumps(html, ensure_ascii=True).replace("<", r"\u003c")
-    with TemporaryDirectory(prefix="fvp-viewer-") as folder:
+    with TemporaryDirectory(ignore_cleanup_errors=True, prefix="fvp-viewer-") as folder:
         test = Path(folder) / "test.html"
         test.write_text('<!doctype html><meta charset="utf-8"><body><iframe height="960"></iframe>'
-                        '<script>const VIEWER=' + payload + ';\n' + CHECKS + '</script>', encoding="utf-8")
-        proc = subprocess.run([str(args.browser.resolve()), "--headless=new", "--disable-gpu",
-                               "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-                               "--disable-background-networking", "--disable-sync", "--hide-scrollbars",
-                               "--user-data-dir=" + str(Path(folder) / "profile"), "--dump-dom",
-                               "--virtual-time-budget=3000", test.as_uri()],
-                              capture_output=True, timeout=45)
-        result = re.search(r"<body>((?:PASS|FAIL) [^<]+)", proc.stdout.decode("utf-8", "replace"))
-        if not result or not result[1].startswith("PASS"):
-            raise SystemExit(result[1] if result else "headless browser did not report a result")
-        print(result[1])
+                        '<script>' + SIGNAL + 'const VIEWER=' + payload + ';\n' + CHECKS + '</script>', encoding="utf-8")
+        verify(args.browser, test, 10000, 45)
 
 
 if __name__ == "__main__":

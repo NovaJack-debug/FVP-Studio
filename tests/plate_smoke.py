@@ -3,8 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import argparse
 import json
-import re
-import subprocess
+from browser_check import SIGNAL, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,24 +53,15 @@ def main():
     html = html.replace("start().catch",CHECKS+"\nstart().then(smoke).catch")
     html = html.replace('document.body.dataset.ready="error"','parent.document.body.textContent="FAIL "+e.message')
     payload = json.dumps(html,ensure_ascii=True).replace("<",r"\u003c")
-    with TemporaryDirectory(prefix="fvp-plate-") as tmp:
+    with TemporaryDirectory(ignore_cleanup_errors=True, prefix="fvp-plate-") as tmp:
         test = Path(tmp)/"test.html"
         # Keep virtual time advancing in small increments until the decoder
         # and image workers have had wall-clock time to deliver all bitmaps.
         test.write_text('<!doctype html><body><iframe height="1060"></iframe><script>'
-                        'const win=document.querySelector("iframe");'
+                        +SIGNAL+'const win=document.querySelector("iframe");'
                         'document.currentScript.remove();window.setInterval(()=>void 0,1);win.srcdoc='+payload+
                         ';</script>', encoding="utf-8")
-        proc = subprocess.run([str(args.browser.resolve()),"--headless=new","--disable-gpu",
-                               "--no-first-run","--no-default-browser-check","--disable-extensions",
-                               "--disable-background-networking","--disable-sync","--hide-scrollbars",
-                               "--user-data-dir="+str(Path(tmp)/"profile"),"--dump-dom",
-                               "--virtual-time-budget=220000",test.as_uri()],
-                              capture_output=True,timeout=75)
-        match = re.search(r"<body[^>]*>((?:PASS|FAIL) [^<]+)",proc.stdout.decode("utf-8","replace"))
-        if not match or not match[1].startswith("PASS"):
-            raise SystemExit(match[1] if match else "browser did not finish the bitmap check")
-        print(match[1])
+        verify(args.browser, test, 220000, 75)
 
 
 if __name__=="__main__":

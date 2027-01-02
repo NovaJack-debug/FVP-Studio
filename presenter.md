@@ -76,4 +76,4 @@ Get-Content build/cycle.frames | build/fvp-model.exe sequence build/cycle.hcb 96
 
 `--system` 增加已测系统字体，省略可跳过这套输入。`--strict` 还会比对整套指标的摘要。显卡驱动和字体版本都可能改变结果。持有[固定样本](verification.md#持有相同样本时重新对照)时另跑 `python tests/cycle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 4`。
 
-独立模型支持挂载自制文件。缺图时仅用于命令预测的尺寸参数不可用于显卡绘制。影片输入限于 `movie-sample` 的合成 RGB24，未接入实际解码器。设备采用窗口模式，拒绝独占请求，计时和输入来自样例。当前未覆盖实机长时间失焦、运行中驱动丢失、跨设备误差和完整游戏流程。
+独立模型支持挂载自制文件。缺图时仅用于命令预测的尺寸参数不可用于显卡绘制。影片支持 `movie-sample` 合成图案及[显式挂载 RGB24 帧](films.md)，未接入实际解码器。设备采用窗口模式，拒绝独占请求，计时和输入来自样例。当前未覆盖实机长时间失焦、运行中驱动丢失、跨设备误差和完整游戏流程。

@@ -182,18 +182,23 @@ class D3d9Presenter final : public Presenter {
             write.finish();
         });
     }
-    void moviePixels(const Command& c) {
+    void moviePixels(const Command& c, const MovieFrame& frame) {
         const auto [id,w,h,stride,sum] = c.args;
         auto& t = items.at(id);
-        MovieFrame frame{{int(w),int(h)}};
-        check(movie == id && stride == frame.sourcePitch() && w <= unsigned(t.size.width) &&
-              h <= unsigned(t.size.height) && sum == frame.patternSum(), "movie sample extent");
-        std::vector<Byte> input(std::size_t(stride)*h);
-        for (unsigned i=0; i<input.size(); ++i) input[i] = Byte(i*37+11);
+        check(movie == id && equal(frame.size,{int(w),int(h)}) && stride == frame.sourcePitch() &&
+              w <= unsigned(t.size.width) && h <= unsigned(t.size.height) && frame.upload,
+              "movie sample extent");
+        std::vector<Byte> input;
+        if (!frame.samples) {
+            check(sum == frame.patternSum(), "unexpected verification pattern");
+            input.resize(frame.sampleBytes());
+            for (unsigned i=0; i<input.size(); ++i) input[i] = Byte(i*37+11);
+        }
         Lock write(t.surf.p,0);
         auto bytes = std::size_t(write.pitch())*t.size.height;
-        std::fill_n(write.data(),bytes,Byte{});
-        frame.copy(input.data(),input.size(),write.data(),bytes,write.pitch());
+        if (w != unsigned(t.size.width) || h != unsigned(t.size.height))
+            std::fill_n(write.data(),bytes,Byte{});
+        frame.copy(frame.samples ? frame.source() : input.data(),frame.sampleBytes(),write.data(),bytes,write.pitch());
         write.finish();
     }
     void read(const Command& c, Size view, Host& host) {
@@ -284,8 +289,12 @@ public:
                 break;
             case Op::Window: break; // resize together with Reset, without moving desktop windows
             case Op::Alloc: case Op::MovieTexture: allocate(c); break;
-            case Op::MoviePixels: moviePixels(c); break;
+            case Op::MoviePixels: moviePixels(c, plan.sample); break;
             case Op::Begin:
+                if (movie && !plan.sample.generation) {
+                    drop(movie);
+                    movie = 0;
+                }
                 for (auto id : plan.textHandles) {
                     if (!id) continue;
                     const auto& t = items.at(id);

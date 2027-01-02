@@ -58,6 +58,7 @@ struct Request {
     Sprite image{};
     MovieFrame movie{};
     PixelCenter center{};
+    bool traceMoviePixels = true;
 };
 struct Vertex {
     float x, y, z, rhw;
@@ -83,6 +84,7 @@ struct Plan {
     Point offset{};
     std::array<Size, 6> views{};
     std::vector<Command> calls;
+    MovieFrame sample{};
     std::vector<TextureUpdate> graphUpdates;
     bool describeUpdates = false;
     std::vector<MaskRef> masks; // one plane for each mounted capture in call order
@@ -389,6 +391,7 @@ class Builder {
 
     void prepareMovie() {
         const auto& m = req.movie;
+        plan.sample = m;
         if (!m.generation) {
             movieTexture = movieGeneration = 0;
             return;
@@ -402,7 +405,7 @@ class Builder {
             add(Op::MovieTexture, movieTexture, movieBacking.width, movieBacking.height, 22, 1);
         }
         if (m.upload) add(Op::MoviePixels, movieTexture, m.size.width, m.size.height,
-                          m.sourcePitch(), m.patternSum());
+                          m.sourcePitch(), req.traceMoviePixels || !m.samples ? m.sampleSum() : 0u);
     }
     void sprite(const Sprite& image, U32 first, bool history = false, bool media = false) {
         const auto& p = image.prim;

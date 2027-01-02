@@ -36,7 +36,7 @@
 
 ## 可运行的原版引擎模型
 
-从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待、字形合成、Vorbis 流式补充、声音控制、口型、影片事件与二进制存读档。可运行原创小剧本，连续导出渲染命令或通过 D3D9 绘制实际画面。完整游戏运行仍需要原引擎。
+从[代码导读](engine.md)或[构建与复核](verification.md)开始。C++17 模型包含 HCB 绑定、32 槽协作调度、输入和计时、BIN 查找与解压、图层树、运动曲线、局部帧、雪花、文字排版、外字、注音、显示等待、字形合成、Vorbis 流式补充、声音控制、口型、影片事件、RGB24 连续绘制与二进制存读档。可运行原创小剧本，连续导出渲染命令或通过 D3D9 绘制实际画面。完整游戏运行仍需要原引擎。
 
 | 想做什么 | 入口 |
 | --- | --- |
@@ -64,6 +64,7 @@
 | 复查原版显示和文字处理 | [文字流程](text.md) · [排版与等待](engine/typeset.hpp) · [外字](engine/gaiji.hpp) · [图层和文字](engine/display.hpp) · [字形计算](engine/glyph.hpp) · [字形对照测试](tests/glyphs.py) |
 | 对比 GDI 字宽、换行、纹理上传和 4K 输出 | [文字实测](text.md#系统字体与纹理上传) · [五种字体](db/fonts.json) · [八帧回读](db/textures.json) · [旧坐标适配](engine/hd_scene.hpp) |
 | 查看解码样本、长短块和舍入 | [逐样本对照](signals.md) · [原版观测](tools/signal_oracle.py) · [32 组记录](db/signals.json) |
+| 对照第一张影片样本、重绘和 4K 后缓冲 | [影片与窗口](films.md) · [原版实测](db/films.json) · [显卡回读](db/film_gpu.json) |
 | 查看同槽换源和四路声音 | [多路声音](voices.md) · [共享原版实例](tools/voices_oracle.py) · [脚本与输出](db/voices.json) |
 | 看 Ogg 循环与自然停止 | [游标实验](streams.md) · [C++ 模型](engine/stream.cpp) · [原版对照](tools/stream_oracle.py) · [逐步记录](db/streams.json) |
 | 查看声音别名、口型、渐变和影片查询 | [音视频实验](media.md) · [声音](engine/sound.hpp) · [口型](engine/lips.hpp) · [影片](engine/movie.hpp) |

@@ -2094,6 +2094,11 @@ if __name__ == "__main__":
     (output.parent / "session.steps").write_bytes(session_cases.messages([
         session_cases.idle(),session_cases.idle(),session_cases.idle(),session_cases.child(15),
         session_cases.idle(),session_cases.idle(),("quit",)]))
+    import film_cases
+    clip = film_cases.cases()["restore"]
+    (output.parent / "movie-reload.hcb").write_bytes(clip.script)
+    (output.parent / "movie-reload.steps").write_bytes(film_cases.messages(clip.steps))
+    (output.parent / "movie-rgb24.bin").write_bytes(clip.clips["clip"].raw())
     import slider_cases
     slider_cases.write_demo(output.parent)
     import mixed_cases

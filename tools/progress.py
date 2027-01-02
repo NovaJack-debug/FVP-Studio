@@ -36,6 +36,8 @@ def report():
     sessions, session_gpu = read_json("sessions"),read_json("session_gpu")
     streams, signals = read_json("streams"), read_json("signals")
     voices = read_json("voices")
+    films = read_json("films")
+    film_gpu = read_json("film_gpu")
     fonts = read_json("fonts")
     catalog = read_json("catalog")
     pages = read_json("codepages")
@@ -156,6 +158,25 @@ def report():
     require(profiles == set(window["verified_profiles"]) and
             all(sum(row[k] for row in window["cases"]) == total
                 for k, total in window["per_image"].items()), "incomplete window probes")
+    movie = films["per_image"]
+    observed = films["checks"]
+    sites = observed["sites"]
+    require(profiles == set(films["verified_profiles"]) and
+            all(sum(c["counts"][k] for c in films["cases"].values()) == n for k,n in movie.items()) and
+            movie["pixels"] == observed["pixels"] >= movie["uhd"]*3840*2160 and
+            movie["presents"] == sites["0x00422260"] == sites["0x0042C4B0"] and
+            movie["samples"] == sites["0x00421C90"] and movie["textures"] == sites["0x00421F50"] and
+            movie["completed"] == sites["0x004222D7"] and movie["seeks"] == sites["0x004222B7"] and
+            movie["loads"] == observed["resumed"], "incomplete movie probes")
+    film_data = film_gpu["cases"]
+    require(set(film_data) == set(films["cases"])-{"device"} and
+            all(sum(len(c[k]) if k=="captures" else c[k] for c in film_data.values())==n
+                for k,n in film_gpu["total"].items()) and
+            all(c["frames"]==films["cases"][name]["counts"]["presents"]==len(c["back"]) and
+                c["pixels"]==sum(w*h for j,(w,h) in enumerate(c["back"],1) if str(j) in c["captures"])
+                for name,c in film_data.items()) and
+            all(film_data["align"]["captures"][i]==v for i,v in film_data["native"]["captures"].items()),
+            "incomplete movie GPU probes")
     mixer = voices["per_image"]
     events = voices["native"]["events"]
     require(profiles == set(voices["verified_profiles"]) and
@@ -243,6 +264,7 @@ def report():
                 catalog_checks=catalog_checks, page_checks=page_checks,
                 texture_checks=textures["gdi"]["per_image"], texture_clips=len(textures["gdi"]["clip_cases"]),
                 text_readbacks=sum(len(textures[t]["gpu"])*5 for t in ("fixture","gdi")),
+                films=movie,film_gpu=film_gpu["total"],
                 voice_cases=len(voices["cases"]), voice_checks=mixer,
                 signal_cases=len(signals["cases"]), signal_checks=sound, transforms=sum(native["blocks"].values()),
                 stream_cases=len(streams["cases"]), stream_checks=streams["per_image"],
@@ -289,6 +311,7 @@ def markdown(r):
         f"- [窗口启动与读档](sessions.md)每作重放 {r['sessions']['boots']} 次启动、{r['sessions']['steps']} 轮消息和 {r['sessions']['frames']} 次呈现，逐字节核对 {r['sessions']['files']} 份系统文件。独立播放器每架构核对 {r['session_gpu']['captures']} 张 4K 截图的 {r['session_gpu']['pixels']:,} 个像素。",
         f"- [可交互窗口](player.md)的脚本在七个 EXE 各核对 {r['slider_records']:,} 条记录。双架构各在隐藏 Win32 窗口投递 {r['live']['messages']} 条消息、呈现 {r['live']['frames']} 帧，另测 {r['live_clock']} 帧实时时钟。四个分隔位置比对 {r['slider_pixels']:,} 个像素。",
         f"- [读档与消息循环](idle.md)每作 {r['idle_cases']} 组、{r['idle_checks']['steps']} 轮，在同一调用栈内验证 {r['idle_checks']['writes']} 次写入、{r['idle_checks']['loads']} 次恢复和 {r['idle_checks']['presents']} 次画面提交。",
+        f"- [影片与窗口](films.md)每个原版 EXE 对照 {r['films']['steps']} 轮、{r['films']['samples']} 次上传，含 {r['films']['uhd']} 次 4K 输入。独立播放器每种架构回读 {r['film_gpu']['captures']} 张图，逐行检查 {r['film_gpu']['pixels']:,} 个像素。",
         f"- [多路声音](voices.md)每作 {r['voice_cases']} 段原创脚本、{r['voice_checks']['sweeps']} 轮、{r['voice_checks']['wakes']} 次唤醒，逐路核对 {r['voice_checks']['transfers']} 次写入的 {r['voice_checks']['filled']:,} 字节。四个工作线程按指定次序执行。",
         f"- 每作另跑 [{r['signal_cases']} 组非静音解码实验](signals.md)，逐字节核对 {r['signal_checks']['filled']:,} 字节，其中 {r['signal_checks']['nonzero']:,} 个非零样本。八种块长合计 {r['transforms']:,} 次逆变换。",
         f"- 每作另跑 [{r['stream_cases']} 组 Ogg 流式实验](streams.md)和 {r['stream_scripts']} 段脚本。游标实验逐段核对 {r['stream_checks']['filled']:,} 字节，连同脚本记录 {r['stream_calls']:,} 次相关函数调用。仅使用合成静音。",

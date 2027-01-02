@@ -1,6 +1,7 @@
 """Build the self-contained local research notebook. No web server or external URLs."""
 import argparse
 import json
+from hashlib import sha256
 from pathlib import Path
 import sys
 
@@ -13,6 +14,7 @@ from fixtures import (demo, motion_curves, thread_order, text_wait, sound_fades,
                       movie_cycle, save_resume, FRAMES)  # noqa: E402
 from support import DEFAULT_MODEL, trace, digest, options  # noqa: E402
 import thread_cases  # noqa: E402
+import film_cases  # noqa: E402
 import session_cases  # noqa: E402
 import signal_cases  # noqa: E402
 import voice_cases  # noqa: E402
@@ -98,6 +100,58 @@ def signal_plots(model, report):
     return plots
 
 
+def movie_timeline(model, films, hardware):
+    outputs = film_cases.predictions(model)
+    require(film_cases.summary(outputs)["cases"]==films["cases"],"different movie output")
+    shots = hardware["cases"]
+    w,h = film_cases.UHD
+    clip = film_cases.cases()["align"].clips["clip"]
+    def image(index):
+        # Reconstruct the top-down image from the test triplets, compare to
+        # the stored HAL hash, then retain only a preview and the 1:1 crop.
+        raw = clip.frame(index) if index is not None else None
+        background = b"\0\0\0\xff"*w
+        canvas = bytearray(w*4)
+        canvas[3::4] = b"\xff"*w
+        check = sha256()
+        points = bytearray()
+        corner = bytearray()
+        for j in range(h):
+            if raw is not None:
+                src = raw[3*w*(h-1-j):3*w*(h-j)]
+                for k in range(3):
+                    canvas[k::4] = src[k::3]
+            check.update(canvas if raw is not None else background)
+            if j<12:
+                for i in range(24):
+                    corner.extend(canvas[4*i:4*i+3][::-1])
+            if j%24==12:
+                for i in range(12,w,24):
+                    points.extend(canvas[4*i:4*i+3][::-1])
+        require(len(corner)==24*12*3 and len(points)==160*90*3,"film thumbnail")
+        return dict(hash=check.hexdigest(),preview=points.hex(),corner=corner.hex())
+    images = list(map(image,(None,0,1)))
+    frames = []
+    current = 0
+    for i,row in enumerate(outputs["align"]):
+        samples = [e for e in row["calls"] if e[0]=="movie_pixels"]
+        if not any(c[0]=="present" for c in row["calls"]):
+            require(not samples,"sample outside presentation")
+            continue
+        if samples:
+            current = row["film"][-1]
+        visible = current if ["texture",6] in row["calls"] else 0
+        n = str(len(frames)+1)
+        for key in ("align","native"):
+            receipt = shots[key]["captures"].get(n)
+            require(receipt==images[visible]["hash"] if receipt else
+                    shots[key]["back"][int(n)-1]!=list(film_cases.UHD),"movie receipt")
+        frames.append(dict(tick=row["state"][4],step=i+1,upload=current if samples else 0,
+                           visible=visible,film=row["film"],cursor=row["variables"][0][0]))
+    require(len(frames)==shots["align"]["frames"]==shots["native"]["frames"],"movie replay length")
+    return dict(images=images,frames=frames)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
@@ -106,8 +160,9 @@ def main():
     db = {k: read_json(k) for k in ("profiles", "samples", "verification", "syscalls",
           "opcodes", "core", "functions", "structures", "globals", "semantics", "modes", "trace",
           "renderer", "hardware", "images", "cg_path", "progress", "save_layout", "slots", "settings", "system_cells", "sessions", "session_gpu",
-          "window", "streams", "signals", "voices", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
+          "window", "streams", "signals", "voices", "films", "film_gpu", "threads", "fonts", "textures", "catalog", "codepages", "masks", "graph_render", "presenter")}
     require(db["progress"] == report(), "regenerate progress.json first")
+    db["filmReplay"] = movie_timeline(args.model.resolve(), db["films"], db["film_gpu"])
     db["voiceReplay"] = voice_timeline(args.model.resolve(), db["voices"])
     db["signalReplay"] = signal_plots(args.model.resolve(), db["signals"])
     samples = session_cases.trials(args.model.resolve())
@@ -252,7 +307,7 @@ def main():
     html = (ui / "index.html").read_text(encoding="utf-8")
     for token, content in (("/*STYLE*/", (ui / "app.css").read_text(encoding="utf-8")),
                            ("/*CODE*/", "\n".join((ui / file).read_text(encoding="utf-8")
-                                                  for file in ("coverage.js", "render.js", "runtime.js", "threads.js", "sessions.js", "signals.js", "app.js"))),
+                                                  for file in ("coverage.js", "render.js", "runtime.js", "threads.js", "sessions.js", "films.js", "signals.js", "app.js"))),
                            ("/*DATA*/", payload)):
         require(html.count(token) == 1, "bad viewer template marker")
         html = html.replace(token, content)

@@ -455,7 +455,7 @@
       "source": "engine/movie.hpp"
     },
     "MovieState": {
-      "note": "参数 0 查询首帧到达，1 查询播放标志是否为零。",
+      "note": "参数 0 查询轮询时确认的首帧，1 查询播放标志是否为零。单次播放完成后两项可同时为真。",
       "source": "engine/movie.hpp"
     },
     "MovieStop": {

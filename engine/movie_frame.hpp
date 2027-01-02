@@ -1,5 +1,6 @@
 #pragma once
 #include "display.hpp"
+#include <memory>
 
 namespace fvp::render {
 // DirectShow RGB24 samples have a four-byte aligned stride. The source
@@ -8,11 +9,36 @@ struct MovieFrame {
     Size size{};
     unsigned caps = 0, generation = 0;
     bool ready = false, upload = false;
+    std::shared_ptr<const std::vector<Byte>> samples{};
+    std::size_t offset = 0;
 
     unsigned sourcePitch() const {
         check(size.width > 0 && size.height > 0 && size.width <= 4096 && size.height <= 4096,
               "movie dimensions outside model limits");
         return (unsigned(size.width)*3+3) & ~3u;
+    }
+    std::size_t sampleBytes() const { return std::size_t(sourcePitch())*size.height; }
+    const Byte* source() const {
+        check(samples && offset <= samples->size() && sampleBytes() <= samples->size()-offset,
+              "missing RGB24 movie frame");
+        return samples->data()+offset;
+    }
+    // Compare raw input with an independently pitched guest lock. The x86
+    // test sink leaves twelve bytes of 0xcc padding at the end of every row.
+    std::uint32_t sampleSum() const {
+        if (!samples) return patternSum();
+        const auto* p = source();
+        const auto stride = sourcePitch();
+        std::uint32_t sum = 0, index = 0;
+        for (int y=0; y<size.height; ++y) {
+            const auto* line = p + std::size_t(y)*stride;
+            for (int x=0; x<size.width; ++x) {
+                for (int j=0; j<3; ++j) sum += (++index)*line[3*x+j];
+                sum += (++index)*255u;
+            }
+            for (int j=0; j<12; ++j) sum += (++index)*0xccu;
+        }
+        return sum;
     }
     void copy(const Byte* source, std::size_t bytes, Byte* target, std::size_t space,
               unsigned pitch) const {

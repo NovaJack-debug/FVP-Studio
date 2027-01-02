@@ -16,6 +16,8 @@ class MovieSurface:
         self.width, self.height = size
         self.ready, self.caps, self.upload = ready, caps, upload
         self.texture, self.generation = 0, 0
+        self.source, self.output = INPUT, OUTPUT
+        self.source_limit, self.output_limit = 0x100000, 0x2f0000
         self.scripted = hasattr(r, "movie")
         require(0 < self.width <= 4096 and 0 < abs(self.height) <= 4096, "movie dimensions")
         self.pitch = self.width*4+12
@@ -37,7 +39,17 @@ class MovieSurface:
         for site in (0x421F94, 0x421CD2, 0x421CE3, 0x421D26, 0x421DBF, 0x42A8BB, 0x42C831):
             r.cpu.hook_add(UC_HOOK_CODE, self.external, begin=site, end=site)
 
-    def prepare(self):
+    def reserve_uhd(self):
+        # Large generated strips live outside the original small scratch area
+        # and the window, slot, graph, text and callback stacks.
+        if self.source != INPUT:
+            return
+        self.source, self.output = 0x20000000, 0x22000000
+        self.source_limit, self.output_limit = 3840*2160*3, (3840*4+12)*2160
+        for pos, length in ((self.source, self.source_limit), (self.output, self.output_limit)):
+            self.r.cpu.mem_map(pos, (length+4095)&~4095, RW)
+
+    def prepare(self, synthetic_arrival=True):
         r = self.r
         if not r.word(self.media+0x1C):
             self.generation = 0
@@ -50,10 +62,11 @@ class MovieSurface:
             require(r.word(RENDERER+0x190) == self.stride and self.texture, "RGB24 stride")
             r.pack(VIDEO+0x2D8, "<I", self.texture)
         if self.upload:
-            require(r.invoke(0x421C90, RENDERER, SAMPLE, limit=9000000) == 0, "movie frame upload")
+            limit = 9000000 if self.source == INPUT else None
+            require(r.invoke(0x421C90, RENDERER, SAMPLE, limit=limit) == 0, "movie frame upload")
             require(r.read(RENDERER+0x19C, "<B")[0] == 1, "movie sample flag")
         if self.scripted:
-            r.movie.supply_event()
+            r.movie.supply_event(synthetic_arrival)
 
     def external(self, cpu, pc, size, _):
         r = self.r
@@ -66,7 +79,7 @@ class MovieSurface:
             drop, result = 0, a
         elif pc == 0x421CE3:
             require(a == SAMPLE, "IMediaSample pointer")
-            r.pack(b, "<I", INPUT)
+            r.pack(b, "<I", self.source)
             drop, result = 2, 0
         elif pc in (0x421CD2, 0x42A8BB):
             require(b == 3000, "movie upload wait")
@@ -89,15 +102,15 @@ class MovieSurface:
             return r.ret(9)
         require(sender == self.texture and self.upload and a == 0, "movie level zero")
         length = self.pitch*abs(self.height)
-        require(length <= 0x2f0000, "test pitch bound")
+        require(length <= self.output_limit, "test pitch bound")
         if method == 0x4C:
             require(d == 0 and r.read(c, "<4i") == (0,0,self.width,abs(self.height)),
                     "movie lock bounds")
-            r.cpu.mem_write(OUTPUT, b"\xcc"*length)
-            r.pack(b, "<II", self.pitch, OUTPUT)
+            r.cpu.mem_write(self.output, b"\xcc"*length)
+            r.pack(b, "<II", self.pitch, self.output)
             return r.ret(5)
         require(method == 0x50, "movie unlock")
-        data = r.cpu.mem_read(OUTPUT, length)
+        data = r.cpu.mem_read(self.output, length)
         for y in range(abs(self.height)):
             row = data[y*self.pitch:(y+1)*self.pitch]
             src = self.input[y*self.stride:y*self.stride+3*self.width]

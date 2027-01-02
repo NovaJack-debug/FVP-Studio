@@ -56,6 +56,7 @@ struct WindowPump {
         request.monitor = monitor;
         request.mode = 0;
         request.traceReleases = true;
+        request.traceMoviePixels = !bridge;
         const auto& initial = renderer.initialize();
         vm.host.display.graphCapture = bridge ? GraphCapture::Pixels : GraphCapture::Layout;
         if (bridge) bridge->submit(initial, vm.host, Bridge::Initial);
@@ -99,7 +100,7 @@ struct WindowPump {
     }
     void paint(int elapsed, U32 result) {
         auto& h = vm.host;
-        check(!h.movie.attached, "movie playback not enabled in window pump");
+        request.movie = h.movie.sample();
         auto window = device.window;
         if (bridge && bridge->doubled()) {
             // Rendering may use a larger back buffer than the child window.
@@ -115,6 +116,9 @@ struct WindowPump {
         const auto& frame = renderer.drawOn(h.display, window, device.targets,
                                             device.serial, sceneBindings(h));
         device.serial = renderer.serial();
+        // The original polls events after EndScene, before Present. The draw
+        // list already captured the previous ready flag. WM_PAINT also polls.
+        h.movie.advance();
         if (bridge) bridge->submit(frame,h,Bridge::Draw);
         else {
             draw = frame.calls;
@@ -145,7 +149,6 @@ struct WindowPump {
             vm.runFrame(sample, [](const Vm&, Address) {}, remaining, true, !resume);
             device.screen = h.display.presentation;
             paint(h.exitOverlay ? 0 : h.clock.animationTicks, s.present);
-            h.movie.advance();
             const bool loading = h.saves.load;
             vm.finishFrame(LoadTiming{}, [](const LoadFrame&) {}, [&](bool wrote) {
                 // Saving resets the baseline before the second clock read.

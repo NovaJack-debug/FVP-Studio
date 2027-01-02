@@ -19,6 +19,7 @@ const nav = [
   ["display","画布与全屏","Display","M3 4h18v13H3zM8 21h8M12 17v4"],
   ["render","4K 渲染实测","D3D9 renderer","M3 3h18v18H3zM3 10h18M11 3v18M15 14l3 3M15 17l3-3"],
   ["glyph","字形合成","Glyph coverage","M4 20 11 4h2l7 16M7 14h10M2 20h5M17 20h5"],
+  ["films","影片与重绘","Movie frames","M2 5h14v14H2zM16 10l6-4v12l-6-4M7 9l5 3-5 3z"],
   ["signals","解码与循环","PCM samples","M2 12h4l2-7 4 15 4-16 2 8h4"],
   ["api","系统调用","Native API","M8 6H4v12h4M16 6h4v12h-4M9 12h6"],
   ["op","虚拟机指令","Bytecode","M7 5 2 12l5 7M17 5l5 7-5 7M14 4l-4 16"],
@@ -456,10 +457,11 @@ function render(){
   $("section").textContent="FVP  /  "+section.toUpperCase();
   $("nav").innerHTML=nav.map(([key,t,,path])=>`${key==="api"?"<h3>研究索引</h3>":""}<button data-go="${key}" ${key===page?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${t}</button>`).join("");
   $("view").onclick=null;
-  $("profile").disabled=page==="trace"||page==="glyph"||page==="runtime"||page==="sessions"||page==="signals";
+  $("profile").disabled=page==="trace"||page==="glyph"||page==="runtime"||page==="sessions"||page==="signals"||page==="films";
   if(page==="home")home();
   else if(page==="progress")progressPage();
   else if(page==="sessions")sessionPage();
+  else if(page==="films")filmPage();
   else if(page==="signals")id==="voices"?voicePage():signalPage();
   else if(page==="runtime")runtimePage();
   else if(page==="threads")threadPage();

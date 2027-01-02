@@ -13,6 +13,7 @@
 * 在「系统调用」中输入 `PrimSetXY` 或 `0x43BFA0`。点击处理入口进入函数索引。页面只含接口、结构、汇总数据和原创示例轨迹。
 * 在「4K 渲染实测」的「独立模型能画出什么？」里切换文字采样方式。保持在第 4 帧可见差异从 0 变为 4,419。选择窗口重置，查看第 7、8 次的尺寸变化。详见[独立渲染器](presenter.md)。
 * 在「4K 渲染实测」切换原生画布、透明前景、全屏适配、上一帧、影片原尺寸和补齐、遮罩、预览和放大对照。选择图块查看坐标与 UV。下方可切换 1440p 和 4K 对比两项实验修复。拖动[换图实验](graphics.md)的帧号，观察跨四块纹理的局部变动。将纹理、图层透明度分别设为 129、173，检查本机回读值与简单取整的差别。
+* 在「影片与重绘」切换第 1、2、4、7 次提交，对照[影片的到达与呈现](films.md)、循环回零和两种坐标下的后缓冲尺寸。
 * 在「动画与线程」里选择渐入与淡出、[流式缓冲](streams.md)、口型切换或影片事件。「解码与循环」可以逐样本查看[五个信号边界](signals.md)，选择「换音源与四路回放」对照[跨文件循环点](voices.md)。复现命令及注入的输入见[音视频实验](media.md)。
 
 ## 从源码生成
@@ -83,7 +84,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | 层次 | 检查内容 | 仍未证明的部分 |
 | --- | --- | --- |
 | [文字纹理尺寸](tests/text_extent.cpp) | CTest 单独核对仅有绑定、显式申请、同帧替换和沿用旧纹理四种情况。 | 不需要显卡或字体。 |
-| [离线回归](tests/test_model.py) | 210 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
+| [离线回归](tests/test_model.py) | 219 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
 | [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
@@ -93,6 +94,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [前导字节](tests/codepage_diff.py) | 每作实跑初始化与判定，七种代码页下核对 1,792 个标志及 354 次脚本判定。 | 系统代码页为测试输入，大小写转换走 ASCII 回退。 |
 | [系统字体](tests/font_diff.py) | 每作 90 组字形、15 段原创 HCB。先比较尺寸和分类掩模，再比较字形及完整文本框。 | 两个实现从本机 GDI 取得原始数据，可能因系统和字体版本而异。 |
 | [文字上传与高清输出](tests/text_stage_diff.py) | 原版逐行上传、重绘和清空。另对照双倍采样及 [80 帧窗口回读](experiments.md#文字显卡对照)。 | 原版与研究扩展分开计算。显卡使用固定脚本，未重放商业剧情。 |
+| [影片与窗口](tests/film_diff.py) | 每作 88 轮、69 次提交，逐行核对 34 次 RGB24 上传，其中 6 次为完整 4K。 | [显卡回读](tests/film_gpu.py)每种架构 46 张截图、109,977,600 个像素。 |
 | [多路声音](tests/voice_diff.py) | 每作 5 段 HCB、121 轮调度、362 次指定唤醒、27,871,200 字节解锁数据。 | 单一实例内共享原版混音管理器，四个独立工作线程按指定次序执行。 |
 | [Vorbis 非静音](tests/signal_diff.py) | 每作 32 组测量，6,414 次逆变换，逐字节核对 9,172,800 字节 PCM 写入，复算 8,160 个窗系数。 | 只用自制信号和内存端点，含循环、分段锁定和恢复。 |
 | [Vorbis 流](tests/stream_diff.py) | 每作 13 组游标实验、3 段 HCB。核对解码、定位、补零、停止点及脚本可见状态。 | 原版执行自身的解码代码。设备、线程调度与游标由内存测试台提供。 |
@@ -149,6 +151,7 @@ python tests/idle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 2
 python tests/slider_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/stream_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/signal_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
+python tests/film_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
 python tests/voice_diff.py @games --jobs 2 --also-model build/fvp-model-x86.exe
 python tests/codepage_diff.py @games --also-model build/fvp-model-x86.exe --system
 python tests/catalog_diff.py @games --also-model build/fvp-model-x86.exe --system
@@ -162,7 +165,7 @@ python tests/text_stage_diff.py @games --also-model build/fvp-model-x86.exe
 
 [原版片段执行器](tools/oracle.py)使用隔离的 32 位内存。只将代码节映成可执行，未启动游戏进程或执行 PE 入口。登记阶段观察调用实参，代替实际分配。绑定阶段保留原版名称查找、参数比较和写表代码，用确定的 ASCII 顺序替代系统排序。文件载入从已经在内存中的原创 HCB 开始。[资源对照](tools/resources_oracle.py)提供原创 BIN 和散文件的只读内存句柄，保留原版索引查找、解压和图像上传代码。字体目录、分配器、GPU 对象和适配器枚举由测试夹具提供。常规文字对照在 GDI 接口提供合成度量与黑白位图，原版完整执行所测文字流的排版、图像外字和分帧更新。两个独立的字形函数直接使用合成掩模、颜色和缓冲进行比对。
 
-[声音](tools/sound_oracle.py)和[影片](tools/movie_oracle.py)使用内存端点。声音输入是原创静音 PCM 以及测试代码生成的 Vorbis 静音流和测量信号，影片输入是人工指定的到达和结束事件。
+[声音](tools/sound_oracle.py)和[影片](tools/movie_oracle.py)使用内存端点。声音输入是原创静音 PCM 以及测试代码生成的 Vorbis 静音流和测量信号，影片输入是测试程序生成的 RGB24 样本及到达和结束事件。
 
 每个构建对照 256 个模式字节、8 组显示列表、8 组文字缓冲边界、6 种调用表输入、101 组脚本轨迹共 22,469 步，另有 25 组字形。逐步比较 PC、SP、BP、暂停位、结果寄存器、有效栈、前 8 个全局槽及选定的调用后字段。nil 和 true 的无意义负载按 0 表示。调度样例另外检查线程号、状态位、等待值和 208 份帧末摘要，摘要不计入步数。没有逐字节比较整个引擎内存。
 

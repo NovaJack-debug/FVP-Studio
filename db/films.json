@@ -1,0 +1,168 @@
+{
+  "cases": {
+    "hold": {
+      "counts": {
+        "steps": 20,
+        "sweeps": 12,
+        "records": 753,
+        "presents": 15,
+        "resets": 1,
+        "writes": 0,
+        "loads": 0,
+        "textures": 2,
+        "samples": 6,
+        "pixels": 3162,
+        "uhd": 0,
+        "completed": 4,
+        "seeks": 2
+      },
+      "digest": "18728e917a0f35a3cccf264f811415ecad89b8a7b76afbe74a4667f5162463a6"
+    },
+    "replace": {
+      "counts": {
+        "steps": 15,
+        "sweeps": 10,
+        "records": 595,
+        "presents": 14,
+        "resets": 0,
+        "writes": 0,
+        "loads": 0,
+        "textures": 3,
+        "samples": 7,
+        "pixels": 4074,
+        "uhd": 0,
+        "completed": 2,
+        "seeks": 1
+      },
+      "digest": "782fec8e767a4dcdd9e289e86781b2a91e2437e5fc1298aeeb1e970baf46c241"
+    },
+    "restore": {
+      "counts": {
+        "steps": 11,
+        "sweeps": 7,
+        "records": 471,
+        "presents": 10,
+        "resets": 0,
+        "writes": 1,
+        "loads": 1,
+        "textures": 2,
+        "samples": 5,
+        "pixels": 2635,
+        "uhd": 0,
+        "completed": 2,
+        "seeks": 2
+      },
+      "digest": "e2466e0269ac6451794a910f2375b1dfedeed780173bade5faf9e786982e2760"
+    },
+    "device": {
+      "counts": {
+        "steps": 9,
+        "sweeps": 5,
+        "records": 338,
+        "presents": 7,
+        "resets": 2,
+        "writes": 0,
+        "loads": 0,
+        "textures": 1,
+        "samples": 3,
+        "pixels": 1581,
+        "uhd": 0,
+        "completed": 1,
+        "seeks": 0
+      },
+      "digest": "b7bf08742f73b347d01d26feaadf656e17eea4eceb412eda415400f8fb81fa74"
+    },
+    "automatic": {
+      "counts": {
+        "steps": 13,
+        "sweeps": 4,
+        "records": 421,
+        "presents": 9,
+        "resets": 0,
+        "writes": 0,
+        "loads": 0,
+        "textures": 1,
+        "samples": 7,
+        "pixels": 3360,
+        "uhd": 0,
+        "completed": 2,
+        "seeks": 2
+      },
+      "digest": "f68da09a8d273c1d107364a647a1bb43b6abff24c9807f49b1fd43626626b9d2"
+    },
+    "align": {
+      "counts": {
+        "steps": 10,
+        "sweeps": 4,
+        "records": 367,
+        "presents": 7,
+        "resets": 2,
+        "writes": 0,
+        "loads": 0,
+        "textures": 1,
+        "samples": 3,
+        "pixels": 24883200,
+        "uhd": 3,
+        "completed": 1,
+        "seeks": 1
+      },
+      "digest": "9433baa04ee0cf36a6e55c9290476d4b92949e45718558f8ceb27cf856d1ea5c"
+    },
+    "native": {
+      "counts": {
+        "steps": 10,
+        "sweeps": 4,
+        "records": 367,
+        "presents": 7,
+        "resets": 2,
+        "writes": 0,
+        "loads": 0,
+        "textures": 1,
+        "samples": 3,
+        "pixels": 24883200,
+        "uhd": 3,
+        "completed": 1,
+        "seeks": 1
+      },
+      "digest": "4bd252424a07e396cb6a5680a532f38307d5fec1f953d11d813022fe175b0ca4"
+    }
+  },
+  "per_image": {
+    "steps": 88,
+    "sweeps": 46,
+    "records": 3312,
+    "presents": 69,
+    "resets": 7,
+    "writes": 1,
+    "loads": 1,
+    "textures": 11,
+    "samples": 34,
+    "pixels": 49781212,
+    "uhd": 6,
+    "completed": 13,
+    "seeks": 9
+  },
+  "checks": {
+    "resumed": 1,
+    "pixels": 49781212,
+    "sites": {
+      "0x00421C90": 34,
+      "0x00421F50": 11,
+      "0x00422260": 69,
+      "0x0042228F": 65,
+      "0x004222B7": 9,
+      "0x004222D7": 13,
+      "0x0042A6C0": 69,
+      "0x0042C4B0": 69
+    }
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

@@ -33,11 +33,12 @@ static_assert(sizeof(Frame) == sizeof(layout32::Frame));
 static_assert(sizeof(Value) == sizeof(layout32::Value));
 static_assert(sizeof(Primitive) == sizeof(layout32::Primitive));
 
-static std::vector<Byte> load(const fs::path& path, std::streamoff limit = 64 << 20) {
+static std::vector<Byte> load(const fs::path& path, std::streamoff limit = 64 << 20,
+                              std::streamoff minimum = 17) {
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     check(bool(in), "cannot open input");
     const std::streamoff n = in.tellg();
-    check(n >= 17 && n <= limit, "unsupported input length");
+    check(n >= minimum && n <= limit, "unsupported input length");
     std::vector<Byte> result(static_cast<std::size_t>(n));
     in.seekg(0);
     check(bool(in.read(reinterpret_cast<char*>(result.data()), n)), "short read");
@@ -411,6 +412,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         check(declared.none() && !req.mask.width, "rendering needs mounted pixels, not dimension stubs");
         check(!req.movie.size.width || req.movie.upload, "rendering needs movie-sample");
         edits = GraphCapture::Pixels;
+        req.traceMoviePixels = false;
         presenter = render::makeD3d9(unsigned(bitmap));
     }
     check(family.empty() || !textOptions.supplied, "choose a single font source");
@@ -423,7 +425,12 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     textOptions.apply(vm->host);
     vm->host.typeset.hd = hdPass != 0;
     vm->host.movie = std::move(movie);
-    const bool scriptedMovie = !vm->host.movie.sequences.empty();
+    const bool rawMovie = !vm->host.movie.clips.empty();
+    if (rawMovie) {
+        check(!req.movie.size.width && !req.movie.upload && !pendingMovie, "choose a single movie source");
+        vm->host.movie.validateClips();
+    }
+    const bool scriptedMovie = rawMovie || !vm->host.movie.sequences.empty();
     if (req.movie.size.width && !scriptedMovie) {
         req.movie.generation = 1;
         req.movie.ready = !pendingMovie;
@@ -445,7 +452,11 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         req.mode = hdPass ? 1 : d.presentation.request;
         req.ticks = vm->host.exitOverlay ? 0 : vm->host.clock.animationTicks;
         auto& media = vm->host.movie;
-        if (scriptedMovie) {
+        if (rawMovie) {
+            const auto caps = req.movie.caps;
+            req.movie = media.sample();
+            req.movie.caps = caps;
+        } else if (scriptedMovie) {
             req.movie.generation = media.attached ? media.starts : 0;
             req.movie.ready = media.ready;
         }
@@ -488,6 +499,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         };
         vm->finishFrame(timing, [&](const LoadFrame& fade) {
             const auto& sub = paint(&fade);
+            if (rawMovie) vm->host.movie.advance();
             if (presenter) return presenter->submit(sub,vm->host,sweep,hdPass != 0,&fade);
             // Slot reloads precede the first clock poll of the incoming phase.
             const auto start = std::find_if(sub.calls.begin(), sub.calls.end(),
@@ -1265,6 +1277,13 @@ static void windowSnapshot(const WindowPump& loop) {
         const auto v = loop.vm.globals[i];
         numbers(unsigned(v.tag), v.is(Tag::Int) ? v.bits : 0u);
     }
+    if (!h.movie.clips.empty()) {
+        const auto& m = h.movie;
+        std::cout << "],\"film\":["
+                  << m.ready << ',' << m.playing << ',' << m.loop << ',' << m.attached << ','
+                  << m.requests << ',' << m.starts << ',' << m.stops << ',' << m.completed << ','
+                  << m.seeks << ',' << m.attenuation << ',' << m.frameIndex;
+    }
     std::cout << "],\"calls\":[";
     bool first = true;
     auto separator = [&] { if (!std::exchange(first, false)) std::cout << ','; };
@@ -1291,9 +1310,11 @@ static void windowSnapshot(const WindowPump& loop) {
 }
 
 static void pump(const Program& code, Size canvas, Size monitor, bool hold, Resources resources,
-                 GraphCapture capture, const WindowPump::Startup& init) {
+                 GraphCapture capture, const WindowPump::Startup& init, Movie movie) {
+    movie.validateClips();
     auto loop = std::make_unique<WindowPump>(code, canvas, monitor, hold);
     loop->vm.host.resources = std::move(resources);
+    loop->vm.host.movie = std::move(movie);
     loop->vm.host.display.graphCapture = capture;
     loop->begin(init);
     if (init.enabled() && !init.exporting) windowStartup(*loop);
@@ -1377,6 +1398,15 @@ int main(int argc, char** argv) {
                 return true;
             }
             const auto opt = fs::path(argv[i]).string();
+            if (opt == "--movie-rgb") {
+                check(command == "pump" || command == "play" || command == "sequence" || command == "scene",
+                      "RGB24 frames require a renderer");
+                check(i+3 < argc, "expected --movie-rgb NAME WIDTHxHEIGHT FILE");
+                movie.rgb(fs::path(argv[i+1]).string(), parseResolution(fs::path(argv[i+2]).string()),
+                          load(fs::path(argv[i+3]), 64 << 20, 1));
+                i += 3;
+                return true;
+            }
             if (opt == "--movie-events") {
                 check(i + 2 < argc, "expected --movie-events NAME DIGITS");
                 movie.fixture(fs::path(argv[i+1]).string(), fs::path(argv[i+2]).string());
@@ -1447,7 +1477,7 @@ int main(int argc, char** argv) {
                 } else if (opt.substr(0,5) == "font=") {
                     check(family.empty() && opt.size() > 5,"expected one font family");
                     family = opt.substr(5);
-                } else check(startupArg(i,opt) || (opt != "--nvsg" && opt != "--movie-events" && addOptions(i)),
+                } else check(startupArg(i,opt) || (opt != "--nvsg" && addOptions(i)),
                               "expected a display option, font or resource mount");
             }
             player.binarySettings = startup.exporting;
@@ -1455,9 +1485,11 @@ int main(int argc, char** argv) {
             check(!player.capture || player.hidden(),"--bmp needs --replay or --hidden");
             check(!player.hd || render::equal(player.canvas,{1920,1080}),"align-2x needs 1080p script");
             check(family.empty() || !textOptions.supplied,"choose a single font source");
+            movie.validateClips();
             auto runtime = makePlayer(code, player);
             auto& h = runtime->host();
             h.resources = std::move(resources);
+            h.movie = std::move(movie);
             if (!family.empty()) h.typeset.font = glyph::systemFont(family);
             textOptions.apply(h);
             runtime->begin(startup);
@@ -1486,11 +1518,12 @@ int main(int argc, char** argv) {
                 else if (opt == "--graph-pixels" || opt == "--graph-updates") {
                     check(capture == GraphCapture::Layout, "choose one Graph detail level");
                     capture = opt == "--graph-pixels" ? GraphCapture::Pixels : GraphCapture::Summary;
-                } else check(startupArg(i,opt) || ((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose") &&
-                           addOptions(i)), "expected --hold, settings or resource mount");
+                } else check(startupArg(i,opt) || ((opt == "--bin" || opt == "--fallback-bin" || opt == "--loose" ||
+                            opt == "--movie-rgb" || opt == "--movie-events") && addOptions(i)),
+                            "expected --hold, settings or resource mount");
             }
             pump(Program(load(fs::path(argv[2]))), parseResolution(fs::path(argv[3]).string()),
-                 parseResolution(fs::path(argv[4]).string()), hold, std::move(resources), capture, startup);
+                 parseResolution(fs::path(argv[4]).string()), hold, std::move(resources), capture, startup, std::move(movie));
             return 0;
         }
         if ((command == "scene" || command == "sequence") && argc >= 4) {
@@ -1624,8 +1657,8 @@ int main(int argc, char** argv) {
             || ((command == "inspect" || command == "threads") && argc != 3)) {
             std::cerr << "Usage: fvp-model modes | inspect|threads <file.hcb> | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
-                         " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [resources...]"
-                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [resources...]"
+                         " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-rgb NAME WxH FILE] [--movie-events NAME DIGITS] [resources...]"
+                         " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-rgb NAME WxH FILE] [--movie-events NAME DIGITS] [resources...]"
                          " | stream <fixture.ogg> once|loop [--pcm] | mask-surface <file> <canvas> <target>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
                          " | slot-export <fixture.hcb> <slot> [resources...]"
@@ -1637,7 +1670,7 @@ int main(int argc, char** argv) {
                          " | font-list 128|134 [--system] | codepage <number>"
                          " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [--text-pixels] [--hd-text]"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [--graph-updates|--graph-pixels|--d3d9 [--bmp=N]] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [--graph-updates|--graph-pixels|--d3d9 [--bmp=N]] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-rgb NAME WxH FILE] [--movie-events NAME DIGITS] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;

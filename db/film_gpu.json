@@ -1,0 +1,417 @@
+{
+  "cases": {
+    "hold": {
+      "frames": 15,
+      "resets": 1,
+      "sweeps": 12,
+      "paints": 3,
+      "messages": 6,
+      "steps": 20,
+      "last": 1,
+      "states": "4dfc14c5ab0139e5b257054c4702bb5fcec8b0e0917402151704192fa1dcd67b",
+      "hardware": "def3eb7586d851d7fd6964baa5a2d380c0bc2b66441f33afaed3171f8edcedff",
+      "peak_bytes": 8456252,
+      "back": [
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          960,
+          720
+        ],
+        [
+          960,
+          720
+        ],
+        [
+          960,
+          720
+        ],
+        [
+          960,
+          720
+        ],
+        [
+          960,
+          720
+        ],
+        [
+          960,
+          720
+        ],
+        [
+          960,
+          720
+        ],
+        [
+          960,
+          720
+        ]
+      ],
+      "captures": {
+        "1": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "2": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "3": "e7e76b311d223fc51f480ea708c84e2834db56fa40c1a53a3c17ff173d9ae30d",
+        "4": "b58ac29dce08d02df76979d1848f737d4d5e3746a45604a45d559c64d7e28491",
+        "5": "d3f5d4a1d38b5f38a72ba742bbfbd2bd0685fef3fac7488877e714a712998756",
+        "6": "d3f5d4a1d38b5f38a72ba742bbfbd2bd0685fef3fac7488877e714a712998756",
+        "7": "d3f5d4a1d38b5f38a72ba742bbfbd2bd0685fef3fac7488877e714a712998756"
+      },
+      "uhd": 0,
+      "pixels": 2150400
+    },
+    "replace": {
+      "frames": 14,
+      "resets": 0,
+      "sweeps": 10,
+      "paints": 4,
+      "messages": 4,
+      "steps": 15,
+      "last": 1,
+      "states": "5986ebe8958fcc67b6583127d1ca04ce3795771c244f495dfd6b13fefb33f37d",
+      "hardware": "1d22295df8acaa8801933a1ff5fc87fb2a4e328c69a4998edb9547755035a98d",
+      "peak_bytes": 8456580,
+      "back": [
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ]
+      ],
+      "captures": {
+        "1": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "2": "cf5490a87087ed4701907fdb9278611ad9362aaaac4bec34a40470dac2875090",
+        "3": "ead2dda727ba7f34ca032f8492c869671a27308daff24e7f968d1d615d3cef7c",
+        "4": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "5": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "6": "96f824b03047a3f28496756187371bc5bd7d47d6c527188ed4bb2359b6668658",
+        "10": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "11": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0"
+      },
+      "uhd": 0,
+      "pixels": 2457600
+    },
+    "restore": {
+      "frames": 10,
+      "resets": 0,
+      "sweeps": 7,
+      "paints": 3,
+      "messages": 3,
+      "steps": 11,
+      "last": 1,
+      "states": "c60b298786230da73b24122f81bc401de3383b943a7c5b8d16455860506f2af7",
+      "hardware": "bb0cdc96968400e2ba831fbba020b97f9d015029c820abab79899a7e97512fc9",
+      "peak_bytes": 9209916,
+      "back": [
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ]
+      ],
+      "captures": {
+        "1": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "2": "e7e76b311d223fc51f480ea708c84e2834db56fa40c1a53a3c17ff173d9ae30d",
+        "3": "b58ac29dce08d02df76979d1848f737d4d5e3746a45604a45d559c64d7e28491",
+        "4": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "5": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "6": "e7e76b311d223fc51f480ea708c84e2834db56fa40c1a53a3c17ff173d9ae30d",
+        "7": "b58ac29dce08d02df76979d1848f737d4d5e3746a45604a45d559c64d7e28491",
+        "8": "d3f5d4a1d38b5f38a72ba742bbfbd2bd0685fef3fac7488877e714a712998756",
+        "9": "d3f5d4a1d38b5f38a72ba742bbfbd2bd0685fef3fac7488877e714a712998756",
+        "10": "d3f5d4a1d38b5f38a72ba742bbfbd2bd0685fef3fac7488877e714a712998756"
+      },
+      "uhd": 0,
+      "pixels": 3072000
+    },
+    "automatic": {
+      "frames": 9,
+      "resets": 0,
+      "sweeps": 4,
+      "paints": 5,
+      "messages": 7,
+      "steps": 13,
+      "last": 1,
+      "states": "c1f6d91949b2bcec648a8c84d3a96514912fdf9789158cc9ddecc8630a91b496",
+      "hardware": "9ee916910cf7fba3ed4b8a39c18384725bb16a858dd5ecfa265ed607be387991",
+      "peak_bytes": 8456064,
+      "back": [
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ],
+        [
+          640,
+          480
+        ]
+      ],
+      "captures": {
+        "1": "10f4d37bc929077c1d41b064466013afdccb783a7fb766897ecf6f85d84b63f0",
+        "2": "9a5438f6e6d5444dcc4eb6825ef4d81ad5bad33e9a6573557cce7d141e65b8d7",
+        "3": "73dbed23c7163d8a15b60ef95ba528ea3ebd53861dd9c5cdc72f7e2f00477f93",
+        "4": "73dbed23c7163d8a15b60ef95ba528ea3ebd53861dd9c5cdc72f7e2f00477f93",
+        "5": "752779bcb97d12d3953720ea29c785c59c5a7ee03d4fce0736aa18c58811e26b",
+        "6": "9a5438f6e6d5444dcc4eb6825ef4d81ad5bad33e9a6573557cce7d141e65b8d7",
+        "7": "73dbed23c7163d8a15b60ef95ba528ea3ebd53861dd9c5cdc72f7e2f00477f93",
+        "8": "73dbed23c7163d8a15b60ef95ba528ea3ebd53861dd9c5cdc72f7e2f00477f93",
+        "9": "752779bcb97d12d3953720ea29c785c59c5a7ee03d4fce0736aa18c58811e26b"
+      },
+      "uhd": 0,
+      "pixels": 2764800
+    },
+    "align": {
+      "frames": 7,
+      "resets": 2,
+      "sweeps": 4,
+      "paints": 3,
+      "messages": 5,
+      "steps": 10,
+      "last": 1,
+      "states": "e9d9425f4671fd51fade43b54b419eda87a891bc3d40290b7c033785a25ddb99",
+      "hardware": "df6902a6628f2648172d15614bbacf4a2a1698e2d7edc663c7555134e2c18d95",
+      "peak_bytes": 301678592,
+      "back": [
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "captures": {
+        "1": "875500e4445f5bd9ff4efe7d2d4b74b116cb61964f6b7304fafe72471c925f58",
+        "2": "de4ceeea874f668d42ec3fc91d751ff14f69c1f797c2aca5f143f55cf2c17caf",
+        "3": "999dc40c66ac72a942bf8c7a03d5a77242b58b381f6f03d941e410be736aa9ff",
+        "4": "999dc40c66ac72a942bf8c7a03d5a77242b58b381f6f03d941e410be736aa9ff",
+        "5": "999dc40c66ac72a942bf8c7a03d5a77242b58b381f6f03d941e410be736aa9ff",
+        "6": "999dc40c66ac72a942bf8c7a03d5a77242b58b381f6f03d941e410be736aa9ff",
+        "7": "de4ceeea874f668d42ec3fc91d751ff14f69c1f797c2aca5f143f55cf2c17caf"
+      },
+      "uhd": 7,
+      "pixels": 58060800
+    },
+    "native": {
+      "frames": 7,
+      "resets": 2,
+      "sweeps": 4,
+      "paints": 3,
+      "messages": 5,
+      "steps": 10,
+      "last": 1,
+      "states": "d98823a59f27deb1261ecb91898e4fed1e3e4957f015899a2f7750ad692fd6cd",
+      "hardware": "e2fbdb21fb00baac5edb472768b246b4cfaf78246446c9f272f155d6a65ef2d3",
+      "peak_bytes": 301678592,
+      "back": [
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          2560,
+          1440
+        ],
+        [
+          2560,
+          1440
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "captures": {
+        "1": "875500e4445f5bd9ff4efe7d2d4b74b116cb61964f6b7304fafe72471c925f58",
+        "2": "de4ceeea874f668d42ec3fc91d751ff14f69c1f797c2aca5f143f55cf2c17caf",
+        "3": "999dc40c66ac72a942bf8c7a03d5a77242b58b381f6f03d941e410be736aa9ff",
+        "6": "999dc40c66ac72a942bf8c7a03d5a77242b58b381f6f03d941e410be736aa9ff",
+        "7": "de4ceeea874f668d42ec3fc91d751ff14f69c1f797c2aca5f143f55cf2c17caf"
+      },
+      "uhd": 5,
+      "pixels": 41472000
+    }
+  },
+  "total": {
+    "messages": 30,
+    "steps": 79,
+    "sweeps": 41,
+    "paints": 21,
+    "frames": 62,
+    "resets": 5,
+    "uhd": 12,
+    "pixels": 109977600,
+    "captures": 46
+  }
+}
