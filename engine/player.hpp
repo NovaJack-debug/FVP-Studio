@@ -6,7 +6,7 @@ namespace fvp {
 struct PlayerOptions {
     Size canvas{}, replay{};
     unsigned limit = 0, capture = 0;
-    bool fit = false, hd = false, binarySettings = false;
+    bool fit = false, hd = false, binarySettings = false, uhdPreview = false;
     bool scripted() const { return replay.width != 0; }
     bool hidden() const { return scripted() || limit != 0; }
 };

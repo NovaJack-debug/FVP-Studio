@@ -59,7 +59,7 @@ struct Request {
     Sprite image{};
     MovieFrame movie{};
     PixelCenter center{};
-    bool traceMoviePixels = true;
+    bool traceMoviePixels = true, uhdPreview = false;
 };
 struct Vertex {
     float x, y, z, rhw;
@@ -77,6 +77,7 @@ struct Command {
     Op op;
     std::array<U32, 5> args{};
     Quad vertices{};
+    bool previewTarget = false; // an intermediate can share the 1080p scene allocation size
 };
 struct Plan {
     bool matched = false, success = false;
@@ -206,8 +207,11 @@ class Builder {
         p.matched = equal(s, m); // one supplied adapter mode
         setWindow(p, s, m, req.mode);
         pendingMode = p.mode;
-        p.views = {s, s, Size{s.width / 2, s.height / 2}, Size{s.width / 4, s.height / 4},
-                   Size{s.width / 8, s.height / 8}, Size{96, 72}};
+        // The first reduction should be 2:1 even with an adapted 4K scene.
+        // Keep the final thumbnail resolution specified by the script.
+        const auto v = req.uhdPreview ? Size{3840,2160} : s;
+        p.views = {s, s, Size{v.width / 2, v.height / 2}, Size{v.width / 4, v.height / 4},
+                   Size{v.width / 8, v.height / 8}, Size{96, 72}};
         add(Op::Device, 0, 0, 0, 1);
         add(Op::Clear, black);
         allocate(backing(s, req.square), 2); // system memory
@@ -269,6 +273,7 @@ class Builder {
         for (unsigned i = 2; i <= 5; ++i) {
             const Size view = plan.views[i];
             const U32 dest = allocate(backing(view, req.square), 0);
+            plan.calls.back().previewTarget = true;
             target(dest, view);
             add(Op::Texture, source);
             fullQuad(view, false);

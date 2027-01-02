@@ -9,7 +9,7 @@ namespace render {
 // and save header still belong to this presentation, including intermediate
 // presentations in a Load. A reload with no transition can end in uploads.
 class Presenter {
-    unsigned capture;
+    unsigned capture, previewIndex = 0, previews = 0;
     bool report;
 protected:
     unsigned presented = 0;
@@ -18,15 +18,21 @@ protected:
     bool metrics() const { return !capture && report; }
     bool readback() const { return capture || report; }
     bool captureNext() const { return capture && presented + 1 == capture; }
+    bool captureThisPreview() { return previewIndex && ++previews == previewIndex; }
 public:
     virtual ~Presenter() = default;
     virtual void submit(const Plan& plan, Host& host, unsigned sweep, bool hd,
                         const LoadFrame* load = nullptr) = 0;
     virtual U32 cooperative() const = 0;
     unsigned frames() const { return presented; }
+    void capturePreview(unsigned index) {
+        check(index && !capture && !presented, "choose one picture to capture");
+        previewIndex = index;
+        report = false;
+    }
     bool done() const { return !bmp.empty(); }
     const std::vector<Byte>& picture() const {
-        check(done(), "requested presentation was not reached");
+        check(done(), previewIndex ? "requested preview was not reached" : "requested presentation was not reached");
         return bmp;
     }
 };

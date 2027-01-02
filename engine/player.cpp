@@ -201,6 +201,7 @@ class WinPlayer final : public Player, public WindowPump::Bridge {
     Size lastBack{}, lastScene{};
 
     bool doubled() const override { return option.hd; }
+    bool uhdPreview() const override { return option.uhdPreview; }
     int time(Clock which, int fallback) override {
         if (which == Start) ++sweeps;
         if (option.scripted()) return fallback;

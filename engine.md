@@ -75,6 +75,7 @@
 | [render_trace](db/render_trace.json) | `render` 与 `scene` 的输出约定。按 `calls` 每行首项查 `arguments`，使用 `vertices` 解释四边形的四个顶点。 |
 | [presenter](db/presenter.json) | `tests` 按场景组织独立渲染器读回结果。每个 `digest` 覆盖完整的指标序列。位图摘要只计有效像素。 |
 | [graph_render](db/graph_render.json) | `cases` 按三种画布给出图块操作和绘制次数，`gpu.timeline` 的 `patch` 是 `gpu.rgb24` 的零起始下标。`alpha` 单独统计透明度组合。 |
+| [旋转线程](db/rotation.json) | 每帧的角度值与在途轨迹见 [layer_watch.hpp](engine/layer_watch.hpp)。[缩略图对照](db/preview_gpu.json)按脚本输入和取余后的实际角度分列。参见[读档时序](rotation.md)。 |
 | [renderer](db/renderer.json) | `callsites[].rva` 对应函数索引间接调用的 `at`，`offset` 为 x86 COM 虚表字节偏移。`tests` 以场景名连接离线回归。 |
 | [hardware](db/hardware.json) | `probe` 为显卡重放计数，`player` 为原引擎独立副本的分组结果，统计定义见[证据说明](renderer.md#怎样判断证据强度)。 |
 | [images](db/images.json) 与 [cg_path](db/cg_path.json) | 用样本 id 连接图头计数与 HCB 投影参数。`hcb_offset` 可传给 `tools/read.py lift` 的 `--at`。 |

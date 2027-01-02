@@ -20,7 +20,7 @@ UHD = (3840,2160)
 PANEL = (2560,1600)
 
 
-def replay(model, script, samples=(), args=(), resources=(), monitor=UHD, shot=0):
+def replay(model, script, samples=(), args=(), resources=(), monitor=UHD, shot=0, preview=0):
     with TemporaryDirectory() as tmp:
         source = Path(tmp)/"sample.hcb"
         source.write_bytes(script)
@@ -30,12 +30,15 @@ def replay(model, script, samples=(), args=(), resources=(), monitor=UHD, shot=0
             path = Path(tmp)/f"asset{i}.bin"
             path.write_bytes(data)
             cmd.extend([opt,key,path])
+        require(not (shot and preview),"choose one screenshot type")
         if shot:
             cmd.append(f"--bmp={shot}")
+        if preview:
+            cmd.append(f"--preview-bmp={preview}")
         result = subprocess.run(cmd, input=frame_text(samples).encode("ascii"),
                                 timeout=180,capture_output=True)
         require(not result.returncode, f"presentation failed {result.stderr[:300]!r}")
-        if shot:
+        if shot or preview:
             return result.stdout
         rows = [json.loads(s) for s in result.stdout.splitlines()]
         require(rows and all(row["backend"] == "d3d9" and row["frame"] == i and

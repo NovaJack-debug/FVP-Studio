@@ -7,6 +7,7 @@
 本地研究包的 `build` 目录包含离线页面 `FVP-Engine-Research.html`、Windows x64 和 x86 模型、D3D9 显卡探针、D3DX 矩阵测试程序、无声测试片生成器与原创 HCB 示例。解压后可以双击页面，不需要网络、游戏或服务器。从源码检出时，按下一节生成所需文件。
 
 * 在「还原进度」中展开模块查看已完成和剩余工作。切换[22 份存档的 31 段字段、双线程帧号和 4K 八帧场景和八次读档呈现](save.md)，观察读档时的变量与线程变化。从「动画与线程」切换连续帧，核对移动、暂停、输入和恢复的先后关系。参见[九帧实验和输入格式](runtime.md)。
+* 在「线程与引用」打开「旋转与 4K 读档」。选择第 5、9、10 帧，核对原进度、读档的瞬间与恢复首帧。参见[运行命令与缩略图](rotation.md)。
 * 在「逐步执行」里点「字号越界」。比较第 39 步和第 43 步，查看两次 TextSize 调用后的 size 和 rubySize。
 * 在「画布与全屏」里选 0x0E 和「仅 4K」，再切换到「1080p 和 4K」。观察初始化请求的变化。
 * 在「字形合成」里切换白色笔画的左右位置。每个逻辑像素只用一个平均值时，两种排列得到相同结果。
@@ -89,6 +90,7 @@ python tools/read.py lift build/demo.hcb --at 0x7C --json
 | [文字纹理尺寸](tests/text_extent.cpp) | CTest 单独核对仅有绑定、显式申请、同帧替换和沿用旧纹理四种情况。 | 不需要显卡或字体。 |
 | [离线回归](tests/test_model.py) | 246 项检查。重跑原创脚本、字形与渲染模型，核对规范化 JSON 和已保存的显卡计数。 | 离线运行不读取原版 EXE，不代替实机复测。 |
 | [静态审计](tools/audit.py) | 先验证 EXE、HCB 和代码段 SHA-256，再提取注册、入口、模式表，扫描原脚本的指令边界和直接引用。 | 位置次数不代表实际执行次数。 |
+| [旋转读档](tests/rotation_diff.py) | 每作两组各 24 帧，对照线程、图层、矩阵、存档和纹理。另核对 16 次不同尺寸的预览写入。 | 需要 32 位系统 D3DX 和矩阵测试程序。另用[4K 位图](tests/rotation_gpu.py)和[缩略图](tests/preview_gpu.py)分别比较像素。 |
 | [脚本对齐](tests/thread_pair_diff.py) | 两组合计逐条匹配 2,165,098 条指令和 386,047 处控制流。每个 EXE 另测文件选择和三份原创脚本。 | [双读取器](threads.md#对应脚本中的三个位置)核对三个目标。实际触发条件待查。 |
 | [线程入口](tests/thread_diff.py) | 两个读取器核对七作全部 598 个启动调用点。每作另在原版执行 8 份自制脚本，验证 15 次线程启动。 | 商业脚本只做静态路径分析。 |
 | [引用与栈](tests/pool_diff.py) | 每作 27 组、8,194 步、65 轮、9 份存档。比较所有栈槽、全局变量和两类引用。 | 复用部分指令测试，单独统计。 |
@@ -154,6 +156,9 @@ python tests/declaration_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/pool_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/thread_diff.py @games --also-model build/fvp-model-x86.exe
 python tests/thread_pair_diff.py @games --also-model build/fvp-model-x86.exe
+python tests/rotation_diff.py @games --also-model build/fvp-model-x86.exe --jobs 3
+python tests/rotation_gpu.py --also-model build/fvp-model-x86.exe --strict
+python tests/preview_gpu.py --also-model build/fvp-model-x86.exe --strict
 python tests/window_diff.py @games
 python tests/idle_diff.py @games --also-model build/fvp-model-x86.exe --jobs 2
 python tests/slider_diff.py @games --also-model build/fvp-model-x86.exe

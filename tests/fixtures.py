@@ -2175,6 +2175,16 @@ if __name__ == "__main__":
         (output.parent / (name + ".frames")).write_text(frame_text(FRAMES[make.__name__]), encoding="ascii")
         for slot, raw in CARDS.get(make.__name__, {}).items():
             (output.parent / f"{name}-{slot}.nvsg").write_bytes(raw)
+    import rotation_cases, preview_cases
+    (output.parent / "dial.hcb").write_bytes(rotation_cases.script())
+    (output.parent / "dial-4k.hcb").write_bytes(rotation_cases.script(17))
+    (output.parent / "dial-target.hcb").write_bytes(rotation_cases.script(style="inside"))
+    (output.parent / "dial-reference.hcb").write_bytes(rotation_cases.script(reference=True))
+    (output.parent / "dial.bin").write_bytes(rotation_cases.assets())
+    (output.parent / "dial.frames").write_text(frame_text(rotation_cases.timeline()), encoding="ascii")
+    (output.parent / "previews.hcb").write_bytes(preview_cases.series(14))
+    (output.parent / "previews-4k.hcb").write_bytes(preview_cases.series(17))
+    (output.parent / "previews.frames").write_text(frame_text(preview_cases.frames()), encoding="ascii")
     (output.parent / "flakes.hcb").write_bytes(snow_layer())
     (output.parent / "ruby.hcb").write_bytes(ruby_lines())
     (output.parent / "gaiji.hcb").write_bytes(gaiji_print())

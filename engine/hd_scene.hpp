@@ -9,7 +9,7 @@ inline void doubleAllocation(Command& c) {
     auto& a = c.args;
     // 1080p scene/history/scratch use a padded 2048-square allocation.
     // Preview targets and all Graph image tiles stay at source size.
-    if ((a[4] == 0 || a[0] == 1) && a[1] == 2048 && a[2] == 2048)
+    if (!c.previewTarget && (a[4] == 0 || a[0] == 1) && a[1] == 2048 && a[2] == 2048)
         a[1] = a[2] = 4096;
 }
 

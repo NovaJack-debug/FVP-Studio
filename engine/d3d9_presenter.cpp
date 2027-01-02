@@ -208,6 +208,7 @@ class D3d9Presenter final : public Presenter {
         check(dst == thumb, "unexpected preview target");
         Lock pixels(surface(dst));
         const auto active = pixels.read(view);
+        if (captureThisPreview()) bmp = active.snapshot(true);
         current.preview = active.checksum();
         ++current.previews;
         if (!inside && host.saves.create)

@@ -23,7 +23,7 @@ frame.onload = () => {
     }
     for (const width of [360, 412, 768, 1024, 1440]) {
       frame.width = width;
-      for (const slug of ['home', 'progress', 'runtime', 'threads', 'threads/pairs', 'sessions', 'films', 'films/wmv', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
+      for (const slug of ['home', 'progress', 'runtime', 'threads', 'threads/pairs', 'threads/rotate', 'sessions', 'films', 'films/wmv', 'signals', 'signals/voices', 'trace/43', 'api/TextSize', 'op/ge', 'fn/260304',
                           'fn/'+0x2c4b0, 'struct/Video', 'struct/Graph', 'struct/Thread',
                           'struct/globals', 'glyph', 'render', 'render/hcb_overlay',
                           'render/uhd_preview', 'render/portal', 'render/up', 'render/mask_test',
@@ -138,6 +138,20 @@ frame.onload = () => {
     get("pairMethods").children[2].click();
     check(get("pairCompare").innerText.includes("0x17717E") && get("pairNodes").innerText.includes("ThreadNext") &&
           get("pairCounts").innerText.includes("新增 79 条"),"confirmed offset and rotation");
+    page("threads/rotate");
+    const rail=get("dialRail").children;
+    check(rail.length===7 && get("dialAngle").innerText==="52.65°" &&
+          get("dialResult").innerText.includes("第 5、10 帧") &&
+          get("dialShot").src.startsWith("data:image/png;base64,"),"first restored frame");
+    const restored=get("dialShot").src;
+    rail[1].click();
+    check(get("dialShot").src===restored,"same original frame");
+    rail[2].click();
+    check(get("dialAngle").innerText==="0°" && get("dialResult").innerText.includes("45°") &&
+          get("dialState").innerText.includes("已停止"),"load boundary");
+    rail[5].click();
+    check(get("dialAngle").innerText==="-27.7°" && d.querySelectorAll(".dial-previews img").length===3,
+          "reverse rotation and measured previews");
     get("profile").value="iroseka"; get("profile").onchange();
     page("progress");
     check(get("settingsResult").innerText.includes("777"), "initial system file");

@@ -1,5 +1,6 @@
 #pragma once
 #include "renderer.hpp"
+#include "layer_watch.hpp"
 #include <iomanip>
 #include <istream>
 #include <limits>
@@ -101,7 +102,8 @@ inline void writeUpdates(std::ostream& out, const std::vector<TextureUpdate>& ed
         out << '}';
     }
 }
-inline void writePlan(std::ostream& out, const Plan& p) {
+inline void writePlan(std::ostream& out, const Plan& p, const LayerWatch* draw = nullptr,
+                      const LayerWatch* restored = nullptr) {
     out << std::setprecision(std::numeric_limits<float>::max_digits10)
         << "{\"matched\":" << (p.matched ? "true" : "false")
         << ",\"mode\":" << p.mode << ",\"output\":[" << p.output.width << ','
@@ -145,6 +147,15 @@ inline void writePlan(std::ostream& out, const Plan& p) {
             out << ']';
         }
     }
-    out << "],\"success\":" << (p.success ? "true" : "false") << "}\n";
+    out << ']';
+    if (draw) {
+        out << ",\"watch\":";
+        draw->write(out);
+    }
+    if (restored) {
+        out << ",\"after_load\":";
+        restored->write(out);
+    }
+    out << ",\"success\":" << (p.success ? "true" : "false") << "}\n";
 }
 } // namespace fvp::render

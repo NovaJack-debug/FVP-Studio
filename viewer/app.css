@@ -370,3 +370,35 @@ details summary{cursor:pointer;color:var(--green);font-weight:600}
   .pair-nodes>div>div{flex-direction:row;flex-wrap:wrap}
   .pair-answer{flex-wrap:wrap}
 }
+
+.rotation-lab figure{margin:0;overflow:hidden;text-align:center}
+.dial-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(275px,1fr);gap:24px;align-items:center}
+.dial-stage{border-radius:11px;background:#0b1a31;color:#f0f5fc}
+.dial-stage img,.dial-previews img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.dial-stage figcaption{font-size:13px;padding:7px 10px;background:#152c49}
+.dial-number{font:650 clamp(30px,4vw,46px)/1.25 var(--mono);color:var(--green)}
+.dial-note{font-size:13px;color:var(--green);margin-top:11px}
+.dial-info .details{margin-top:10px}
+.dial-info .details>div{padding:5px 0}
+.dial-rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin-top:22px}
+.dial-rail .btn{flex-direction:column;gap:1px;padding:7px 3px;line-height:1.6}
+.dial-rail .btn span{font-size:12px;color:var(--muted)}
+.dial-rail .btn.active{background:var(--green);border-color:var(--green);color:white}
+.dial-rail .btn.active span{color:#d4faeb}
+.dial-copy{padding:12px 16px;border-radius:9px;background:#eef6f2;color:#214a40}
+.dial-previews{display:grid;grid-template-columns:repeat(3,minmax(0,192px));gap:14px;justify-content:center}
+.dial-previews img{border-radius:8px}
+.dial-previews figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.rotation-lab details>summary{color:var(--green);cursor:pointer}
+@media(max-width:900px){
+  .dial-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .dial-stage{max-width:480px;justify-self:center;width:100%}
+  .dial-rail{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .dial-info .details>div{padding:3px 0}
+}
+@media(max-width:530px){
+  .dial-rail .btn{font-size:12px}
+  .dial-previews{gap:7px}
+  .dial-previews figcaption{font-size:12px}
+  .dial-copy{padding:11px 12px}
+}

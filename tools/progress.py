@@ -26,6 +26,8 @@ def report():
     pools = read_json("pools")
     threads = read_json("threads")
     pairs = read_json("thread_pairs")
+    rotations,angles = read_json("rotation"),read_json("matrices")
+    rot_gpu,preview_gpu = read_json("rotation_gpu"),read_json("preview_gpu")
     samples = read_json("samples")
     slots = read_json("slots")
     render = read_json("renderer")
@@ -146,6 +148,22 @@ def report():
             matched["paired"]==sum(s["pair"]["instructions"] for s in compared.values()) and
             matched["controls"]==sum(s["pair"]["controls"][k] for s in compared.values()
                                      for k in ("call","jmp","jz")), "incomplete thread pairs")
+    rot = rotations["cases"]
+    require(set(rotations["verified_profiles"])==profiles==set(angles["verified_profiles"]) and
+            set(rot)=={"14","17"} and angles["angles"]["entries"]==65536 and
+            not angles["x86"]["replayed"]["different"] and
+            all(q["frames"]==len(rotations["timeline"]) and
+                q["system"]["actual"]==q["system"]["expected"] and
+                q["thumbnails"]["writes"]==len(preview_gpu["series"]) for q in rot.values()) and
+            rot_gpu["frames"]==2*len(rotations["timeline"]) and
+            rot_gpu["captures"]["5"]==rot_gpu["captures"]["10"] and
+            all(q["corrected_differences"]==0 for q in preview_gpu["series"]),
+            "incomplete rotation or thumbnail results")
+    rotation_summary = dict(frames=rot_gpu["frames"],pixels=rot_gpu["pixels"],
+                            records=sum(q["records"] for q in rot.values()),
+                            slot_bytes=sum(q["slot_bytes"] for q in rot.values()),
+                            angles=angles["angles"]["entries"],preview_pixels=preview_gpu["compared_pixels"],
+                            preview_changes=preview_gpu["differences"])
     pool_samples = list(pools["cases"].values())
     pool_files = [file for test in pool_samples for file in test["slots"]]
     require(set(pools["verified_profiles"]) == profiles and
@@ -289,6 +307,7 @@ def report():
                 name_tables=names_report["per_image"],name_cases=len(names_report["cases"]),
                 pools=pools["per_image"],pool_cases=len(pool_samples),
                 threads=thread_counts,thread_checks=threads["synthetic"]["per_image"],thread_pairs=matched,
+                rotation=rotation_summary,
                 functions=len(read_json("functions")), layouts=len(read_json("structures")),
                 profiles=by_game, steps=verified["steps_per_image"] * len(profiles),
                 slot_files=len(slots["tests"]), slot_bytes=slots["bytes_per_image"],
@@ -343,6 +362,7 @@ def markdown(r):
         f"- 这些名称对应七作脚本中的 **{ratio(r['sites'])}** 个静态调用点。循环、分支和参数会改变实际执行情况。",
         f"- [对应脚本核对](threads.md#对应脚本中的三个位置)逐条匹配 {r['thread_pairs']['paired']:,} 条指令和 {r['thread_pairs']['controls']:,} 处普通控制流。显式使用参考脚本后，{r['thread_pairs']['entries']} 处线程目标都指向函数头，静态可达 {r['thread_pairs']['functions']:,} 个函数。保留原始样本统计如下。",
         f"- [线程入口](threads.md)七作合计 {r['threads']['sites']} 处，{r['threads']['entries']} 处指向已确认函数。纳入这些入口后，主入口可沿静态路径找到的函数增加 {r['threads']['with_threads_functions']-r['threads']['direct_functions']} 个。每作另用自制脚本验证 {r['thread_checks']['starts']} 次实际启动。",
+        f"- [旋转与读档](rotation.md)每作核对 {r['rotation']['angles']:,} 个角度、{r['rotation']['frames']} 轮、{r['rotation']['records']:,} 条绘制记录和 {r['rotation']['slot_bytes']:,} 字节存档。两种构建各核对 {r['rotation']['pixels']:,} 个位图像素。缩略图 {r['rotation']['preview_pixels']:,} 个像素中，修正前有 {r['rotation']['preview_changes']:,} 个不同，修正后全部一致。",
         f"- [引用与栈](pools.md)每作 {r['pool_cases']} 组，逐项比较 {r['pools']['steps']:,} 步和 {r['pools']['sweeps']} 轮结束时的对象池与完整栈字，另比对 {r['pools']['files']} 份存档共 {r['pools']['bytes']:,} 字节。与指令测试有重叠。",
         f"- [追加名称表](declarations.md)每作 {r['name_cases']} 组，读取 {r['name_tables']['declared']} 条，核对 {r['name_tables']['steps']} 步脚本。已查明存储和查重顺序，记录的具体用途待查。",
         f"- 已索引 {r['functions']} 个 EXE 函数入口和 {r['layouts']} 份结构布局。未确认字段留空。",

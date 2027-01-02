@@ -349,10 +349,10 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     std::vector<render::Binding> bindings;
     std::bitset<4096> declared;
     bool pendingMovie = false;
-    int hdPass = 0;
+    int hdPass = 0, watchLayer = -1;
     auto edits = GraphCapture::Layout;
     bool d3d9 = false;
-    int bitmap = 0;
+    int bitmap = 0, previewBitmap = 0;
     std::string family;
     LoadTiming timing;
     for (const auto& arg : args) {
@@ -372,6 +372,17 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             check(!bitmap, "choose a single capture");
             bitmap = number(arg.substr(6));
             check(bitmap > 0 && bitmap <= 100000, "expected a 1-based presentation number");
+        } else if (arg.substr(0,14) == "--preview-bmp=") {
+            check(!previewBitmap, "choose a single preview");
+            previewBitmap = number(arg.substr(14));
+            check(previewBitmap > 0 && previewBitmap <= 100000, "expected a 1-based preview number");
+        } else if (arg == "--uhd-preview") {
+            check(!req.uhdPreview, "duplicate preview option");
+            req.uhdPreview = true;
+        } else if (arg.substr(0,14) == "--watch-layer=") {
+            check(watchLayer < 0, "choose one layer to watch");
+            watchLayer = number(arg.substr(14));
+            check(watchLayer < 4096, "layer index out of bounds");
         } else if (arg == "--graph-updates" || arg == "--graph-pixels") {
             check(edits == GraphCapture::Layout, "choose one Graph detail level");
             edits = arg == "--graph-pixels" ? GraphCapture::Pixels : GraphCapture::Summary;
@@ -407,14 +418,19 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
         }
     }
     check(d3d9 || !bitmap, "--bmp needs --d3d9");
+    check(d3d9 || !previewBitmap, "--preview-bmp needs --d3d9");
+    check(!bitmap || !previewBitmap, "choose one picture to capture");
+    check(hdPass || !req.uhdPreview, "--uhd-preview needs a 2x output pass");
     std::unique_ptr<render::Presenter> presenter;
     if (d3d9) {
+        check(watchLayer < 0, "layer watch requires JSON plans");
         check(edits == GraphCapture::Layout, "choose renderer output or graph trace");
         check(declared.none() && !req.mask.width, "rendering needs mounted pixels, not dimension stubs");
         check(!req.movie.size.width || req.movie.upload, "rendering needs movie-sample");
         edits = GraphCapture::Pixels;
         req.traceMoviePixels = false;
         presenter = render::makeD3d9(unsigned(bitmap));
+        if (previewBitmap) presenter->capturePreview(unsigned(previewBitmap));
     }
     check(family.empty() || !textOptions.supplied, "choose a single font source");
     if (hdPass) {
@@ -478,12 +494,14 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     unsigned sweep = 0;
     auto draw = [&] {
         ++sweep;
+        std::optional<render::LayerWatch> watch;
+        if (watchLayer >= 0) watch.emplace(*vm,watchLayer);
         const auto& first = paint(nullptr);
         if (presenter) presenter->submit(first,vm->host,sweep,hdPass != 0);
         vm->host.movie.advance();
         req.mask = {};
         if (!vm->host.saves.load) {
-            if (!presenter) render::writePlan(std::cout, first);
+            if (!presenter) render::writePlan(std::cout, first, watch ? &*watch : nullptr);
             vm->finishFrame();
             return;
         }
@@ -515,7 +533,10 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             if (presenter) presenter->submit(tail,vm->host,sweep,hdPass != 0);
             else append(tail);
         }
-        if (!presenter) render::writePlan(std::cout, batch);
+        if (watch) {
+            const render::LayerWatch restored(*vm,watchLayer);
+            render::writePlan(std::cout, batch, &*watch, &restored);
+        } else if (!presenter) render::writePlan(std::cout, batch);
     };
     if (sequence) {
         unsigned frame = 0, remaining = 100000;
@@ -529,7 +550,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
             if (presenter && presenter->done()) break;
         }
         check(frame != 0, "empty sequence");
-        if (bitmap) emitBinary(presenter->picture());
+        if (bitmap || previewBitmap) emitBinary(presenter->picture());
         return;
     }
     for (int i = 0; i < 100000; ++i) {
@@ -541,7 +562,7 @@ static void scene(const Program& code, Size monitor, const std::vector<std::stri
     check(vm->active().yielded, "script did not yield");
     vm->advance(req.ticks, true);
     draw();
-    if (bitmap) emitBinary(presenter->picture());
+    if (bitmap || previewBitmap) emitBinary(presenter->picture());
 }
 
 static void display(int raw, const std::vector<Size>& available) {
@@ -1552,6 +1573,9 @@ int main(int argc, char** argv) {
                 if (opt == "studio") {
                     if (code.mode == 16) player.canvas = {2560,1440};
                     if (code.mode == 17) player.canvas = {3840,2160};
+                } else if (opt == "--uhd-preview") {
+                    check(!player.uhdPreview, "duplicate preview option");
+                    player.uhdPreview = true;
                 } else if (opt == "align-2x") player.hd = true;
                 else if (opt == "--fit") player.fit = true;
                 else if (opt.substr(0,9) == "--replay=") {
@@ -1576,6 +1600,7 @@ int main(int argc, char** argv) {
             player.binarySettings = startup.exporting;
             check(!player.binarySettings || !player.capture, "choose BMP or settings output");
             check(!player.capture || player.hidden(),"--bmp needs --replay or --hidden");
+            check(!player.uhdPreview || player.hd,"--uhd-preview needs align-2x");
             check(!player.hd || render::equal(player.canvas,{1920,1080}),"align-2x needs 1080p script");
             check(family.empty() || !textOptions.supplied,"choose a single font source");
             movie.validateClips();
@@ -1753,7 +1778,7 @@ int main(int argc, char** argv) {
                 !(argc==5 && fs::path(argv[3])=="--thread-reference"))) {
             std::cerr << "Usage: fvp-model modes | thread-map <file.hcb> <reference.hcb> | inspect|threads <file.hcb> [--thread-reference FILE] | display <mode> [WxH ...]"
                          " | calibrate | device <canvas> <monitor>"
-                         " | play <fixture.hcb> [studio] [align-2x] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
+                         " | play <fixture.hcb> [studio] [align-2x [--uhd-preview]] [--fit] [--hidden=N|--replay=WxH] [--bmp=N] [font=FAMILY] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
                          " | pump <fixture.hcb> <canvas> <monitor> [--hold] [--graph-updates|--graph-pixels] [--fresh|--settings FILE] [--settings-export [--last-save]] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [resources...]"
                          " | wmv FILE [--rgb|--rgb=N] | movie-types | stream <fixture.ogg> once|loop [--pcm] | mask-surface <file> <canvas> <target>"
                          " | slot|slot-repack <file> <thumbnail WxH> <global count>"
@@ -1766,7 +1791,7 @@ int main(int argc, char** argv) {
                          " | font-list 128|134 [--system] | codepage <number>"
                          " | font <GDI family> [--detail] | trace|frames|schedule <file.hcb> [--font FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [--text-pixels] [--hd-text]"
                          " | render <canvas> <monitor> [window|exclusive] [image=WxH] [tiles] [preview] [square] [center-zero]"
-                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x] [--graph-updates|--graph-pixels|--d3d9 [--bmp=N]] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
+                         " | scene|sequence <fixture.hcb> <monitor> [studio] [fit-2x|align-2x [--uhd-preview]] [--watch-layer=N] [--graph-updates|--graph-pixels|--d3d9 [--bmp=N|--preview-bmp=N]] [font=FAMILY | (--catalog FILE | --system-fonts 128|134) [--gdi]] [--codepage N] [preview] [center-zero] [ticks=N] [load-loop=OUT/IN] [mask=WxH] [movie=WxH] [caps=N] [movie-sample] [movie-pending] [--movie-wmv NAME FILE | --movie-rgb NAME WxH FILE [--movie-times NAME FILE | --movie-events NAME DIGITS]] [slot=WxH ...] [--nvsg SLOT FILE | --bin GROUP FILE | --loose NAME FILE | --fallback-bin FOLDER/GROUP FILE]\n";
             return 2;
         }
         std::vector<Size> available;

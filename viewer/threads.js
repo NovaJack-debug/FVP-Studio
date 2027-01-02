@@ -29,7 +29,7 @@ function threadPage(){
     <section class="card">
       <div class="line"><h2>${escapeText(sampleName)}</h2>${pill("api/ThreadStart","ThreadStart")}</div>
       <p class="note">下方是当前作品的原始静态统计。切换顶部作品可查看其他构建。</p>
-      <div class="tiles thread-pair-link">${pill("threads/pairs","核对三处线程偏移","btn")}<span class="hint">本篇和 Finale 的两个旋转函数</span></div>
+      <div class="tiles thread-pair-link">${pill("threads/pairs","核对三处线程偏移","btn")}${pill("threads/rotate","旋转与 4K 读档","btn")}</div>
       <div class="stats" id="routeStats">
       ${metric("启动调用点",s.sites,(s.reach.direct||0)+" 处从主入口可达")}
       ${metric("指向函数入口",s.status.entry,"按调用位置计数")}
@@ -110,6 +110,7 @@ function threadPairPage(){
     <section class="card">
       <div class="line"><h2>找到入口后，它调用了什么？</h2>${pill("api/MotionMoveR","角度动画")}</div>
       <div class="pair-nodes space" id="pairNodes"></div>
+      <div class="tiles space">${pill("threads/rotate","跟踪 9 号线程与 4K 存读档","btn")}</div>
       <p class="hint space">记录来自静态分析。两部作品都调用了设置角度动画、查询动画状态和让出本轮执行权的函数。实际游玩能否走到这些分支仍待验证。</p>
     </section>
     <section class="card">

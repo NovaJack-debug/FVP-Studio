@@ -26,6 +26,7 @@ struct WindowPump {
         virtual void reset(const render::DeviceCycle&, Host&) = 0;
         virtual int time(Clock, int fallback) = 0;
         virtual bool doubled() const = 0;
+        virtual bool uhdPreview() const { return false; }
     };
     Bridge* bridge;
     Vm vm;
@@ -57,6 +58,7 @@ struct WindowPump {
         request.mode = 0;
         request.traceReleases = true;
         request.traceMoviePixels = !bridge;
+        request.uhdPreview = bridge && bridge->uhdPreview();
         const auto& initial = renderer.initialize();
         vm.host.display.devicePrecision = true;
         vm.host.display.graphCapture = bridge ? GraphCapture::Pixels : GraphCapture::Layout;

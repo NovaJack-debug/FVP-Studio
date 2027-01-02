@@ -1,0 +1,401 @@
+{
+  "timeline": [
+    {
+      "ticks": 25,
+      "angle": 225,
+      "elapsed": 25,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 25,
+      "angle": 450,
+      "elapsed": 50,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 25,
+      "angle": 675,
+      "elapsed": 75,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 25,
+      "angle": 900,
+      "elapsed": 100,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 17,
+      "angle": 1053,
+      "elapsed": 117,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 29,
+      "angle": 1314,
+      "elapsed": 146,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 13,
+      "angle": 1431,
+      "elapsed": 159,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 25,
+      "angle": 0,
+      "elapsed": null,
+      "duration": null,
+      "curve": null,
+      "thread": null,
+      "stack": null,
+      "x": 953
+    },
+    {
+      "ticks": 25,
+      "angle": 0,
+      "elapsed": null,
+      "duration": null,
+      "curve": null,
+      "thread": null,
+      "stack": null,
+      "x": 953,
+      "restored": {
+        "angle": 900,
+        "elapsed": 100,
+        "duration": 200,
+        "curve": 1,
+        "thread": 544,
+        "stack": 11,
+        "x": 828
+      }
+    },
+    {
+      "ticks": 17,
+      "angle": 1053,
+      "elapsed": 117,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 29,
+      "angle": 1314,
+      "elapsed": 146,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 13,
+      "angle": 1431,
+      "elapsed": 159,
+      "duration": 200,
+      "curve": 1,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 41,
+      "angle": 1800,
+      "elapsed": null,
+      "duration": null,
+      "curve": null,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 11,
+      "angle": 1771,
+      "elapsed": 11,
+      "duration": 150,
+      "curve": 4,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 33,
+      "angle": 1336,
+      "elapsed": 44,
+      "duration": 150,
+      "curve": 4,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 43,
+      "angle": 52,
+      "elapsed": 87,
+      "duration": 150,
+      "curve": 4,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 25,
+      "angle": -554,
+      "elapsed": 112,
+      "duration": 150,
+      "curve": 4,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 38,
+      "angle": -900,
+      "elapsed": null,
+      "duration": null,
+      "curve": null,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 17,
+      "angle": -297,
+      "elapsed": 17,
+      "duration": 40,
+      "curve": 3,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 11,
+      "angle": -81,
+      "elapsed": 28,
+      "duration": 40,
+      "curve": 3,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 20,
+      "angle": 0,
+      "elapsed": null,
+      "duration": null,
+      "curve": null,
+      "thread": 544,
+      "stack": 11,
+      "x": 828
+    },
+    {
+      "ticks": 12,
+      "angle": 0,
+      "elapsed": null,
+      "duration": null,
+      "curve": null,
+      "thread": null,
+      "stack": null,
+      "x": 828
+    },
+    {
+      "ticks": 30,
+      "angle": 0,
+      "elapsed": null,
+      "duration": null,
+      "curve": null,
+      "thread": null,
+      "stack": null,
+      "x": 828
+    },
+    {
+      "ticks": 15,
+      "angle": 0,
+      "elapsed": null,
+      "duration": null,
+      "curve": null,
+      "thread": null,
+      "stack": null,
+      "x": 828
+    }
+  ],
+  "cases": {
+    "14": {
+      "frames": 24,
+      "records": 2195,
+      "tiles": {
+        "bgra": 12,
+        "clear": 12,
+        "release": 12,
+        "tint": 4
+      },
+      "texture_bytes": 7454720,
+      "slot_bytes": 514246,
+      "slot_sha256": "7ea1035a691d555de6f54a64b8c770bccfc7546852378d398cab445dd25726e0",
+      "draw_states_sha256": "fc1194b3307aaa86f89444d8633dd7ea7edbf4992662eb2f8ca24f674599e9c1",
+      "matrices_sha256": "8a076bf612b041d2669ca054894da2525301d1ec420d5282d26b23cf9ec3f823",
+      "thumbnails": {
+        "frames": 9,
+        "records": 1046,
+        "sizes": [
+          [
+            96,
+            72
+          ],
+          [
+            160,
+            90
+          ],
+          [
+            200,
+            134
+          ],
+          [
+            200,
+            135
+          ],
+          [
+            200,
+            136
+          ],
+          [
+            200,
+            150
+          ],
+          [
+            20,
+            15
+          ],
+          [
+            96,
+            72
+          ]
+        ],
+        "writes": 8,
+        "bytes": 4450864
+      },
+      "system": {
+        "operations": {
+          "M": 256,
+          "R": 72,
+          "S": 92,
+          "T": 92,
+          "V": 368
+        },
+        "bytes": 38656,
+        "different": {},
+        "peak": 0.0,
+        "expected": "7018b94d0c9d36e67766ea7449b623b8ed307f161db69b261ed053239b16a639",
+        "actual": "7018b94d0c9d36e67766ea7449b623b8ed307f161db69b261ed053239b16a639"
+      }
+    },
+    "17": {
+      "frames": 24,
+      "records": 1926,
+      "tiles": {
+        "bgra": 12,
+        "clear": 12,
+        "release": 12,
+        "tint": 4
+      },
+      "texture_bytes": 7454720,
+      "slot_bytes": 514246,
+      "slot_sha256": "0f505112c83e42e73c87674f79ad30c14850222795b15b15551c9d3c70872de2",
+      "draw_states_sha256": "db4fcaab6c75a97b1a19d0256b070ec84a7073e2346fcda4d7a033e2e5bce340",
+      "matrices_sha256": "ffcecec5fc3ab6ec332c5743094e0ff7b4d65f9e5a3426c6d0238072964bacc3",
+      "thumbnails": {
+        "frames": 9,
+        "records": 942,
+        "sizes": [
+          [
+            96,
+            72
+          ],
+          [
+            160,
+            90
+          ],
+          [
+            200,
+            134
+          ],
+          [
+            200,
+            135
+          ],
+          [
+            200,
+            136
+          ],
+          [
+            200,
+            150
+          ],
+          [
+            20,
+            15
+          ],
+          [
+            96,
+            72
+          ]
+        ],
+        "writes": 8,
+        "bytes": 4450864
+      },
+      "system": {
+        "operations": {
+          "M": 164,
+          "R": 72,
+          "T": 92,
+          "V": 368
+        },
+        "bytes": 26880,
+        "different": {},
+        "peak": 0.0,
+        "expected": "dc255c5c139210b04ca9f43130093ee5e6ff043332d391824f200752cccd7bc5",
+        "actual": "dc255c5c139210b04ca9f43130093ee5e6ff043332d391824f200752cccd7bc5"
+      }
+    }
+  },
+  "verified_profiles": [
+    "iroseka",
+    "irohika",
+    "akaseka",
+    "hoshi",
+    "hoshi-eh",
+    "astral",
+    "finale"
+  ]
+}

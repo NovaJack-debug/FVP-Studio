@@ -2505,6 +2505,140 @@ class MaskTests(unittest.TestCase):
         self.assertIn(["alloc", 1, 4096, 4096, 0, 2], adapted[0]["calls"])
 
 
+class RotationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import rotation_cases as rt
+        cls.rt = rt
+        cls.data = read_json("rotation")
+        cls.runs = {mode:rt.execute(MODEL,mode,pixels=False) for mode in (14,17)}
+
+    def test_resume_advances_without_dispatch(self):
+        rows=self.runs[14]
+        self.assertEqual(self.rt.timeline_data(rows),self.data["timeline"])
+        self.assertEqual([i for i,r in enumerate(rows,1) if "after_load" in r],[9])
+        saved = rows[3]["watch"]
+        self.assertEqual((saved["angle"],saved["rotation"]["elapsed"]),(900,100))
+        self.assertEqual(saved,rows[8]["after_load"])
+        self.assertEqual(saved["threads"],rows[9]["watch"]["threads"])
+        self.assertEqual([t["id"] for t in rows[8]["watch"]["threads"]],[0])
+        self.assertEqual([t["id"] for t in saved["threads"]],[0,9])
+        self.assertEqual(saved["threads"][1]["bp"],11)
+        self.assertNotEqual(saved["threads"][0]["pc"],rows[10]["watch"]["threads"][0]["pc"])
+        for a,b in zip(rows[4:7],rows[9:12],strict=True):
+            for key in ("angle","position","pivot","rotation","scale"):
+                self.assertEqual(a["watch"][key],b["watch"][key])
+        self.assertEqual([r["watch"]["angle"] for r in rows[9:13]],[1053,1314,1431,1800])
+
+    def test_rotating_worker_finishes(self):
+        for rows in self.runs.values():
+            self.assertEqual([(r["watch"]["rotation"] or {}).get("curve") for r in rows[12:21]],
+                             [None,4,4,4,4,None,3,3,None])
+            self.assertEqual([r["watch"]["angle"] for r in rows[16:21]],[-554,-900,-297,-81,0])
+            self.assertEqual([len(r["watch"]["threads"]) for r in rows[20:23]],[2,1,1])
+            self.assertEqual(rows[-1]["graph_updates"][-1]["action"],"release")
+
+    def test_both_layout_repairs(self):
+        for mode,expected in self.runs.items():
+            for style in self.rt.STYLES:
+                with self.subTest(mode=mode,style=style):
+                    self.assertEqual(expected,self.rt.execute(MODEL,mode,style,pixels=False))
+
+    def test_watched_layers_and_slots(self):
+        from hashlib import sha256
+        for mode,rows in self.runs.items():
+            data=self.data["cases"][str(mode)]
+            self.assertEqual(len(rows),data["frames"])
+            self.assertEqual(sum(len(r["calls"]) for r in rows),data["records"])
+            self.assertEqual(digest([r["watch"] for r in rows]),data["draw_states_sha256"])
+            slot=self.rt.export_slot(MODEL,mode)
+            self.assertEqual((len(slot),sha256(slot).hexdigest()),(data["slot_bytes"],data["slot_sha256"]))
+            self.assertEqual(data["system"]["actual"],data["system"]["expected"])
+            self.assertEqual(data["system"]["different"],{})
+        self.assertEqual(self.data["verified_profiles"],read_json("renderer")["verified_profiles"])
+
+    def test_gpu_captures(self):
+        import base64
+        gpu=read_json("rotation_gpu")
+        shots=gpu["captures"]
+        self.assertEqual((gpu["frames"],gpu["full_images"],gpu["pixels"]),(48,14,116121600))
+        self.assertEqual(shots["5"],shots["10"])
+        self.assertEqual(gpu["back_rgb32"][4:7],gpu["back_rgb32"][9:12])
+        self.assertNotEqual(shots["4"]["sha256"],shots["10"]["sha256"])
+        for shot in shots.values():
+            png=base64.b64decode(shot["sample"],validate=True)
+            self.assertEqual(png[:8],b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(struct.unpack_from(">II",png,16),(192,128))
+
+    def test_watch_options_and_bounds(self):
+        with TemporaryDirectory() as tmp:
+            p=Path(tmp)/"demo.hcb"
+            p.write_bytes(Fixture().label("main").emit("init",0,0).call("ThreadNext").emit("ret").finish())
+            cmd=["scene",p,"3840x2160"]
+            plain,=run(MODEL,cmd)
+            for k in (0,4095):
+                observed,=run(MODEL,[*cmd,f"--watch-layer={k}"])
+                self.assertEqual(observed.pop("watch")["id"],k)
+                self.assertEqual(plain,observed)
+            for args,reason in [
+                (["--watch-layer=4096"],"layer index out of bounds"),
+                (["--watch-layer=0","--watch-layer=9"],"choose one layer"),
+                (["--watch-layer=5","--d3d9"],"requires JSON"),
+                (["--uhd-preview"],"2x output"),
+                (["--preview-bmp=0"],"1-based preview"),
+                (["--preview-bmp=1"],"needs --d3d9"),
+                (["--d3d9","--bmp=2","--preview-bmp=1"],"choose one picture")]:
+                run(MODEL,[*cmd,*args],expected_error=reason)
+
+
+class PreviewTests(unittest.TestCase):
+    def test_three_downsampling_paths(self):
+        import preview_cases as pc
+        old,cured,direct = pc.plans(MODEL,14),pc.plans(MODEL,14,True),pc.plans(MODEL,17)
+        def passes(row):
+            end = next(i for i,c in enumerate(row["calls"]) if c[0]=="read")
+            ops=row["calls"][:end]
+            alloc = [c[2:4] for c in ops if c[0]=="alloc" and c[-1]==0]
+            views = [c[1:] for c in ops if c[0]=="view"][:4]
+            uses = [c[1] for c in ops if c[0]=="texture" and c[1]]
+            ids = [c[1] for c in ops if c[0]=="target" and c[1]]
+            self.assertEqual(views,row["views"][2:])
+            self.assertEqual(len(alloc),4)
+            return alloc,views,ids.index(uses[-1]),[c for c in ops if c[0]=="draw"]
+        for items in (old,cured,direct):
+            self.assertEqual([row["watch"]["angle"] for row in items[:-1]],
+                             [n%3600 for n in pc.ANGLES])
+        for index,(w,h) in enumerate(pc.SIZES,1):
+            original=passes(old[index])
+            fixed=passes(cured[index])
+            self.assertEqual(fixed,passes(direct[index]))
+            self.assertEqual(fixed[0][:3],[[2048,2048],[1024,1024],[512,512]])
+            self.assertEqual(fixed[1],[[1920,1080],[960,540],[480,270],[w,h]])
+            self.assertEqual((original[2],fixed[2]),(2 if h>=135 else 1,1))
+
+    def test_preview_series_and_gpu(self):
+        import preview_cases as pc
+        ref = read_json("rotation")
+        for data in ref["cases"].values():
+            series=data["thumbnails"]
+            self.assertEqual(series["sizes"],[list(s) for s in pc.SIZES])
+            self.assertEqual((series["frames"],series["writes"]),(9,8))
+        data = read_json("preview_gpu")
+        self.assertEqual((data["captures"],data["compared_pixels"],data["differences"]),(27,139524,1818))
+        self.assertEqual(data["ways"]["logical"]["back"],data["ways"]["corrected"]["back"])
+        self.assertEqual(data["ways"]["corrected"]["back"],data["ways"]["direct"]["back"])
+        resets = data["player"]
+        self.assertEqual(resets["14_window"]["first_rgb32"],resets["17_fit"]["first_rgb32"])
+        self.assertEqual(resets["14_fit"]["first_rgb32"],resets["17_window"]["first_rgb32"])
+        self.assertNotEqual(resets["14_fit"]["first_rgb32"],resets["14_window"]["first_rgb32"])
+        self.assertEqual([r["input_angle"] for r in data["series"]],list(pc.ANGLES))
+        self.assertEqual([r["source_angle"] for r in data["series"]],[n%3600 for n in pc.ANGLES])
+        self.assertEqual(sum(r["logical_differences"] for r in data["series"]),data["differences"])
+        self.assertEqual(sum(r["corrected_differences"] for r in data["series"]),0)
+        self.assertEqual([data["series"][0][k+"_checksum"] for k in ("logical","native")],
+                         read_json("rotation_gpu")["preview_rgb32"])
+
+
 class MatrixTests(unittest.TestCase):
     def test_full_rotation_table(self):
         saved = read_json("matrices")
